@@ -75,13 +75,19 @@ export function createBlankState(data, { seed, players = [], gameId = 'g-' + see
   }
   for (const deck of Object.keys(decks)) decks[deck] = shuffle(rng, decks[deck]);
   // v31.30 (18.a): 3 Elephants! and both Sneak Attack from the Sea! cards are withheld until the Game deck has gone through
-  // once — cycle 1 starts with 38 cards (39 in a 3-player game, v32.7: the 3rd Battlefield Imperator! is in the deck)
-  // (2 Elephants, no Sneak Attack; both Coin Masters are in from the start, v31.37). They sit aside in `withheld.game`, not drawable,
-  // and join the draw pile at the first reshuffle (core.js drawTop). Taken out AFTER the shuffle, so the remaining 36 keep
+  // once — cycle 1 starts with 36 cards in both 2- and 3-player games (43 in 2p / 44 in 3p, minus the 5 withheld
+  // Elephants/Sneak Attacks, minus the 2/3 withheld Battlefield Imperators, v32.10). They sit aside in `withheld.game`, not drawable,
+  // and join the draw pile at the first reshuffle (core.js drawTop). Taken out AFTER the shuffle, so the remaining cards keep
   // their shuffled order and no extra RNG is drawn: nothing else about setup changes.
   const withheld = { game: [] };
   for (const def of ['elephants', 'elephants', 'elephants', 'sneak_attack_sea', 'sneak_attack_sea']) {
     const i = decks.game.findIndex(uid => cards[uid].def === def);
+    if (i >= 0) withheld.game.push(decks.game.splice(i, 1)[0]);
+  }
+  // v32.10 (18.a): every Battlefield Imperator! is withheld too — one per player — so nobody can attack Roma before the
+  // deck has gone through once. They join at the first reshuffle with the Elephants! and Sneak Attacks.
+  for (let k = 0; k < battlefieldImperatorCopies(data, players.length); k++) {
+    const i = decks.game.findIndex(uid => cards[uid].def === 'battlefield_imperator');
     if (i >= 0) withheld.game.push(decks.game.splice(i, 1)[0]);
   }
   const pn = data.rules.provinceNumbers;
@@ -104,13 +110,13 @@ export function createBlankState(data, { seed, players = [], gameId = 'g-' + see
   return {
     schemaVersion: SCHEMA_VERSION, gameId,
     config: { ruleset: data.ruleset.id, map: data.mapId ?? 'small1', winPrestige: data.rules.winPrestige, startGold: data.rules.startingGold, startTroops: data.rules.startingTroops,
-      actionsPerTurn: data.rules.actionsPerTurn, unusedActionGold: data.rules.unusedActionGold, seed, hideHandDefault: false, requiresRoma: false },   // v32.6 (12.o): "Requires Roma to be Conquered" — nobody wins without having conquered Roma (set by setup, false on old saves)
+      actionsPerTurn: data.rules.actionsPerTurn, unusedActionGold: data.rules.unusedActionGold, seed, hideHandDefault: false, requiresRoma: false },   // v32.6 (12.o): "Requires Roma to be Conquered" — nobody wins without holding Roma at the win (set by setup, false on old saves)
     rng, phase: 'setup',
     players: players.map(p => ({ id: p.id, name: p.name, color: p.color ?? null, controller: p.controller ?? 'human', difficulty: p.difficulty ?? 'normal', general: p.general ? { id: p.general, at: null } : null, startProvince: null,
       gold: data.rules.startingGold, prestige: 0, hand: [], inPlay: [], savedResources: [], generalRecalledThroughTurn: null,
       pendingStealToRoma: null,   // v31.24 (18.r, 18.x): a Bee-redirected steal waiting for this player's next turn: { def: 'steals_troops', redirectedBy } or null
       noMerchantBonus: false,   // v31.40 (18.ae): Bandits on the Road! — this player gets no Merchant Bonus on their next turn
-      conqueredRoma: false,   // v32.6 (12.o): set when this player conquers Roma; survives losing Roma (ever-conquered)
+      conqueredRoma: false,   // v32.6 (12.o): set when this player conquers Roma. History only since v32.10 — the win gate reads live Roma ownership, not this flag (ever-conquered no longer opens it).
       stolenCards: [],   // v32.6 (18.af) / v32.8 (18.u): cards this player LOST from their hand — Spy thefts { def, thief, turn, source: 'spy' } and Emperor's-tax losses { def, source: 'tax', turn }; old saves have no source and read as Spy thefts. Shown in the Cards popup.
       banditsLosses: [],   // v32.6 (18.ae): Gold Bandits on the Road! stole from this player: { gold, thief, turn }
       items: { catapult: 0 }, out: false, gameRollsTaken: 0, startIncome: true })),
@@ -279,7 +285,7 @@ export function validateState(state, data, opts = {}) {
       const effective = w.prestige + (per > 0 ? Math.floor(w.gold / per) : 0);
       const lastStanding = state.players.every(p => p.id === state.winner || p.out);
       if (!lastStanding && !winEligible(state, data, state.winner, effective)) err(state.config?.requiresRoma && effective >= data.rules.winPrestige
-        ? `winner has not conquered Roma and "Requires Roma to be Conquered" is on (12.o)`
+        ? `winner does not hold Roma and "Requires Roma to be Conquered" is on (12.o)`
         : `winner has ${w.prestige} Prestige + Gold Prestige < ${data.rules.winPrestige} and is not the last player standing (12.m, 22.f)`);
     }
     if (state.phase !== 'finished') err('winner set but phase is not finished');

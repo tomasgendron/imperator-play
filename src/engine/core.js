@@ -55,14 +55,15 @@ export function orderFrom(state, first) {
 }
 
 /**
- * v32.6 (12.o): the win gate. A player at the Prestige target wins only when the game does not require Roma,
- * or they have conquered Roma at least once (conqueredRoma is set by battle.js conquer() and survives losing Roma).
+ * v32.6 (12.o), rewritten v32.10: the win gate. A player at the Prestige target wins only when the game does not require Roma,
+ * or they HOLD Roma right now (state.provinces.roma.owner === pid). Defeating Roma earlier is not enough: losing Roma closes
+ * the gate again (ruled by Vidi 2026-11-28; the v32.6 ever-conquered reading is superseded).
  * `total` is the Prestige to compare: board Prestige for the 12.e check, board + Gold Prestige for 22.f.
  */
 export function winEligible(state, data, pid, total) {
   if (total < data.rules.winPrestige) return false;
   if (!state.config?.requiresRoma) return true;
-  return !!state.players?.find(p => p.id === pid)?.conqueredRoma;
+  return state.provinces.roma.owner === pid;
 }
 
 /**
@@ -77,8 +78,8 @@ export function awardPrestige(ctx, pid, delta, reason, rule = '12.f') {
   if (p.prestige === before) return;
   emit(ctx, 'prestigeChanged', { actor: pid, rule, pub: { player: pid, from: before, to: p.prestige, delta: p.prestige - before, reason } });
   if (p.prestige >= data.rules.winPrestige && state.winner === null) {
-    if (state.config?.requiresRoma && !p.conqueredRoma) {
-      if (before < data.rules.winPrestige) emit(ctx, 'winBlockedByRoma', { actor: pid, rule: '12.o', pub: { player: pid, prestige: p.prestige, win: data.rules.winPrestige } });   // v32.6: crossing the target without Roma — the game goes on, and the player is told why
+    if (state.config?.requiresRoma && state.provinces.roma.owner !== pid) {
+      if (before < data.rules.winPrestige) emit(ctx, 'winBlockedByRoma', { actor: pid, rule: '12.o', pub: { player: pid, prestige: p.prestige, win: data.rules.winPrestige } });   // v32.6: crossing the target without holding Roma — the game goes on, and the player is told why
       return;
     }
     state.winner = pid; state.phase = 'finished'; state.pending = [];
@@ -99,8 +100,8 @@ export function toThrowaway(state, uid) { (state.throwaway ??= { game: [], resou
  * Takes the top card of a draw pile. An empty draw pile is first rebuilt by shuffling its discard pile (18.l); returns null only when
  * both are empty (every card is held: drawing does nothing, Q46).
  * v31.30 (18.a): the FIRST such rebuild of the Game deck also releases the withheld cards — 3 Elephants! + 2 Sneak Attack from
- * the Sea! held back for cycle 1 — shuffled into the new draw pile with the discards (cards still in players' hands stay in
- * hands). Cycle 2+ is the full 43-card deck again (33 before the Coin Masters, v31.37; 43 since v31.40). If the game ends before the first reshuffle, the withheld cards never appear.
+ * the Sea! held back for cycle 1, plus every Battlefield Imperator! (v32.10) — shuffled into the new draw pile with the discards (cards still in players' hands stay in
+ * hands). Cycle 2+ is the full deck again (43 cards in a 2-player game, 44 in a 3-player game since v32.7). If the game ends before the first reshuffle, the withheld cards never appear.
  * The Q78 path in turn.js (discards shuffled UNDER a non-empty pile) is not a rebuild, so it never releases them.
  */
 export function drawTop(ctx, deck) {

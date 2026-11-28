@@ -144,14 +144,9 @@ export const heldLongEnough = (state, data, entry) => entry.drawnOnTurn + (data.
 export function cardBlock(state, data, pid, uid) {
   const pl = state.players.find(p => p.id === pid); const entry = pl?.hand.find(c => c.uid === uid);
   const B = (code, reason, rule, message) => ({ code, reason, rule: rule ?? null, message: message ?? `${reason[0].toUpperCase()}${reason.slice(1)}${rule ? ` (${rule})` : ''}.` });
-  if (!entry) return B('NOT_IN_HAND', 'not in your hand', '18.h');
-  const def = defOf(state, uid); const d = data.cardDefsById[def]; const name = d?.name ?? def;
   const f = topFrame(state);
-  if (f?.kind === 'responseWindow' && f.card && f.resolvableBy?.includes(pid) && responseWindows[f.window]?.play && (f.card === uid || defOf(state, f.card) === def)) {
-    if (def === 'busy_little_bee' && !heldLongEnough(state, data, entry)) return B('HOLD_A_TURN', `drawn on turn ${entry.drawnOnTurn}: you must hold it a turn`, '18.h');
-    return null;   // the window waiting for this card (any copy of it answers, 18.f / 18.x)
-  }
-  // v31.4: a click during a roll or a draw must say why, not look like a dead button
+  // v32.10 (item #8): a click during a roll or a draw must say why even for a card that is not in hand (e.g. a saved Bonus Road):
+  // the frame checks need no entry, so they run before the hand lookup.
   if (f?.kind === 'roll') {
     const what = f.purpose === 'battleRound' ? `battle round ${f.round}` : f.purpose === 'gameRoll' ? 'the Game Roll' : f.purpose === 'revoltRoll' || f.purpose === 'extraRevoltRoll' ? 'the Revolt Roll' : `the ${f.die} roll`;
     return B('WAITING_FOR_ROLL', `waiting for ${what}`, '18.h', `Can't play a card now: the game is waiting for ${what}.`);
@@ -159,6 +154,12 @@ export function cardBlock(state, data, pid, uid) {
   if (f?.kind === 'draw') {
     const deck = f.deck === 'game' ? 'a Game Card' : f.deck === 'resource' ? 'a Resource card' : f.deck === 'displeased' ? 'a Rome Is Displeased card' : 'a card';
     return B('WAITING_FOR_DRAW', `waiting to draw ${deck}`, '18.h', `Can't play a card now: the game is waiting for ${deck} to be drawn.`);
+  }
+  if (!entry) return B('NOT_IN_HAND', 'not in your hand', '18.h');
+  const def = defOf(state, uid); const d = data.cardDefsById[def]; const name = d?.name ?? def;
+  if (f?.kind === 'responseWindow' && f.card && f.resolvableBy?.includes(pid) && responseWindows[f.window]?.play && (f.card === uid || defOf(state, f.card) === def)) {
+    if (def === 'busy_little_bee' && !heldLongEnough(state, data, entry)) return B('HOLD_A_TURN', `drawn on turn ${entry.drawnOnTurn}: you must hold it a turn`, '18.h');
+    return null;   // the window waiting for this card (any copy of it answers, 18.f / 18.x)
   }
   if (d.type === 'battle') return B('USE_IN_BATTLE', 'a battle card: commit it when you attack or are attacked', '18.i', `${name} is a battle card: commit it when you attack or are attacked (18.i).`);
   if (def === 'battlefield_imperator') return B('USE_WITH_ATTACK', 'used by attacking Roma: choose Roma as your target', '18.w', 'Battlefield Imperator is used by attacking Roma (ATTACK on Roma, 18.w).');

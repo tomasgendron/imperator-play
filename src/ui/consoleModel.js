@@ -215,7 +215,7 @@ const T = {
   coinMasterBonus: (e, st, d) => `${pn(st, e.pub.player)} shows ${d?.cardDefsById[e.pub.def]?.name ?? e.pub.def}: +${G(e.pub.gold)} ${e.pub.reason === 'sale' ? `for selling ${d?.cardDefsById[e.pub.sold]?.name ?? e.pub.sold}` : 'for unused actions'}, and keeps the card (${e.rule}).`,
   turnEnded: (e, st) => `${pn(st, e.pub.player)} ends turn ${e.pub.number}.`,
   gameWon: (e, st) => e.pub.lastStanding ? `*** ${pn(st, e.pub.player)} WINS as the last player standing ***` : e.pub.goldPrestige ? `*** ${pn(st, e.pub.player)} WINS with ${e.pub.prestige} Prestige + ${e.pub.goldPrestige} Gold Prestige (${e.pub.gold} Gold) = ${e.pub.total} ***` : `*** ${pn(st, e.pub.player)} WINS with ${e.pub.prestige} Prestige ***`,
-  winBlockedByRoma: (e, st) => `${pn(st, e.pub.player)} has ${e.pub.prestige} Prestige — the win target — but "Requires Roma to be Conquered" is on and they have not conquered Roma, so the game goes on (12.o).`,
+  winBlockedByRoma: (e, st) => `${pn(st, e.pub.player)} has ${e.pub.prestige} Prestige — the win target — but "Requires Roma to be Conquered" is on and they do not hold Roma, so the game goes on (12.o).`,
   merchantBonus: (e, st) => `${pn(st, e.pub.player)}: Merchant Bonus, ${e.pub.roads} Roads reaching Roma, +${e.pub.gold} Gold (22.b).`,
   merchantBonusBlocked: (e, st) => `${pn(st, e.pub.player)} gets no Merchant Bonus this turn: Bandits on the Road! (18.ae).`,
   forcedMarchPlayed: (e, st) => e.pub.asSecondCard ? `${pn(st, e.pub.player)} plays Forced March! as the 2nd card this turn: 3 actions this turn instead of 2 (18.ad).` : `${pn(st, e.pub.player)} plays Forced March!: 3 actions this turn instead of 2, and 1 extra non-battle card play (18.ad).`,

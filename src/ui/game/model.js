@@ -1400,6 +1400,13 @@ export { attackPreview } from '../../engine/index.js';
 /** "Can't play now: no rival conquered province under 10 troops (18.m)." — or the general's protection, when that is the blocker — or null when the card can be played. */
 export function cardBlockReason(state, data, pid, uid) {
   const b = cardBlock(state, data, pid, uid); if (!b) return null;
+  if (b.code === 'NOT_IN_HAND') {
+    // v32.10 (item #8): a saved Resource card or a card in play is not "not in your hand" — it lives in the saved:/in-play:
+    // row under the hand. Return null so the call sites fall through to the cardPlayView reason ("No province of yours
+    // can take a Road right now") instead of the wrong line.
+    const p = state.players.find(x => x.id === pid);
+    if (p?.savedResources.some(c => c.uid === uid) || p?.inPlay.some(c => c.uid === uid)) return null;
+  }
   return `Can't play now: ${b.reason}${b.rule ? ` (${b.rule})` : ''}.`;
 }
 /** Why `from` cannot attack `target` (any choice of the general), or null. */

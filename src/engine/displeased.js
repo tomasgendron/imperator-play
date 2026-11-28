@@ -31,6 +31,7 @@ export const removableProvinces = (state, pid, data = null) => S.provincesOf(sta
 export const taxableCards = (state, pid) => { const p = playerOf(state, pid); return [...p.hand, ...p.savedResources, ...p.inPlay].map(c => c.uid); };
 export const taxCount = (state, data, pid) => {
   const n = taxableCards(state, pid).length; const e = data.cardDefsById.taxes_you.effect.params;
+  if (n >= (e.loseHalfAtOrAbove ?? 8)) return Math.floor(n / 2);   // v32.10 (18.u, Vidi 2026-11-28): 8+ taxable cards → lose HALF, rounded DOWN (9 cards → 4)
   return Math.min(n, n >= e.loseMoreAtOrAbove ? e.loseMore : e.lose);
 };
 /** The turn number through which a recalled general has no perks: the victim's current turn and their next own turn (18.o, Q42). */
@@ -187,7 +188,7 @@ turnHooks.pendingStealToRoma = (ctx, pid) => {
   if (pending.def === 'steals_troops') stealBonusTroops(ctx, pid, true);
 };
 // 18.u Emperor taxes you! (v31.37, Vidi 2026-11-20: taken at RANDOM, Q212-Q216; replaces Q44 "the victim chooses").
-// The count is unchanged (1; 2 with 5 or more saved cards). No die: the cards are drawn sight unseen from every taxable card
+// The count (v32.10, Vidi 2026-11-28): 1 card at 1–4 taxable cards, 2 at 5–7, HALF at 8+ (rounded down, 9 → 4). No die: the cards are drawn sight unseen from every taxable card
 // (hand Game Cards incl. a Coin Master, saved Resource cards, the Garrison card in play) with the game RNG. Nothing can be protected.
 // A Busy Little Bee! redirect (18.x) lands here for the new victim, who is taxed at random the same way.
 export function randomTaxPick(state, uids, n) {

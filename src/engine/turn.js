@@ -734,6 +734,11 @@ define('END_TURN', {
       emit(ctx, 'gameWon', { actor: pid, rule: '22.f', pub: { player: pid, prestige: pl.prestige, goldPrestige: gp, gold: pl.gold, total } });
       return;
     }
+    // v32.10 (12.o): the gold path used to block silently — the player only ever heard about the gate on the board path.
+    // Say so here too: at the target on Gold Prestige but not holding Roma, the game goes on.
+    if (total >= data.rules.winPrestige && state.config?.requiresRoma && state.provinces.roma.owner !== pid) {
+      emit(ctx, 'winBlockedByRoma', { actor: pid, rule: '12.o', pub: { player: pid, prestige: total, goldPrestige: gp, win: data.rules.winPrestige } });
+    }
     nextTurn(ctx);
   },
 });

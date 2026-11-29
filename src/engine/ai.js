@@ -135,6 +135,30 @@ export function prestigeLeader(state, data, pid) {
   }
   return best.id;
 }
+/** v32.13 (AI only, no rules line): desperation — a losing AI gambles on payoff attacks when the leader is about
+ * to win. The leader is the rival closest to winning (Prestige + Gold Prestige, 22.f); "about to win" means within
+ * `desperation.within` (1) of the win target — a leader at target−1 with 20+ Gold wins at their next end of turn,
+ * and without the gold wins on their next conquest or Prestige card. The AI is desperate only while it is itself
+ * NOT about to win: a race (both within 1) plays normally, and so does a game where nobody is close. Easy never
+ * gambles — its design is to be gentle (v31.12). `level` defaults to the seat's difficulty (core.js difficultyOf);
+ * callers that override the level (chooseAction) pass it in. */
+export function isDesperate(state, data, pid, cfg = aiConfig(), level) {
+  if ((level ?? difficultyOf(state, pid)) === 'easy') return false;
+  const leader = prestigeLeader(state, data, pid);
+  if (!leader) return false;
+  const within = cfg.desperation?.within ?? 1;
+  return towardWin(playerOf(state, leader), data) >= data.rules.winPrestige - within
+    && towardWin(playerOf(state, pid), data) < data.rules.winPrestige - within;
+}
+/** A payoff attack for a desperate AI: Roma, Carthage, or any province of the prestige leader. A gamble on a
+ * random neutral or a non-leader rival stays pointless — 40% there buys nothing — so the override is gated to
+ * targets whose conquest actually changes who wins. */
+export function isDesperateAttack(state, data, pid, action, cfg = aiConfig(), level) {
+  if (!isDesperate(state, data, pid, cfg, level)) return false;
+  if (action.target === 'roma' || action.target === 'carthage') return true;
+  const t = state.provinces[action.target];
+  return !!t?.owner && t.owner !== pid && t.owner === prestigeLeader(state, data, pid);
+}
 /** A province next to a rival; `strong` means that rival is the prestige leader or clearly outnumbers this garrison. Public map only. */
 export function isBorderProvince(state, data, pid, id, { strong = false } = {}) {
   const here = state.provinces[id];
@@ -231,7 +255,7 @@ export function troopBuyCost(data, n) {
  * attackers leave the origin weak: under its minimum garrison (17.q), no longer revolt-proof (10+ troops, 17.c), or outnumbered by a
  * rival army next door that has a Road to attack from (19.b). Returns {bar, why[]}.
  */
-export function attackBar(state, data, pid, action, cfg = aiConfig()) {
+export function attackBar(state, data, pid, action, cfg = aiConfig(), level) {
   const A = cfg.attack; const t = state.provinces[action.target]; const from = state.provinces[action.from];
   let bar = action.target === 'roma' ? A.minWinRoma : action.target === 'carthage' ? A.minWinCarthage : t.owner ? A.minWinRival : A.minWin;
   const why = [];
@@ -241,15 +265,19 @@ export function attackBar(state, data, pid, action, cfg = aiConfig()) {
   if (from.status === 'conquered' && from.troops >= immune && left < immune) { bar += A.revoltRisk; why.push('origin no longer revolt-proof'); }
   const threat = Math.max(0, ...S.neighbours(data, action.from).map(n => state.provinces[n]).filter(q => q.owner && q.owner !== pid && q.road && q.status !== 'held').map(q => q.troops - 1));
   if (threat > left + 1) { bar += A.counterAttack; why.push('a rival army next door would outnumber the origin'); }
+  // v32.13: desperation — a losing AI gambles on a payoff attack at the desperation bar, however high the normal
+  // bar ran (the additions above still count, but the cap wins). Applied last, so this one choke point also covers
+  // Sneak Attacks, which gate on this same bar, and survivorBackChoice's follow-up check.
+  if (isDesperateAttack(state, data, pid, action, cfg, level)) { bar = Math.min(bar, cfg.desperation?.bar ?? 0.4); why.push('desperate: the leader is about to win'); }
   return { bar: Math.min(A.maxBar, bar), why };
 }
 /** Value of attacking with `action` (troops chosen): the expected gain from the exact odds, minus what the attack costs now. */
-function attackValue(state, data, pid, action, base, cfg) {
+function attackValue(state, data, pid, action, base, cfg, level) {
   const t = state.provinces[action.target];
   const t0 = state.provinces[action.target];
   if (action.sneak && t0?.owner === null && action.target !== 'roma' && action.target !== 'carthage' && t0.native?.rolled == null) return -Infinity;   // unscouted natives: hold the card and scout first
   const o = attackOdds(state, data, { ...action, playerId: pid });
-  if (!o.ok || o.p < attackBar(state, data, pid, action, cfg).bar) return -Infinity;   // under-strength stays banned; Roma and Carthage stay at 70%+
+  if (!o.ok || o.p < attackBar(state, data, pid, action, cfg, level).bar) return -Infinity;   // under-strength stays banned (a desperate payoff attack clears the lowered 40% bar instead)
   const meP = playerOf(state, pid);
   const line = prestigeThreatLine(data, cfg);
   const toward = p => p.prestige + (cfg.threat?.countGoldPrestige ? S.goldPrestige(p.gold, data) : 0);
@@ -257,8 +285,10 @@ function attackValue(state, data, pid, action, base, cfg) {
   const threat = !!(t.owner && t.owner !== pid && toward(playerOf(state, t.owner)) >= line);
   const earning = threat && (S.earnsReward(state, data, action.target) || S.earnsBonusTroop(state, data, action.target));
   const gainP = action.target === 'roma' ? data.rules.prestige.roma : action.target === 'carthage' ? data.rules.prestige.carthage : data.rules.prestige.conquest;
+  const desperate = isDesperateAttack(state, data, pid, action, cfg, level);
   // Close to winning: hold the troops, unless this battle would win the game or a rival who is level or ahead is the target.
-  if (selfClose) {
+  // v32.13: desperation exempts the hold — when the leader wins next turn, holding loses the game, so the gamble goes ahead.
+  if (selfClose && !desperate) {
     const clinch = meP.prestige + gainP >= data.rules.winPrestige && (!state.config?.requiresRoma || state.provinces.roma.owner === pid || action.target === 'roma');   // v32.6 (12.o): a non-Roma attack does not clinch the win while the Roma gate is unmet; conquering Roma itself satisfies it (v32.10: holding Roma is what counts, not having conquered it once)
     const rivalAhead = threat && playerOf(state, t.owner).prestige >= meP.prestige;
     if (!clinch && !rivalAhead) return -Infinity;
@@ -274,7 +304,8 @@ function attackValue(state, data, pid, action, base, cfg) {
   else if (threat) gain += (cfg.threat?.attackBias ?? 180) * 0.35;
   if (cfg.threat?.leaderBias && t.owner && t.owner !== pid && t.owner === prestigeLeader(state, data, pid)) gain += cfg.threat.leaderBias;
   const v = evaluate(s2, data, pid) - base;   // the origin is emptied, the action is spent
-  return v + o.p * gain + o.surv * W.troop - (1 - o.p) * 4 + (o.p < 0.45 ? -40 : 0);
+  // v32.13: a desperate payoff attack is not charged the sub-45% penalty — the gamble is the point, and the −40 would veto it.
+  return v + o.p * gain + o.surv * W.troop - (1 - o.p) * 4 + (o.p < 0.45 && !desperate ? -40 : 0);
 }
 
 // ------------------------------------------------------------------ the policy
@@ -444,7 +475,12 @@ export function chooseAction(state, data, opts = {}) {
       const force = b.att.own + (b.att.borrowed ?? 0);
       const expectedLoss = Math.min(force, (cfg.attack?.burnLossPerRound ?? 2) * (4 - rolled));
       const canAfford = reserves >= expectedLoss;
-      const bar = refundable > 0 && rolled <= 3 && canAfford ? (cfg.attack?.burnBar ?? 0.1) : (big ? 0.3 : 0.38);
+      // v32.13: a desperate attack fights on down to the desperation continue bar — a battle started at ~40% often
+      // dips below the 0.30/0.38 continue bar mid-fight, and retreating abandons the only winning path. This frame
+      // is offered to the attacker only (battle.js pushes it with player: b.att.player), so no role check is needed.
+      const desperate = isDesperateAttack(state, data, me, { target: t }, cfg, level);
+      const bar = desperate ? (cfg.desperation?.continueBar ?? 0.1)
+        : refundable > 0 && rolled <= 3 && canAfford ? (cfg.attack?.burnBar ?? 0.1) : (big ? 0.3 : 0.38);
       return byType(o.p >= bar ? 'BATTLE_CONTINUE' : 'BATTLE_RETREAT')[0]?.action ?? legal[0].action;
     }
     case 'responseWindow':
@@ -592,7 +628,7 @@ export function chooseAction(state, data, opts = {}) {
         const keep = S.minGarrison(state, data, a.from).min;   // v32.8 (#7): the middle try leaves exactly the minimum garrison, not one below it (was min - 1)
         const tries = [...new Set([max, Math.max(1, max - keep), Math.max(1, Math.ceil(max * 0.75))])];
         let best = -Infinity, bestN = max;
-        for (const n of tries) { const val = attackValue(st, data, me, { ...a, troops: n }, base, cfg); if (val > best) { best = val; bestN = n; } }
+        for (const n of tries) { const val = attackValue(st, data, me, { ...a, troops: n }, base, cfg, level); if (val > best) { best = val; bestN = n; } }
         a = { ...a, troops: bestN }; v = best;
         break;
       }
@@ -638,7 +674,7 @@ export function chooseAction(state, data, opts = {}) {
           for (const n of tries) {
             const sneak = { ...a, troops: n, sneak: true };
             const o = attackOdds(st, data, { ...sneak, playerId: me });
-            if (!o.ok || o.p < attackBar(st, data, me, sneak, cfg).bar) continue;
+            if (!o.ok || o.p < attackBar(st, data, me, sneak, cfg, level).bar) continue;
             let ordinary = -1;
             for (const att of legal) if (att.type === 'ATTACK' && att.action.target === a.target) {
               const n2 = att.range?.max ?? att.action.troops;
@@ -646,7 +682,7 @@ export function chooseAction(state, data, opts = {}) {
               if (oo.ok && oo.p > ordinary) ordinary = oo.p;
             }
             if (ordinary >= 0 && o.p < ordinary + 0.08) continue;   // a land attack already reaches it: don't spend the card
-            const val = attackValue(st, data, me, sneak, base, cfg);
+            const val = attackValue(st, data, me, sneak, base, cfg, level);
             if (val > best) { best = val; bestN = n; }
           }
           a = { ...a, troops: bestN }; v = best;
@@ -681,8 +717,8 @@ export function chooseAction(state, data, opts = {}) {
                 for (const n of [...new Set([max, Math.max(1, Math.ceil(max * 0.6)), Math.max(1, Math.floor(max / 2))])].filter(n => n >= 1 && n <= max)) {
                   const sk = { ...d2.action, troops: n, sneak: true };
                   const o = attackOdds(st2, data, { ...sk, playerId: me });
-                  if (!o.ok || o.p < attackBar(st2, data, me, sk, cfg).bar) continue;
-                  gs = Math.max(gs, attackValue(st2, data, me, sk, base, cfg));
+                  if (!o.ok || o.p < attackBar(st2, data, me, sk, cfg, level).bar) continue;
+                  gs = Math.max(gs, attackValue(st2, data, me, sk, base, cfg, level));
                 }
                 if (gs > -Infinity) cardGain[cd] = Math.max(cardGain[cd] ?? -Infinity, gs);
                 continue;
@@ -699,7 +735,7 @@ export function chooseAction(state, data, opts = {}) {
               const max = d2.range?.max ?? d2.action.troops;
               const keep = S.minGarrison(s, data, d2.action.from).min;   // v32.8 (#7): the middle try leaves exactly the minimum garrison, not one below it (was min - 1)
               for (const n of [...new Set([max, Math.max(1, max - keep), Math.max(1, Math.ceil(max * 0.75))])]) {
-                best = Math.max(best, attackValue(st2, data, me, { ...d2.action, troops: n }, base, cfg));
+                best = Math.max(best, attackValue(st2, data, me, { ...d2.action, troops: n }, base, cfg, level));
               }
               continue;
             }

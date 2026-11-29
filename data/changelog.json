@@ -1,5 +1,15 @@
 [
   {
+    "version": "32.13",
+    "date": "2026-11-29",
+    "title": "Everyone starts with 1 Prestige, and a losing AI gambles when the leader is about to win",
+    "bullets": [
+      "Every player now starts with 1 Prestige for their starting province — lose it and you lose the point, retake it and it comes back. The win target is unchanged, so games are effectively one point shorter.",
+      "Old saves gain the starting point on load for each starting province their owner still holds.",
+      "A losing AI now gambles on Roma, Carthage and the leader's provinces at 40% odds when the leader is a turn or two from winning — and fights those battles on instead of retreating. Easy never gambles."
+    ]
+  },
+  {
     "version": "32.12",
     "date": "2026-11-29",
     "title": "New card art, no Sneak Attack on Roma, and Forced March! can play any card",

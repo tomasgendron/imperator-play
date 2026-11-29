@@ -14,6 +14,15 @@ export const AI_CONFIG = Object.freeze({
     burnLossPerRound: 2,    // v31.15: expected attacker losses per round while fighting on to round 4 to burn the defender's cards — Tomas's own number: 8 troops over 4 rounds
     fleeBar: 0.15,          // v31.30 (17.aa): the AI defender flees when its chance of HOLDING the province falls below this — stricter than the attacker's 0.30 continue bar, because fleeing concedes the province and the Prestige outright and only saves half the force plus the general
   }),
+  // v32.13 (AI only, no rules line): desperation — when the prestige leader is a turn or two from winning, a losing
+  // AI gambles on payoff attacks (Roma, Carthage, the leader's provinces) at odds it would normally refuse. The
+  // bar is the minimum win chance for a payoff attack while desperate; the continue bar is how low a desperate
+  // battle may sink before the AI retreats. Easy never gambles (its design is to be gentle, v31.12).
+  desperation: Object.freeze({
+    within: 1,          // the leader is desperate-about when their Prestige + Gold Prestige is within this of the win target
+    bar: 0.4,           // gamble on a payoff attack at 40% — 40% × ~60% game-if-won beats the ~5% of standing pat
+    continueBar: 0.1,  // keep fighting a desperate battle down to 10% (a retreat abandons the only winning path)
+  }),
   // v31.4: a rival this close to the win (public Prestige only) is a threat. Large Map 2 wins at 11, so ≥8; Small Map 1 wins at 8, so ≥5.
   threat: Object.freeze({
     within: 3,

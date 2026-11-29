@@ -13,7 +13,7 @@ export const HOW_TO_WIN = {
     'But power brings danger. Grow too strong and Roma may punish you, costing you valuable assets. Leave your provinces poorly garrisoned and they may revolt, stripping away your gains and Prestige. Fortune can change your standing, for better or worse, so build carefully and protect what you’ve earned.',
     'Whether through force of arms, shrewd alliances, or clever trade, reach the Prestige target first to become Imperator!',
   ],
-  prestige: 'How to earn Prestige: 1 per conquered province except Carthage/Roma; Carthage 2 TOTAL; Roma 3 TOTAL; 1 per Prestige Game Card; 1 per 20 Gold held counted at end of turn.',
+  prestige: 'How to earn Prestige: 1 for your starting province at the start of the game; 1 per conquered province except Carthage/Roma; Carthage 2 TOTAL; Roma 3 TOTAL; 1 per Prestige Game Card; 1 per 20 Gold held counted at end of turn.',
 };
 export function fullLogText(state, data) {
   const events = state?.log ?? [];
@@ -366,6 +366,28 @@ export function backfillMissingProvinces(state, data) {
     };
   }
 }
+/** v32.13 (4.c): saves from before every player started with 1 Prestige for the starting province gain it on load —
+ * +1 for each player who still holds their starting province (that province's +1 was never recorded under the old
+ * rule, where Prestige started at 0). A player who already lost it gains nothing: under the old rule the loss was
+ * absorbed by the 0 floor, so their stored Prestige already equals the new-rule value. Only saves made before
+ * v32.13 are touched — the save's meta.appVersion ("v32.12 · ...") says when it was made; a missing or unparseable
+ * version means a current save (test saves use "test"), so nothing is backfilled. Idempotent: a v32.13 save carries
+ * v32.13 in its meta, so reloading it never adds the point twice. Known edge: a player who still holds the start
+ * province but absorbed a −1 at 0 under the old rule (the poverty shame, 18.p, is the only one not tied to a
+ * province loss) ends up 1 generous — rare, and the game plays on. A player at 10 holding the start province loads
+ * at 11 and wins at their next end-of-turn prestige check — the same as if they had just gained the point. Runs in
+ * readSave before validation. */
+export function backfillStartingPrestige(state, appVersion) {
+  if (!state?.players?.length || !state?.provinces) return;
+  const m = typeof appVersion === 'string' ? /^v(\d+)\.(\d+)/.exec(appVersion) : null;
+  if (!m) return;   // no version to judge by: a current save (or a test save) — nothing to backfill
+  if (+m[1] > 32 || (+m[1] === 32 && +m[2] >= 13)) return;   // v32.13 or later already starts at 1
+  for (const p of state.players) {
+    if (p.out) continue;
+    const sp = p.startProvince ? state.provinces[p.startProvince] : null;
+    if (sp?.owner === p.id) p.prestige = Math.max(0, (p.prestige ?? 0) + 1);
+  }
+}
 /** v31.30 (19.k): old saves hold one-sided Walls — a list with a single facing. The facing concept is gone, so a
  * province with any Wall at all now has a Wall on every border: fill `walls` with all its neighbours (sorted).
  * A province already listing every neighbour, or with no Wall, is untouched. Runs in readSave before validation;
@@ -397,6 +419,7 @@ export function readSave(input, data) {
   if (!state.turn.aiHumanAttacks) state.turn.aiHumanAttacks = {};   // v31.12: saves from before the Easy attack budget
   backfillNewCards(state, data);   // v31.9 (18.z): saves from before a card was added to a deck gain the new cards, shuffled into that deck (v31.11)
   backfillMissingProvinces(state, data);   // v32.0 (21.a): saves from before a province was added to the map gain it as a fresh native province
+  backfillStartingPrestige(state, o.meta?.appVersion);   // v32.13 (4.c): saves from before v32.13 gain the starting-Prestige point for a held start province
   normaliseWalls(state, data);   // v31.30 (19.k): one-sided Walls in old saves become Walls on all sides
   let errs;
   try { errs = validateState(state, data); } catch (e) { errs = [e.message]; }

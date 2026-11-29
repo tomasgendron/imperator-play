@@ -113,7 +113,7 @@ export function createBlankState(data, { seed, players = [], gameId = 'g-' + see
       actionsPerTurn: data.rules.actionsPerTurn, unusedActionGold: data.rules.unusedActionGold, seed, hideHandDefault: false, requiresRoma: false },   // v32.6 (12.o): "Requires Roma to be Conquered" — nobody wins without holding Roma at the win (set by setup, false on old saves)
     rng, phase: 'setup',
     players: players.map(p => ({ id: p.id, name: p.name, color: p.color ?? null, controller: p.controller ?? 'human', difficulty: p.difficulty ?? 'normal', general: p.general ? { id: p.general, at: null } : null, startProvince: null,
-      gold: data.rules.startingGold, prestige: 0, hand: [], inPlay: [], savedResources: [], generalRecalledThroughTurn: null,
+      gold: data.rules.startingGold, prestige: data.rules.startingPrestige, hand: [], inPlay: [], savedResources: [], generalRecalledThroughTurn: null,
       pendingStealToRoma: null,   // v31.24 (18.r, 18.x): a Bee-redirected steal waiting for this player's next turn: { def: 'steals_troops', redirectedBy } or null
       noMerchantBonus: false,   // v31.40 (18.ae): Bandits on the Road! — this player gets no Merchant Bonus on their next turn
       conqueredRoma: false,   // v32.6 (12.o): set when this player conquers Roma. History only since v32.10 — the win gate reads live Roma ownership, not this flag (ever-conquered no longer opens it).

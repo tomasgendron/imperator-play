@@ -28,6 +28,10 @@
    "value": 5,
    "rule": "20.n (Vidi 2026-10-21; was the Q1 default)"
   },
+  "startingPrestige": {
+   "value": 1,
+   "rule": "4.c (Vidi 2026-11-29: every player starts with 1 Prestige for the starting province)"
+  },
   "turnOrderMethod": {
    "value": "rollOff",
    "rule": "Q2 default"

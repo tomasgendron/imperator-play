@@ -497,7 +497,7 @@
      "ownActionsStep"
     ],
     "delayTurns": 1,
-    "usesTurnCardSlot": true
+    "usesTurnCardSlot": false
    },
    "text": "Play it on your turn to take 3 actions instead of the usual 2, and you may play 1 extra non-battle Game Card that same turn. Playing either card is not an action.",
    "art": {

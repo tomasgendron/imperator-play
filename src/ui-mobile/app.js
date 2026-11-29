@@ -1597,16 +1597,38 @@ function stolenSection(p) {
 function merchantSection(s, p) {
   const roads = roadNetwork(s, data, p.id).roads;
   const bonus = merchantBonusFor(s, data, p.id, roads);
+  const collected = p.merchantBonusCollected ?? 0;   // v32.11 (22.b): total Merchant Bonus actually collected, all game (old saves: 0)
   const losses = (p.banditsLosses ?? []);
   const lostThisTurn = losses.filter(l => l.turn === s.turn.number).reduce((a, l) => a + l.gold, 0);
   return `<div class="sec">Merchant Bonus</div>
     <p class="note">${roads} Road${roads === 1 ? '' : 's'} reaching Roma — expected Merchant Bonus <b>+${bonus} Gold</b> a turn (22.b)${p.general?.id === 'augustus' && bonus > 0 ? ' (includes Augustus +1)' : ''}.${p.noMerchantBonus ? ' <b>No Merchant Bonus next turn</b> — Bandits on the Road! was played on them.' : ''}${lostThisTurn ? ` <b>Lost ${lostThisTurn} Gold to Bandits on the Road! this turn.</b>` : ''}</p>
+    <p class="note">Merchant Bonus collected so far this game: <b>${collected} Gold</b> (22.b).</p>
     ${losses.length ? losses.map(l => `<p class="note"><b>${l.gold} Gold</b> — stolen by ${esc(pn(l.thief))} · turn ${l.turn}${l.turn === s.turn.number ? ' · <b>this turn</b>' : ''}</p>`).join('') : '<p class="note">No Gold has been stolen by Bandits on the Road! yet.</p>'}`;
+}
+/** v32.11 (Vidi 2026-11-28): the AI skill in the player sheet cycles Easy → Normal → Hard, mid-game — the mobile half of
+ * the desktop badge toggle. Same rule: local games and the online host can change it; a guest sees plain text. The AI reads
+ * its difficulty live on every move, so the next move already uses the new level. */
+const DIF_CYCLE = ['easy', 'normal', 'hard'];
+function cycleDifficulty(pid) {
+  if (!C.S || isGuest()) return;
+  const p = C.full().players.find(x => x.id === pid);
+  if (!p || p.controller !== 'ai') return;
+  const next = DIF_CYCLE[(DIF_CYCLE.indexOf(p.difficulty) + 1) % DIF_CYCLE.length];
+  const c = current(C.S);
+  C.S = { ...C.S, steps: [...C.S.steps.slice(0, -1), { ...c, state: { ...c.state, players: c.state.players.map(x => (x.id === pid ? { ...x, difficulty: next } : x)) } }] };
+  if (isHost()) NETH.push();
+  toast(`${p.name} is now ${aiDifficultyLabel(next)} (AI skill changed mid-game)`);
+  autosave(); render(); schedule();
 }
 function openPlayer(pid, refresh = false) {
   const s = st(); const p = G.playerById(s, pid); const g = p.general ? G.generalView(data, p.general.id) : null;
   const gate = gateFor(pid); const btns = s.phase === 'finished' ? [] : genActs(pid);
-  const html = `<div class="sh-head"><span class="sw" style="--c:var(--${col(pid)});width:16px;height:16px"></span><h2>${esc(p.name)}<small>${p.controller === 'ai' ? 'AI · ' + aiDifficultyLabel(p.difficulty) : 'Human'} · ${p.gold} Gold · ${p.prestige}/${data.rules.winPrestige} Prestige · ${ownedBy(s, pid).length} provinces · ${totalTroops(s, pid)} troops · ${G.handCount(p)} cards</small></h2><div class="spacer"></div><button class="iconbtn" data-close aria-label="Close">✕</button></div>
+  // v32.11 (Vidi 2026-11-28): the AI skill in the sheet header cycles Easy → Normal → Hard, mid-game — the mobile half of
+  // the desktop badge toggle. Local games and the online host can change it; a guest (and a finished game) sees plain text.
+  const difSmall = p.controller !== 'ai' ? 'Human'
+    : (isGuest() || s.phase === 'finished') ? `AI · ${aiDifficultyLabel(p.difficulty)}`
+    : `<button type="button" class="difcycle" data-difcycle="${attr(pid)}" title="Tap to change the AI skill (now ${aiDifficultyLabel(p.difficulty)})">AI · ${aiDifficultyLabel(p.difficulty)}</button>`;
+  const html = `<div class="sh-head"><span class="sw" style="--c:var(--${col(pid)});width:16px;height:16px"></span><h2>${esc(p.name)}<small>${difSmall} · ${p.gold} Gold · ${p.prestige}/${data.rules.winPrestige} Prestige · ${ownedBy(s, pid).length} provinces · ${totalTroops(s, pid)} troops · ${G.handCount(p)} cards</small></h2><div class="spacer"></div><button class="iconbtn" data-close aria-label="Close">✕</button></div>
     <div class="sh-body" id="genSheet" data-pid="${attr(pid)}" data-live="${gate.live ? '1' : ''}">
       ${s.config?.requiresRoma && p.prestige + goldPrestige(p.gold, data) >= data.rules.winPrestige && s.provinces.roma.owner !== p.id ? `<p class="note" style="color:#8a6d1b">🏛 At the win target, but Roma is not held — the game goes on (12.o).</p>` : ''}
       ${btns.length ? `<div class="sec">Roll, draw and actions${gate.live ? '' : ''}</div>${gateNote(gate)}<div class="gvacts" id="gvActs">${btns.map((b, i) => `<button class="gvbtn${b.on && gate.live ? ' live' : ''}${b.k === 'roll' || b.k === 'draw' || b.k === 'answer' ? ' gold' : ''}" id="gv-${b.k}" data-gi="${i}"${b.on && gate.live ? '' : ` disabled title="${attr(b.why)}"`}><span class="ic">${b.ic}</span><span>${esc(b.t)}</span></button>`).join('')}</div>` : ''}
@@ -1615,6 +1637,7 @@ function openPlayer(pid, refresh = false) {
   if (refresh) { $('#sheet').innerHTML = '<div class="handle"><i></i></div>' + html; $$('#sheet [data-close]').forEach(b => b.onclick = () => closeSheet()); }
   else openSheet('player', html);
   $$('#gvActs [data-gi]').forEach(el => el.onclick = () => { const b = btns[+el.dataset.gi]; if (!b?.on || !gateFor(pid).live) { SND.play('error_denied'); toast(b?.why || gateFor(pid).why); return; } SND.play('button_click'); if (!['roll', 'draw', 'end'].includes(b.k)) closeSheet(true); b.go(); });
+  $$('#sheet [data-difcycle]').forEach(b => b.onclick = () => { SND.play('button_click'); cycleDifficulty(b.dataset.difcycle); });   // v32.11: the AI skill in the sheet header cycles Easy → Normal → Hard
 }
 
 /** v30.1: the dedicated prompt sheets; every other frame falls back to the generic list (openAsk). All rows go through act() (the gate). */

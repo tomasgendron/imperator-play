@@ -3,23 +3,21 @@ import { OWNED_STATUSES, effectiveActionsPerTurn } from './state.js';   // v31.4
 export { effectiveActionsPerTurn };
 
 /**
- * v32.1 (18.ad, decided by Vidi 2026-11-23): playing Forced March! opens ONE extra card play that same turn, for a NON-battle
- * Game card only. `state.turn.forcedMarchExtra` is true while that extra play is open (set by TURN_PLAYS.forced_march, cleared
- * when it is used and at every turn start; undefined in an old save = closed). The extra play costs no action (18.h), like any
- * card play. Never the extra: battle cards (Elephants!, Moral boost!: never in a turn slot anyway), Battlefield Imperator (a
- * battle-committed attack on Roma, 18.w), Sneak Attack from the Sea! (it launches a battle, 18.z) and Forced March! itself.
+ * v32.11 (18.ad, ruled by Vidi 2026-11-28): Forced March! never counts as a card play — it only gives a 3rd action and opens
+ * ONE extra non-battle card play that same turn. The normal one-card slot (18.h) stays free when March is played, so a March
+ * turn plays March + 2 other non-battle cards (the usual one, plus the extra). `state.turn.forcedMarchExtra` is true while that
+ * extra play is open (set by TURN_PLAYS.forced_march, cleared when it is used and at every turn start; undefined in an old save
+ * = closed). The extra play costs no action (18.h), like any card play. Never the extra: battle cards (Elephants!, Moral boost!:
+ * never in a turn slot anyway), Sneak Attack from the Sea! (it launches a battle, 18.z) and Forced March! itself. The exception
+ * is Battlefield Imperator (v32.7): attacking Roma with it counts as the turn's one non-battle card (18.w), so it can be the
+ * extra play too.
  */
 export const FORCED_MARCH_EXTRA_CARDS = Object.freeze(['revolt', 'assassin', 'bribe_the_ally', 'bandits_on_the_road', 'spy_in_the_tent', 'busy_little_bee', 'battlefield_imperator']);   // v32.7 (18.w): attacking Roma with a Battlefield Imperator counts as the turn's one non-battle card, so it can be the extra play too
-/** Is the turn's card slot open for `def` right now: the normal one-card slot (18.h), or Forced March!'s extra play (18.ad)? */
+/** Is the turn's card slot open for `def` right now: the normal one-card slot (18.h), or Forced March!'s extra play (18.ad)?
+ * Forced March! itself is always open while it has not been played yet this turn (once per turn, ALREADY_MARCHING): it never
+ * uses a card slot (v32.11), so the normal slot being used never blocks it. */
 export const cardSlotOpen = (state, def) => !state.turn?.nonBattleCardPlayed || (!!state.turn?.forcedMarchExtra && FORCED_MARCH_EXTRA_CARDS.includes(def))
-  || (def === 'forced_march' && forcedMarchAsSecondCard(state));
-/**
- * v32.3 (18.ad, 18.h, decided by Vidi 2026-11-24: "They should have the option to play 2 game cards instead of 1"): Forced March!
- * may also be the turn's SECOND card, after the normal one-card slot was already used by another card. It then still gives the
- * third action, and it is itself the extra card play (no further card opens): 2 Game cards that turn either way. Before v32.3 a
- * card played first closed the turn to Forced March!, so the order decided whether a player got 2 cards or 1.
- */
-export const forcedMarchAsSecondCard = state => !!state.turn?.nonBattleCardPlayed && !state.turn?.forcedMarch && !state.turn?.forcedMarchExtra && !state.turn?.extraCardPlayed;
+  || (def === 'forced_march' && !state.turn?.forcedMarch);
 /** Only Forced March!'s extra play is left (the normal slot is used): true when the next card play would take the extra. */
 export const onlyExtraSlotLeft = state => !!state.turn?.nonBattleCardPlayed && !!state.turn?.forcedMarchExtra;
 

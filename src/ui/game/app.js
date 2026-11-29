@@ -615,6 +615,22 @@ function seatBack(i) {
   toast(`${nm} plays their seat again`); autosave(); render(); schedule();
 }
 const reseatBtn = () => '';   // v30.5.1: no per-seat links any more: the room code alone lets a player take a free seat
+/** v32.11 (Vidi 2026-11-28): the AI badge on a player's panel cycles that seat's skill Easy → Normal → Hard, mid-game. The AI
+ * reads its difficulty live on every move (ai.js difficultyOf), so the next move already uses the new level. Local games and
+ * the online host can change it; a guest cannot (their autosave is a no-op and the host owns the state). The change is a
+ * state edit, not an action: it follows the seatToAI pattern (rebuild the last step, push to guests, autosave). */
+const DIF_CYCLE = ['easy', 'normal', 'hard'];
+function cycleDifficulty(pid) {
+  if (!C.S || C.NET?.role === 'guest') return;
+  const p = full().players.find(x => x.id === pid);
+  if (!p || p.controller !== 'ai') return;
+  const next = DIF_CYCLE[(DIF_CYCLE.indexOf(p.difficulty) + 1) % DIF_CYCLE.length];
+  const c = current(C.S);
+  C.S = { ...C.S, steps: [...C.S.steps.slice(0, -1), { ...c, state: { ...c.state, players: c.state.players.map(x => (x.id === pid ? { ...x, difficulty: next } : x)) } }] };
+  if (C.NET?.role === 'host') netPush();
+  toast(`${p.name} is now ${aiDifficultyLabel(next)} (AI skill changed mid-game)`);
+  autosave(); render(); schedule();
+}
 function netBadge(pid) {
   if (!C.NET || !C.S) return '';
   const i = st().players.findIndex(p => p.id === pid);
@@ -1591,10 +1607,12 @@ function openRoadsInfo(pid) {
   const s = st(); const p = G.playerById(s, pid);
   const roads = roadNetwork(s, data, pid).roads;
   const bonus = merchantBonusFor(s, data, pid, roads);
+  const collected = p.merchantBonusCollected ?? 0;   // v32.11 (22.b): total Merchant Bonus actually collected, all game (old saves: 0)
   const losses = (p.banditsLosses ?? []);
   const lostThisTurn = losses.filter(l => l.turn === s.turn.number).reduce((a, l) => a + l.gold, 0);
   openModal(`<div class="ask" style="max-width:460px"><h2>${esc(p.name)}'s Roads</h2>
     <p>${roads} Road${roads === 1 ? '' : 's'} reaching Roma — expected Merchant Bonus <b>+${bonus} Gold</b> a turn (22.b)${p.general?.id === 'augustus' && bonus > 0 ? ' (includes Augustus +1)' : ''}.</p>
+    <p>Merchant Bonus collected so far this game: <b>${collected} Gold</b> (22.b).</p>
     ${p.noMerchantBonus ? `<p class="small"><b>No Merchant Bonus next turn</b> — Bandits on the Road! was played on ${esc(p.name)}.</p>` : ''}
     ${lostThisTurn ? `<p><b>Lost ${lostThisTurn} Gold to Bandits on the Road! this turn.</b></p>` : ''}
     <h3>Gold stolen by Bandits on the Road!</h3>
@@ -1615,7 +1633,7 @@ function openCardMenu(legal) {
   const slot = G.cardSlotNote(s);
   const stolen = (s.players.find(p => p.id === me)?.stolenCards ?? []);   // v32.6: the hand popup also lists the cards lost from you, so the loss is noticed where you look at cards (v32.8: thefts and tax losses)
   const lostLine = r => r.source === 'tax' ? `taken by the Emperor's tax · turn ${r.turn}` : `stolen by ${esc(pn(r.thief))} · turn ${r.turn}`;
-  openModal(`<div class="ask menu" id="handMenu" style="display:flex;flex-direction:column;gap:8px;min-width:380px"><h2>Your hand (${hand.length} card${hand.length === 1 ? '' : 's'})</h2>${slot ? `<p class="small" id="extraPlayNote"><b>${esc(slot)}</b></p>` : ''}<div class="opts">${rows || '<p class="small">No card in your hand.</p>'}</div>${stolen.length ? `<div class="stolen-sec"><h3>Cards lost from your hand</h3><div class="stolenlist">${stolen.map(r => `<div class="stolenrow">${face(r.def)}<span><b>${esc(data.cardDefsById[r.def]?.name ?? r.def)}</b> — ${lostLine(r)}</span></div>`).join('')}</div></div>` : ''}<div class="foot"><span class="small">Playing a card is not an action; one such card per turn (18.h), plus one more non-battle card after Forced March! (18.ad).</span><button class="btn" data-close>Close</button></div></div>`);
+  openModal(`<div class="ask menu" id="handMenu" style="display:flex;flex-direction:column;gap:8px;min-width:380px"><h2>Your hand (${hand.length} card${hand.length === 1 ? '' : 's'})</h2>${slot ? `<p class="small" id="extraPlayNote"><b>${esc(slot)}</b></p>` : ''}<div class="opts">${rows || '<p class="small">No card in your hand.</p>'}</div>${stolen.length ? `<div class="stolen-sec"><h3>Cards lost from your hand</h3><div class="stolenlist">${stolen.map(r => `<div class="stolenrow">${face(r.def)}<span><b>${esc(data.cardDefsById[r.def]?.name ?? r.def)}</b> — ${lostLine(r)}</span></div>`).join('')}</div></div>` : ''}<div class="foot"><span class="small">Playing a card is not an action; one non-battle card per turn (18.h). Forced March! does not count as a card play: it gives a 3rd action and one more non-battle card play (18.ad).</span><button class="btn" data-close>Close</button></div></div>`);
   $$('#modalBox [data-card]').forEach(b => b.onclick = () => { SND.play('card_flip'); openCardTargets(b.dataset.card); });
   $$('#modalBox [data-off]').forEach(b => b.onclick = () => { SND.play('error_denied'); toast(b.querySelector('.whynot')?.textContent || "Can't play that card now."); });
 }
@@ -1851,14 +1869,20 @@ function renderPlayers() {
     const tags = tag(p.savedResources) + tag(p.inPlay) + (p.items?.catapult ? `<span class="tag">Catapult ×${p.items.catapult}</span>` : '');
     const used = s.phase === 'turn' ? G.actionsUsedLabel(s, data) : '';
     const needsRoma = s.config?.requiresRoma && p.prestige + goldPrestige(p.gold, data) >= data.rules.winPrestige && s.provinces.roma.owner !== p.id;   // v32.6 (12.o): at the win target but not holding Roma — the game goes on
+    // v32.11 (Vidi 2026-11-28): the AI skill badge is a button that cycles Easy → Normal → Hard, mid-game. Local games and
+    // the online host can change it; a guest sees plain text (the host owns the state), as does a finished game.
+    const difDesc = p.difficulty === 'easy' ? 'Easy: holds Revolt! and Assassin! back against humans, and attacks a human at most once per turn' : p.difficulty === 'hard' ? 'Hard: hunts the leader, holds Revolt! and Spy for the leader or an under-garrisoned province, attacks at better odds, and keeps minimum garrisons' : 'Normal: the usual AI';
+    const difCtl = p.controller !== 'ai' ? '<span class="ctl">Human</span>'
+      : (C.NET?.role === 'guest' || s.phase === 'finished') ? `<span class="ctl ai" title="${attr(difDesc)}">AI · ${aiDifficultyLabel(p.difficulty)}</span>`
+      : `<button type="button" class="ctl ai" data-dif="${p.id}" title="${attr(difDesc)}. Click to change the AI skill." aria-label="Change ${esc(p.name)}'s AI skill, now ${aiDifficultyLabel(p.difficulty)}">AI · ${aiDifficultyLabel(p.difficulty)}</button>`;
     return `<div class="player ${active ? 'active' : ''} ${p.out ? 'out' : ''}" data-pid="${p.id}" style="--pc:var(--${c})">
-      <div class="ph"><span class="nm">${esc(p.name)}</span><span class="gn">${esc(gen?.name ?? 'no general yet')}</span><span class="ctl ${p.controller === 'ai' ? 'ai' : ''}" ${p.controller === 'ai' && p.difficulty === 'easy' ? 'title="Easy: holds Revolt! and Assassin! back against humans, and attacks a human at most once per turn"' : p.controller === 'ai' && p.difficulty === 'hard' ? 'title="Hard: hunts the leader, holds Revolt! and Spy for the leader or an under-garrisoned province, attacks at better odds, and keeps minimum garrisons"' : ''}>${p.controller === 'ai' ? 'AI · ' + aiDifficultyLabel(p.difficulty) : 'Human'}</span>${netBadge(p.id)}<span class="turnbadge">▶ ${active && used ? used : 'TURN'}</span></div>
+      <div class="ph"><span class="nm">${esc(p.name)}</span><span class="gn">${esc(gen?.name ?? 'no general yet')}</span>${difCtl}${netBadge(p.id)}<span class="turnbadge">▶ ${active && used ? used : 'TURN'}</span></div>
       <div class="pbody2">
         <div class="gcard" title="${attr(gen ? gen.name + ': ' + gen.text + ' (click for every perk in detail)' : 'General not chosen yet')}"><img src="${img(gen ? 'general.' + gen.id : 'back.blank')}" alt="${attr(gen?.name ?? '')}">${recalled ? '<div class="oldtext">recalled to Rome</div>' : ''}</div>
         <div class="pstats">
           <div class="prest"><div class="lbl"><span>Prestige</span><span data-prestige title="${goldPrestige(p.gold, data) ? `+${goldPrestige(p.gold, data)} Gold Prestige at end of turn from ${p.gold} Gold (22.f)` : 'Prestige'}">${p.prestige}${goldPrestige(p.gold, data) ? ' +' + goldPrestige(p.gold, data) : ''} / ${data.rules.winPrestige}</span></div>${needsRoma ? `<div class="romaneed" title="Requires Roma to be Conquered (12.o): at the win target, but Roma is not held, so the game goes on">🏛 needs Roma to win</div>` : ''}<div class="pips">${pips}</div></div>
           <div class="pgold" title="Gold"><span class="coin"></span><span>Gold</span><b data-gold>${p.gold}</b></div>
-          <div class="res"><div><span>Troops</span><b>${totalTroops(s, p.id)}</b></div><div><span>Provinces</span><b>${ownedBy(s, p.id).length}</b></div><button class="statbtn" data-stolen="${p.id}" title="Cards lost by ${attr(p.name)} — stolen by Spy in the Tent! (18.af) or taken by the Emperor's tax (18.u)"><span>Cards</span><b>${G.handCount(p)}</b>${(p.stolenCards?.length ?? 0) ? `<span class="stolen-n" title="${p.stolenCards.length} card${p.stolenCards.length === 1 ? '' : 's'} lost by ${attr(p.name)}">−${p.stolenCards.length}</span>` : ''}</button><button class="statbtn" data-roads="${p.id}" title="Roads and expected Merchant Bonus (22.b): click for the breakdown and Bandits history"><span>Roads</span><b data-roads>${roadNetwork(s, data, p.id).roads}</b></button></div>
+          <div class="res"><div><span>Troops</span><b>${totalTroops(s, p.id)}</b></div><div><span>Provinces</span><b>${ownedBy(s, p.id).length}</b></div><button class="statbtn" data-stolen="${p.id}" title="Cards lost by ${attr(p.name)} — stolen by Spy in the Tent! (18.af) or taken by the Emperor's tax (18.u)"><span>Cards</span><b>${G.handCount(p)}</b>${(p.stolenCards?.length ?? 0) ? `<span class="stolen-n" title="${p.stolenCards.length} card${p.stolenCards.length === 1 ? '' : 's'} lost by ${attr(p.name)}">−${p.stolenCards.length}</span>` : ''}</button><button class="statbtn" data-roads="${p.id}" title="Roads and Merchant Bonus (22.b): click for the expected bonus, the total collected so far, and Bandits history"><span>Roads</span><b data-roads>${roadNetwork(s, data, p.id).roads}</b></button></div>
           <div class="sv"><div class="small">Saved resources · in play · items</div><div class="tagrow">${tags || '<span class="small">none</span>'}</div></div>
           <div class="trayhost">${p.id === trayPid ? trayHtml(p.id) : ''}</div>
           ${turnActsHtml(p.id)}
@@ -1869,6 +1893,7 @@ function renderPlayers() {
   $$('#players [data-toai]').forEach(b => b.onclick = () => seatToAI(+b.dataset.toai));
   $$('#players [data-stolen]').forEach(b => b.onclick = () => { SND.play('button_click'); openStolenCards(b.dataset.stolen); });   // v32.6: the Cards stat is a button — the full list of cards lost by that player (v32.8: thefts and tax losses)
   $$('#players [data-roads]').forEach(b => b.onclick = () => { SND.play('button_click'); openRoadsInfo(b.dataset.roads); });   // v32.6: the Roads stat is a button — expected Merchant Bonus and Bandits history
+  $$('#players [data-dif]').forEach(b => b.onclick = () => { SND.play('button_click'); cycleDifficulty(b.dataset.dif); });   // v32.11: the AI badge cycles the seat's skill Easy → Normal → Hard
   $$('#players [data-seatback]').forEach(b => b.onclick = () => seatBack(+b.dataset.seatback));
   renderNetBanner();
   $$('.player .gcard').forEach(g => g.onclick = () => {

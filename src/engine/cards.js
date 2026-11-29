@@ -175,6 +175,7 @@ export function cardBlock(state, data, pid, uid) {
   if (f) return B('WRONG_FRAME', 'finish the current choice first', '18.h', `No card can be played now: the game waits for ${f.kind}.`);
   if (state.turn.step !== 'actions') return B('WRONG_STEP', `only in your Actions step (now: ${state.turn.step})`, '18.h');
   if (!heldLongEnough(state, data, entry)) return B('HOLD_A_TURN', `drawn on turn ${entry.drawnOnTurn}: you must hold it a turn, playable from turn ${entry.drawnOnTurn + (d.play?.delayTurns ?? 0)}`, '18.h', `${name} was drawn on turn ${entry.drawnOnTurn}: it can be played from turn ${entry.drawnOnTurn + 1} (18.h).`);
+  if (def === 'forced_march' && state.turn.forcedMarch) return B('ALREADY_MARCHING', 'already played Forced March! this turn', '18.ad', `You already played Forced March! this turn (18.ad).`);   // v32.11: the March is free, so the slot check below never fires for a 2nd copy — without this, a 2nd March in hand looked playable (cardBlock null) while the dry run in legalActions drops it (TURN_PLAYS validate throws ALREADY_MARCHING); PLAY_CARD checks cardBlock first, so this is also the code it fails with
   if (state.turn.nonBattleCardPlayed && !S.cardSlotOpen(state, def)) {
     if (state.turn.forcedMarchExtra) return B('EXTRA_PLAY_NON_BATTLE_ONLY', `Forced March!'s extra play is for a non-battle card (Revolt!, Assassin!, Bribe the Ally!, Bandits on the Road!, Spy in the Tent!): not ${name}`, '18.ad', `Forced March!'s extra card play is for a non-battle Game card only (Revolt!, Assassin!, Bribe the Ally!, Bandits on the Road!, Spy in the Tent!, Busy Little Bee!), so ${name} cannot be it (18.ad).`);
     return B('CARD_SLOT_USED', 'you already played your one non-battle card this turn', '18.h', `You already played your one non-battle card this turn (18.h)${state.turn.forcedMarch ? ', and Forced March!\'s extra play is used too (18.ad)' : ''}.`);
@@ -236,7 +237,7 @@ define('PLAY_CARD', {
     if (block) fail(block.code, block.message, block.rule);
     const play = TURN_PLAYS[defOf(state, entry.uid)];
     const plan = play.validate(ctx, pid, a);                   // throws before anything changes: an illegal play spends nothing
-    useCardSlot(state);   // v32.1 (18.ad): the normal slot first, else Forced March!'s extra play
+    if (defOf(state, entry.uid) !== 'forced_march') useCardSlot(state);   // v32.11 (18.ad): Forced March! never counts as a card play — it opens the extra play without touching the normal slot; every other card takes the normal slot first, else the extra play
     // v31.11 (18.z): a Sneak Attack from the Sea! actually played to attack goes to the throwaway pile for good, never the discard
     spend(ctx, pid, entry.uid, { source: 'turn' }, defOf(state, entry.uid) === 'sneak_attack_sea' ? 'throwaway' : 'discard');
     play.apply(ctx, pid, plan, entry.uid);
@@ -439,20 +440,19 @@ TURN_PLAYS.sneak_attack_sea = {
 };
 
 // ---- Forced March! (18.ad): 3 actions this turn instead of 2, plus one extra NON-battle card play this turn (v32.1, Vidi 2026-11-23);
-// playing the card costs no action and uses the normal one-card slot
+// v32.11 (ruled by Vidi 2026-11-28): the March itself NEVER counts as a card play — it does not use the one-card slot (18.h),
+// so a March turn plays March + 2 other non-battle cards, in either order. Playing the card costs no action.
 TURN_PLAYS.forced_march = {
   validate(ctx, pid) {
     const { state } = ctx;
     check(!state.turn.forcedMarch, 'ALREADY_MARCHING', 'You already played Forced March! this turn (18.ad).', '18.ad');
-    // v32.3 (18.ad, Vidi 2026-11-24): played after another card already used the normal slot, the March is the turn's 2nd card
-    return { asSecondCard: S.forcedMarchAsSecondCard(state) };   // read before useCardSlot marks anything
+    return {};
   },
   apply(ctx, pid, plan = {}) {
     const { state } = ctx;
     state.turn.forcedMarch = true;
-    if (plan.asSecondCard) { state.turn.forcedMarchExtra = false; state.turn.extraCardPlayed = true; }   // it IS the extra play: 2 cards played
-    else state.turn.forcedMarchExtra = true;   // v32.1 (18.ad, Vidi 2026-11-23): one extra non-battle card play this turn
-    emit(ctx, 'forcedMarchPlayed', { actor: pid, rule: '18.ad', pub: { player: pid, extraCardPlay: !plan.asSecondCard, ...(plan.asSecondCard ? { asSecondCard: true } : {}) } });
+    state.turn.forcedMarchExtra = true;   // v32.1 (18.ad, Vidi 2026-11-23): one extra non-battle card play this turn, on top of the usual one (the March itself is free, v32.11)
+    emit(ctx, 'forcedMarchPlayed', { actor: pid, rule: '18.ad', pub: { player: pid, extraCardPlay: true } });
   },
 };
 // ---- Bandits on the Road! (18.ae): steal the victim's current Merchant Bonus in Gold now; they get none next turn

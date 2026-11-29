@@ -119,6 +119,7 @@ export function createBlankState(data, { seed, players = [], gameId = 'g-' + see
       conqueredRoma: false,   // v32.6 (12.o): set when this player conquers Roma. History only since v32.10 — the win gate reads live Roma ownership, not this flag (ever-conquered no longer opens it).
       stolenCards: [],   // v32.6 (18.af) / v32.8 (18.u): cards this player LOST from their hand — Spy thefts { def, thief, turn, source: 'spy' } and Emperor's-tax losses { def, source: 'tax', turn }; old saves have no source and read as Spy thefts. Shown in the Cards popup.
       banditsLosses: [],   // v32.6 (18.ae): Gold Bandits on the Road! stole from this player: { gold, thief, turn }
+      merchantBonusCollected: 0,   // v32.11 (22.b): total Merchant Bonus Gold this player has actually collected, all game (a Bandits-blocked turn pays 0 and adds nothing). Old saves start at 0. Shown in the Roads popup.
       items: { catapult: 0 }, out: false, gameRollsTaken: 0, startIncome: true })),
     turnOrder: [],
     turn: { number: 0, round: 0, activePlayerId: null, step: 'resources', actionsUsed: 0, forcedMarch: false, forcedMarchExtra: false, extraCardPlayed: false, nonBattleCardPlayed: false, gameCardBought: false, bonusTroopsGained: [], revoltRollsExtra: 0, generalMoved: false, aiHumanAttacks: {}, sub: {} },
@@ -195,6 +196,7 @@ export function validateState(state, data, opts = {}) {
     if (pl.startProvince !== null && data.provincesById[pl.startProvince]?.startingEligible === false) err(`${pl.id}: ineligible start province ${pl.startProvince}`);
     if (!isNat(pl.gold)) err(`${pl.id}: gold ${pl.gold}`);
     if (pl.difficulty !== undefined && !AI_DIFFICULTIES.includes(pl.difficulty)) err(`${pl.id}: difficulty ${pl.difficulty} (normal, easy or hard, v31.12 / v32.5)`);
+    if (pl.merchantBonusCollected !== undefined && !isNat(pl.merchantBonusCollected)) err(`${pl.id}: merchantBonusCollected ${pl.merchantBonusCollected} (22.b, v32.11)`);
     if (!isNat(pl.prestige)) err(`${pl.id}: prestige ${pl.prestige}`);
     if (pl.general && pl.general.at !== null && !data.provincesById[pl.general.at]) err(`${pl.id}: general at unknown ${pl.general.at}`);
     if (pl.general && !data.generalsById[pl.general.id]) err(`${pl.id}: unknown general ${pl.general.id}`);

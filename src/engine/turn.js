@@ -84,6 +84,7 @@ function beginResources(ctx) {
     emit(ctx, 'merchantBonusBlocked', { actor: pid, rule: '18.ae', pub: { player: pid, roads: net.roads, gold: bonus } });
   } else if (bonus) {
     pl.gold += bonus;
+    pl.merchantBonusCollected = (pl.merchantBonusCollected ?? 0) + bonus;   // v32.11 (22.b): running total for the Roads popup (old saves start at 0; a Bandits-blocked turn pays 0 and adds nothing)
     emit(ctx, 'merchantBonus', { actor: pid, rule: '22.b', pub: { player: pid, roads: net.roads, gold: bonus, provinces: net.provinces } });
   }
   pushFrame(ctx, { kind: 'draw', deck: 'resource', reason: 'resourcesStep', player: pid });

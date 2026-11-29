@@ -1,5 +1,15 @@
 [
   {
+    "version": "32.11",
+    "date": "2026-11-28",
+    "title": "Forced March is free, the Roads popup totals your Merchant Bonus, and the AI badge changes skill mid-game",
+    "bullets": [
+      "Forced March! no longer counts as a game-card play: a normal turn is 2 actions and 1 game card, and playing March gives you 3 actions and 2 game cards — March itself is free, in either order.",
+      "The Roads popup now shows how much Merchant Bonus Gold you have collected all game, on top of the expected bonus per turn — and the same total is in the player sheet on mobile.",
+      "For AI players, the “AI · Normal” badge on their panel is now a button: tap it to cycle the AI skill Easy → Normal → Hard mid-game, and it takes effect on the AI's next move."
+    ]
+  },
+  {
     "version": "32.10",
     "date": "2026-11-28",
     "title": "Battlefield Imperator waits for the reshuffle, Roma must be held to win, and the Emperor's tax takes half",

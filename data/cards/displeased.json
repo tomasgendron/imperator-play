@@ -12,7 +12,7 @@
    "rule": [
     "18.o"
    ],
-   "text": "No general perks for the current turn and the next one.",
+   "text": "Your general goes to Roma: no general perks, and he can't leave, for the rest of this turn and your next turn.",
    "art": {
     "front": "cards/displeased/recalled_to_rome.png"
    },
@@ -57,7 +57,7 @@
    "rule": [
     "18.q"
    ],
-   "text": "Choose a conquered or allied province (never a held Roma) to restore to unconquered and move its troops elsewhere. You lose 1 Prestige (2 if it is Carthage).",
+   "text": "Choose one of your conquered or allied provinces (not your starting province or Roma). It returns to its natives; move its troops to one of your provinces. Lose 1 Prestige (2 for Carthage).",
    "art": {
     "front": "cards/displeased/removed_from_province.png"
    },
@@ -103,7 +103,7 @@
    "rule": [
     "18.u"
    ],
-   "text": "Lose 1 random card (2 with 5 or more cards, half your cards with 8 or more). Cards cannot be protected.",
+   "text": "Lose 1 random card (2 if you have 5–7, half rounded down if 8 or more). ALL cards at risk: your hand (Coin Masters too), saved Resource cards and a Garrison Requirement -1! in play all count.",
    "art": {
     "front": "cards/displeased/taxes_you.png"
    },

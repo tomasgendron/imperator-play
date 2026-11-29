@@ -19,7 +19,7 @@
    "activeWhen": {
     "carthageDefeated": false
    },
-   "text": "Each player sends 1 legion to fight Carthage.",
+   "text": "Each player sends 1 troop to fight Carthage together (a province must keep 1). No cards or perks. If Carthage falls: +1 Prestige per sender; survivors go to Roma.",
    "art": {
     "front": "cards/decree/senate_decree.png"
    },

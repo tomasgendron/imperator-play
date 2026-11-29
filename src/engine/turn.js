@@ -285,7 +285,7 @@ define('SELL_CARD', {
   run(ctx, a) {
     const { state, data } = ctx; const pid = active(ctx); const pl = mustPlayer(state, pid);
     check(sellableCards(state, data, pid).includes(a.cardUid), 'NO_SUCH_CARD', 'Pick a Game Card or Resource card from your hand to sell (20.p).', '20.p');
-    const gold = S.sellGold(state, data, pid, a.cardUid);   // v31.37 (18.aa): 3 while holding Coin Master (Selling a Card), for a different card
+    const gold = S.sellGold(state, data, pid, a.cardUid);   // v31.37 (18.aa): 3 while holding Coin Master (Selling a Card); v32.12: also when selling that Coin Master itself (3, then the bonus ends)
     const bonus = gold - data.rules.sellCard.gold;
     const saved = pl.savedResources.some(c => c.uid === a.cardUid);
     const list = saved ? pl.savedResources : pl.hand;
@@ -293,7 +293,7 @@ define('SELL_CARD', {
     toDiscard(state, a.cardUid);
     pl.gold += gold;   // from the bank, never Roma's Gold pile (12.k); not an action (17.e, 17.o)
     emit(ctx, 'cardSold', { actor: pid, rule: '20.p', pub: { player: pid, card: state.cards[a.cardUid].def, deck: state.cards[a.cardUid].deck, gold, saved, ...(bonus ? { coinMaster: bonus } : {}) } });
-    if (bonus) emit(ctx, 'coinMasterBonus', { actor: pid, rule: '18.aa', pub: { player: pid, def: 'coin_master_selling', gold: bonus, reason: 'sale', sold: state.cards[a.cardUid].def } });   // shown, then back to the hand
+    if (bonus) emit(ctx, 'coinMasterBonus', { actor: pid, rule: '18.aa', pub: { player: pid, def: 'coin_master_selling', gold: bonus, reason: 'sale', sold: state.cards[a.cardUid].def, ...(state.cards[a.cardUid].def === 'coin_master_selling' ? { self: true } : {}) } });   // shown, then back to the hand (v32.12: unless it is the card sold — then it is gone and the bonus ends)
   },
 });
 

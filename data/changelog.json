@@ -1,5 +1,17 @@
 [
   {
+    "version": "32.12",
+    "date": "2026-11-29",
+    "title": "New card art, no Sneak Attack on Roma, and Forced March! can play any card",
+    "bullets": [
+      "17 cards have new faces with shorter, clearer rules text: Elephants!, Moral boost!, Revolt!, Assassin!, Garrison Requirement -1!, Bribe the Ally!, Battlefield Imperator!, Busy Little Bee!, Horn of Titus Pullus!, Sneak Attack from the Sea!, Elephant Panic!, Forced March!, General is Recalled to Rome!, Emperor removes you from a Province!, Emperor taxes you!, the Senate Decree and the Catapult.",
+      "Sneak Attack from the Sea! can no longer target Roma. Roma is attacked by its normal land and sea links with a Battlefield Imperator.",
+      "Forced March!'s extra card play can now be any card you could play normally, Sneak Attack from the Sea! and a Battlefield Imperator attack on Roma included.",
+      "Selling the Coin Master (Selling a Card) itself now pays 3 Gold, and then its bonus ends.",
+      "The card text shown next to each card now matches the rules: Elephants! are limited to 2 per side, Revolt! only hits a rival's conquered province, Assassin! never hits Roma, and Busy Little Bee! pays Roma's pile or whoever holds Roma."
+    ]
+  },
+  {
     "version": "32.11",
     "date": "2026-11-28",
     "title": "Forced March is free, the Roads popup totals your Merchant Bonus, and the AI badge changes skill mid-game",

@@ -25,7 +25,7 @@
      "decree"
     ]
    },
-   "text": "+1 to all of your dice in odd battle rounds (1, 3, 5…). A second Elephants! in the same battle covers the even rounds instead. At most two per battle.",
+   "text": "+1 to all of your dice in odd battle rounds (1, 3, 5…). A 2nd Elephants! covers the even rounds. At most 2 Elephants! per side per battle.",
    "art": {
     "front": "cards/game/elephants.png"
    },
@@ -60,7 +60,7 @@
      "decree"
     ]
    },
-   "text": "+1 to every one of your dice in the round you play it. A second copy may be played in a later round.",
+   "text": "+1 to every one of your dice in the round you play it. Play as many as you hold: each extra copy applies in a later round, one per round.",
    "art": {
     "front": "cards/game/moral_boost.png"
    },
@@ -92,14 +92,14 @@
     "delayTurns": 1,
     "usesTurnCardSlot": true
    },
-   "text": "Inspire a revolt in a province of another player (never Roma, never a province with 10 or more troops): half its minimum garrison + 1 troops die and the owner loses 1 Prestige. The owner may block it with Kill Revolt leader.",
+   "text": "Inspire a revolt in a rival's conquered province (not a starting or allied province, never Roma, never a province with 10 or more troops or where its owner's general stands, never a player with 2 or fewer provinces): half its minimum garrison + 1 troops die and the owner loses 1 Prestige. The owner may block it with Kill Revolt leader.",
    "art": {
     "front": "cards/game/revolt.png"
    },
    "effect": {
     "handler": "inspireRevolt",
     "params": {
-     "targets": "otherPlayerProvince",
+     "targets": "rivalConqueredProvince",
      "excludeHeldRoma": true,
      "blockedBy": "kill_revolt_leader",
      "killsHalfMinPlusOne": true,
@@ -128,7 +128,7 @@
     "delayTurns": 1,
     "usesTurnCardSlot": true
    },
-   "text": "Kill up to 2 troops in enemy provinces (a held Roma too), on one province or split over two. Natives killed stay dead. A target needs 2+ troops and never drops below 1; each province only once per occupation. Unplayable (kept) with no legal target.",
+   "text": "Kill up to 2 troops in provinces you don't control (a rival's, allied ones too, or natives), on one province or split over two. Never Roma. Natives killed stay dead. A target needs 2+ troops and never drops below 1; each province only once per occupation. Unplayable (kept) with no legal target.",
    "art": {
     "front": "cards/game/assassin.png"
    },
@@ -142,7 +142,7 @@
      "split": true,
      "needsLegalTarget": true,
      "oncePerOccupation": true,
-     "heldRomaTargetable": true
+     "heldRomaTargetable": false
     }
    }
   },
@@ -221,7 +221,7 @@
      "appliesTo": "ownProvinces"
     }
    ],
-   "text": "All your garrison minimums are 1 lower, never below the native count. Stays with you.",
+   "text": "All your garrison minimums are 1 lower, never below the native count. Stays in play. Hold at most 1 (a 2nd draw is shuffled back and redrawn).",
    "art": {
     "front": "cards/game/garrison_requirement.png"
    }
@@ -245,7 +245,7 @@
     "delayTurns": 1,
     "usesTurnCardSlot": true
    },
-   "text": "Pay Gold equal to the native troop count of a province allied against you to flip it to your side. Carthage can never be allied. Or: pay 1 Gold to turn one of your own allied provinces into a conquered province (it keeps its troops, +1 Prestige).",
+   "text": "Pay Gold equal to the native troop count of a rival's allied province to make it your ally (never Carthage, never where its owner's general is, never a player with 2 or fewer provinces). Or: pay 1 Gold to turn one of your own allied provinces into a conquered province (it keeps its troops, +1 Prestige).",
    "art": {
     "front": "cards/game/bribe_the_ally.png"
    },
@@ -279,7 +279,7 @@
     "delayTurns": 1,
     "usesTurnCardSlot": true
    },
-   "text": "Needed to attack Roma. Hold at most 1 (a 2nd draw is shuffled back and redrawn). Must be held until the turn after it was drawn. Spent when used.",
+   "text": "Needed to attack Roma, by its normal land and sea links (a Sneak Attack can never target Roma). Hold at most 1 (a 2nd draw is shuffled back and redrawn). Must be held until the turn after it was drawn. Spent when used.",
    "art": {
     "front": "cards/game/battlefield_imperator.png"
    },
@@ -311,9 +311,9 @@
     "delayTurns": 1,
     "usesTurnCardSlot": true,
     "costGold": 1,
-    "goldTo": "romaPile"
+    "goldTo": "taxRoute"
    },
-   "text": "Redirect a Rome Is Displeased card aimed at you onto another player of your choice (they need not qualify). Costs 1 Gold to Roma's pile. Uses the 1-card-per-turn slot.",
+   "text": "Redirect a Rome Is Displeased card aimed at you onto another player of your choice (they need not qualify). Pay 1 Gold to Roma's pile, or to whoever holds Roma if it is someone else. Uses the 1-card-per-turn slot.",
    "art": {
     "front": "cards/game/busy_little_bee.png"
    },
@@ -349,7 +349,7 @@
     "scope": "player",
     "onDuplicate": "reshuffleAndRedraw"
    },
-   "text": "When your province is attacked, before the first roll: call reinforcements from ONE bordering province of yours (an allied one too, but from an ally only your own troops there, never its natives; no Road needed), any number of troops (no cap) leaving at least 1 behind (a held Roma keeps its 10, and Roma never goes above 20); your general may come. They fight as defenders. If the defence holds, you choose whether the survivors go back where they came from or stay. Only one Horn per battle.",
+   "text": "When your province is attacked, before the first roll: call reinforcements from ONE bordering province of yours (an allied one too, but from an ally only your own troops there, never its natives; no Road needed), any number of troops (no cap) leaving at least 1 behind (a held Roma keeps its 10, and Roma never goes above 20); your general may come. They fight as defenders. If the defence holds, you choose whether the survivors go back where they came from or stay. Only one Horn per battle. Hold at most 1 (a 2nd draw is shuffled back and redrawn).",
    "art": {
     "front": "cards/game/horn_of_titus_pullus.png"
    },
@@ -386,7 +386,7 @@
     "delayTurns": 1,
     "usesTurnCardSlot": true
    },
-   "text": "Attack any province that has a sea link, from one of your coastal provinces that has a Road. The attack counts as a sea attack (2 dice; 3 with Pompey, an extra die with Scipio). It costs 1 action and no troops can be borrowed for it — move troops to the origin first. Roma still needs a Battlefield Imperator card.",
+   "text": "Attack any province that has a sea link, except Roma, from one of your coastal provinces that has a Road. The attack counts as a sea attack (2 dice; 3 with Pompey, an extra die with Scipio). It costs 1 action and no troops can be borrowed for it — move troops to the origin first. Roma can never be a Sneak Attack target. Removed from the game after use.",
    "art": {
     "front": "cards/game/sneak_attack_sea.png"
    },
@@ -413,7 +413,7 @@
     "18.a"
    ],
    "onDraw": "keep",
-   "text": "Hold it as a lasting bonus; never played. Each sale of a different card pays 1 extra Gold (3 instead of 2). Selling this card itself pays only 2 Gold. No bonus on Resource card Gold.",
+   "text": "Hold it as a lasting bonus; never played. Each sale pays 1 extra Gold (3 instead of 2), including selling this card itself, which then ends the bonus. No bonus on Resource card Gold.",
    "art": {
     "front": "cards/game/coin_master_selling.png"
    },
@@ -471,7 +471,7 @@
     "delayTurns": 0,
     "usesTurnCardSlot": false
    },
-   "text": "Play it when another player uses Elephants! in a battle. One of their Elephants! cards is thrown away into the discard pile and doesn't help them in that fight.",
+   "text": "Play it when another player uses Elephants! in a battle, before the first roll: the first Elephants! they committed (the odd-rounds card) is thrown away into the discard pile and doesn't help them in that fight. Once per side per battle.",
    "art": {
     "front": "cards/game/elephant_panic.png"
    },
@@ -499,7 +499,7 @@
     "delayTurns": 1,
     "usesTurnCardSlot": false
    },
-   "text": "Play it on your turn to take 3 actions instead of the usual 2, and you may play 1 extra non-battle Game Card that same turn. Playing either card is not an action.",
+   "text": "Free: not your card play. This turn take 3 actions instead of the usual 2 and play 1 extra Game Card (any card that uses the one-card-per-turn play, Sneak Attack included). Once per turn.",
    "art": {
     "front": "cards/game/forced_march.png"
    },

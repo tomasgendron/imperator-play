@@ -674,7 +674,19 @@ export function chooseAction(state, data, opts = {}) {
             // Best target per card kind.
             if (d2.type === 'PLAY_CARD') {
               const cd = s.cards[d2.action.cardUid]?.def;
-              if (cd === 'sneak_attack_sea' || cd === 'forced_march') continue;
+              if (cd === 'forced_march') continue;
+              if (cd === 'sneak_attack_sea') {   // v32.12 (18.ad, Vidi 2026-11-29): a Sneak Attack may be the extra play now (never on Roma) — valued like the main sneak case: only when the sea attack clears the same bar as a normal attack, by the attack's own value over the post-March state
+                const max = d2.range?.max ?? d2.action.troops ?? 1;
+                let gs = -Infinity;
+                for (const n of [...new Set([max, Math.max(1, Math.ceil(max * 0.6)), Math.max(1, Math.floor(max / 2))])].filter(n => n >= 1 && n <= max)) {
+                  const sk = { ...d2.action, troops: n, sneak: true };
+                  const o = attackOdds(st2, data, { ...sk, playerId: me });
+                  if (!o.ok || o.p < attackBar(st2, data, me, sk, cfg).bar) continue;
+                  gs = Math.max(gs, attackValue(st2, data, me, sk, base, cfg));
+                }
+                if (gs > -Infinity) cardGain[cd] = Math.max(cardGain[cd] ?? -Infinity, gs);
+                continue;
+              }
               let g;
               if (cd === 'spy_in_the_tent') g = W.card + (0.7 * W.card) / Math.max(1, s.players.filter(p => p.id !== me && !p.out).length);
               else if (cd === 'bandits_on_the_road') g = S.merchantBonusFor(s, data, d2.action.targetPlayer, S.roadNetwork(s, data, d2.action.targetPlayer).roads) * W.gold * 1.7;

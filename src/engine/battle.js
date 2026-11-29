@@ -33,6 +33,7 @@ export function attackRoute(state, data, pid, from, target, opts = {}) {
   if (target === from || state.provinces[target].owner === pid) return { ok: false, code: 'OWN_TARGET', reason: `${nm(data, target)} is yours.` };
   if (target === 'carthage' && state.carthage.neutral) return { ok: false, code: 'CARTHAGE_NEUTRAL', reason: 'Neutral Carthage belongs to Roma: it cannot be attacked (16.n).', rule: '16.n' };
   if (opts.sneak) {   // 18.z: a Sneak Attack sails from any coastal province to any coastal province, by sea
+    if (target === 'roma') return { ok: false, code: 'NO_SNEAK_ON_ROMA', reason: 'Sneak Attack from the Sea! can never target Roma (18.z, 12.h; Vidi 2026-11-29): attack Roma by its normal land and sea links with a Battlefield Imperator (18.w).', rule: '18.z' };   // v32.12
     if (!S.isCoastal(data, from)) return { ok: false, code: 'ORIGIN_NOT_COASTAL', reason: `${nm(data, from)} has no sea link: a Sneak Attack must sail from a coastal province (18.z).`, rule: '18.z' };
     if (!S.isCoastal(data, target)) return { ok: false, code: 'TARGET_LANDLOCKED', reason: `${nm(data, target)} has no sea link: a Sneak Attack can only target a coastal province (18.z).`, rule: '18.z' };
     return { ok: true, sea: true, via: null, sneak: true };
@@ -61,7 +62,7 @@ export function attackTargets(state, data, pid, from) {
  * Why `pid` cannot attack `target` from `from` right now (M8 item 4, Vidi 2026-10-22): null when the attack is legal (with
  * opts.withGeneral and, when given, opts.troops), else {code, reason, rule}. ATTACK fails with exactly this, in this order, so the
  * reason shown in the builder and the legality check cannot drift apart. Borrow, battle cards and the perk are checked by ATTACK itself.
- * opts.sneak marks a Sneak Attack (18.z): any coastal target, and the Roma card-slot check is skipped (the Sneak card itself is the turn's card).
+ * opts.sneak marks a Sneak Attack (18.z): any coastal target except Roma (v32.12, Vidi 2026-11-29: NO_SNEAK_ON_ROMA).
  */
 export function attackBlock(state, data, pid, from, target, opts = {}) {
   const B = (code, reason, rule = null) => ({ code, reason, rule });
@@ -84,7 +85,7 @@ export function attackBlock(state, data, pid, from, target, opts = {}) {
     const c = pl.hand.find(x => state.cards[x.uid].def === data.rules.romaAttackNeedsCard);
     if (!c) return B('NEED_BATTLEFIELD_IMPERATOR', 'Attacking Roma needs a Battlefield Imperator card (12.h, 18.w).', '18.w');
     if (c.drawnOnTurn + data.rules.holdCardTurns > state.turn.number) return B('HOLD_A_TURN', 'The Battlefield Imperator must be held until the turn after it was drawn (18.w).', '18.w');
-    if (!opts.sneak && !S.cardSlotOpen(state, data.rules.romaAttackNeedsCard)) return B('CARD_SLOT_USED', `You already played your one non-battle card this turn (18.h)${state.turn.forcedMarch ? `, and Forced March!'s extra play is used too (18.ad)` : ''}.`, '18.h');   // v32.7: the Imperator use IS a card play (18.w) — it takes the normal slot, or Forced March!'s extra play when that is open; only a closed slot blocks it
+    if (!S.cardSlotOpen(state, data.rules.romaAttackNeedsCard)) return B('CARD_SLOT_USED', `You already played your one non-battle card this turn (18.h)${state.turn.forcedMarch ? `, and Forced March!'s extra play is used too (18.ad)` : ''}.`, '18.h');   // v32.7: the Imperator use IS a card play (18.w) — it takes the normal slot, or Forced March!'s extra play when that is open; only a closed slot blocks it
   }
   if (state.turn.actionsUsed >= S.effectiveActionsPerTurn(state, data)) return B('NO_ACTIONS_LEFT', `You have already used your ${S.effectiveActionsPerTurn(state, data)} actions this turn (17.e).`, '17.e');
   return null;

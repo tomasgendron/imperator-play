@@ -7,16 +7,18 @@ export { effectiveActionsPerTurn };
  * ONE extra non-battle card play that same turn. The normal one-card slot (18.h) stays free when March is played, so a March
  * turn plays March + 2 other non-battle cards (the usual one, plus the extra). `state.turn.forcedMarchExtra` is true while that
  * extra play is open (set by TURN_PLAYS.forced_march, cleared when it is used and at every turn start; undefined in an old save
- * = closed). The extra play costs no action (18.h), like any card play. Never the extra: battle cards (Elephants!, Moral boost!:
- * never in a turn slot anyway), Sneak Attack from the Sea! (it launches a battle, 18.z) and Forced March! itself. The exception
- * is Battlefield Imperator (v32.7): attacking Roma with it counts as the turn's one non-battle card (18.w), so it can be the
- * extra play too.
+ * = closed). The extra play costs no action (18.h), like any card play. v32.12 (Vidi 2026-11-29): it takes any card that uses the
+ * 18.h slot (Sneak Attack from the Sea! and a Battlefield Imperator attack on Roma included); never Forced March! itself, and
+ * battle cards / Horn / Kill Revolt! / Elephant Panic! never use the slot at all.
  */
-export const FORCED_MARCH_EXTRA_CARDS = Object.freeze(['revolt', 'assassin', 'bribe_the_ally', 'bandits_on_the_road', 'spy_in_the_tent', 'busy_little_bee', 'battlefield_imperator']);   // v32.7 (18.w): attacking Roma with a Battlefield Imperator counts as the turn's one non-battle card, so it can be the extra play too
 /** Is the turn's card slot open for `def` right now: the normal one-card slot (18.h), or Forced March!'s extra play (18.ad)?
- * Forced March! itself is always open while it has not been played yet this turn (once per turn, ALREADY_MARCHING): it never
- * uses a card slot (v32.11), so the normal slot being used never blocks it. */
-export const cardSlotOpen = (state, def) => !state.turn?.nonBattleCardPlayed || (!!state.turn?.forcedMarchExtra && FORCED_MARCH_EXTRA_CARDS.includes(def))
+ * v32.12 (Vidi 2026-11-29): the extra play takes ANY card that uses the 18.h slot (whose wait has expired, like any other card
+ * use): Revolt!, Assassin!, Bribe the Ally!, Bandits, Spy, Busy Little Bee!, Sneak Attack from the Sea! (never on Roma) and a
+ * Battlefield Imperator attack on Roma. The old whitelist (FORCED_MARCH_EXTRA_CARDS) is gone. Battle cards, Horn, Kill Revolt!,
+ * Elephant Panic!, Prestige, Garrison and both Coin Masters never use the slot, so they never ask. Forced March! itself is
+ * always open while it has not been played yet this turn (once per turn, ALREADY_MARCHING): it never uses a card slot (v32.11),
+ * so the normal slot being used never blocks it. `def` is kept for callers (null = "any card"). */
+export const cardSlotOpen = (state, def) => !state.turn?.nonBattleCardPlayed || !!state.turn?.forcedMarchExtra
   || (def === 'forced_march' && !state.turn?.forcedMarch);
 /** Only Forced March!'s extra play is left (the normal slot is used): true when the next card play would take the extra. */
 export const onlyExtraSlotLeft = state => !!state.turn?.nonBattleCardPlayed && !!state.turn?.forcedMarchExtra;
@@ -59,10 +61,10 @@ export function generalMoveRoute(state, data, pid, from, to) {
 }
 /** v31.37 (18.aa, 18.ab): does the player hold this Coin Master in hand (a lasting bonus, never played)? */
 export const holdsInHand = (state, pid, def) => state.players.find(x => x.id === pid)?.hand.some(c => state.cards[c.uid].def === def) ?? false;
-/** v31.37 (20.p, 18.aa): the Gold a sale of `uid` pays now — 2, or 3 while holding Coin Master (Selling a Card) and selling a different card. */
+/** v31.37 (20.p, 18.aa): the Gold a sale of `uid` pays now — 2, or 3 while holding Coin Master (Selling a Card). v32.12 (Vidi 2026-11-29): selling the Coin Master (Selling a Card) ITSELF also pays 3 (it is still in the hand when sold, so it gives its own +1 once; the bonus ends with the sale). */
 export function sellGold(state, data, pid, uid) {
   const base = data.rules.sellCard.gold;
-  return base + (state.cards[uid]?.def !== 'coin_master_selling' && holdsInHand(state, pid, 'coin_master_selling') ? 1 : 0);
+  return base + (holdsInHand(state, pid, 'coin_master_selling') ? 1 : 0);
 }
 /** v31.37 / v32.4 (17.o, 18.ab): unused-action Gold for ending the Actions step with `used` actions taken —
  * +1 per unused action (17.o), and while holding Coin Master (Unused Actions) +1 bonus Gold per unused action on top

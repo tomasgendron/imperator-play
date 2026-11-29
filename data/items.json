@@ -15,7 +15,7 @@
    },
    "isAction": true,
    "permanent": true,
-   "text": "5 Gold, permanent. In every battle you attack, each Catapult cancels the defender's Wall bonus for the first 2 rolls (they stack, also with Germanicus' Disciplined Advance and against Roma's and Carthage's Walls). Never in a Senate Decree battle.",
+   "text": "Buy for 5 Gold (1 action). Yours for the game. When you attack, each Catapult cancels the Wall bonus for the first 2 rolls (they stack, also with Germanicus' Disciplined Advance and against Roma's and Carthage's Walls). Never in a Senate Decree battle.",
    "art": {
     "front": "cards/items/catapult.png"
    },

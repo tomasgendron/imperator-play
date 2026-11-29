@@ -414,7 +414,7 @@
   "assassin": {
    "value": {
     "oncePerOccupation": true,
-    "heldRomaTargetable": true,
+    "heldRomaTargetable": false,
     "minTargetTroops": 2
    },
    "rule": "18.e, 18.i (M3)"

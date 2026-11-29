@@ -1482,7 +1482,7 @@ export function cardPlayPopup(events, i, state, data) {
   if (e.type === 'cardPlayed' && p.inPlay) outcome.push('Stays in play in front of the player.', ...(def?.text ? [def.text] : []));
   if (e.type === 'coinMasterBonus') {   // v31.37 (18.aa, 18.ab): shown, then back to the hand — never played
     const sold = p.sold ? (data.cardDefsById[p.sold]?.name ?? p.sold) : null;
-    outcome.push(p.reason === 'sale' ? `+${p.gold} Gold on top of the sale price for selling ${sold} (3 Gold in all).` : `+${p.gold} Gold for leaving ${p.unused} action${p.unused === 1 ? '' : 's'} unused.`, 'The card goes back to the hand: it keeps working while held.');
+    outcome.push(p.reason === 'sale' ? `+${p.gold} Gold on top of the sale price for selling ${sold} (3 Gold in all).` : `+${p.gold} Gold for leaving ${p.unused} action${p.unused === 1 ? '' : 's'} unused.`, p.self ? 'It is sold with this sale: the bonus ends.' : 'The card goes back to the hand: it keeps working while held.');
     return { kind: 'cardPlayed', player: who, playerName: nm(who), human: isHuman(state, who), def: defId, uid: null, deck: 'game', name: def?.name ?? defId, type: def?.type ?? null, verb: 'shows', outcome, battle: false };
   }
   for (let k = i + 1; k < events.length && outcome.length < 7; k++) {

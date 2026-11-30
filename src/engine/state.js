@@ -75,10 +75,10 @@ export function createBlankState(data, { seed, players = [], gameId = 'g-' + see
   }
   for (const deck of Object.keys(decks)) decks[deck] = shuffle(rng, decks[deck]);
   // v31.30 (18.a): 3 Elephants! and both Sneak Attack from the Sea! cards are withheld until the Game deck has gone through
-  // once — cycle 1 starts with 36 cards in both 2- and 3-player games (43 in 2p / 44 in 3p, minus the 5 withheld
-  // Elephants/Sneak Attacks, minus the 2/3 withheld Battlefield Imperators, v32.10). They sit aside in `withheld.game`, not drawable,
-  // and join the draw pile at the first reshuffle (core.js drawTop). Taken out AFTER the shuffle, so the remaining cards keep
-  // their shuffled order and no extra RNG is drawn: nothing else about setup changes.
+  // once — cycle 1 starts with 36 cards in both 2- and 3-player games (45 in 2p / 46 in 3p, minus the 5 withheld
+  // Elephants/Sneak Attacks, minus the 2/3 withheld Battlefield Imperators, v32.10, minus the 2 withheld Treason! cards,
+  // v32.14). They sit aside in `withheld.game`, not drawable, and join the draw pile at the first reshuffle (core.js drawTop).
+  // Taken out AFTER the shuffle, so the remaining cards keep their shuffled order and no extra RNG is drawn: nothing else about setup changes.
   const withheld = { game: [] };
   for (const def of ['elephants', 'elephants', 'elephants', 'sneak_attack_sea', 'sneak_attack_sea']) {
     const i = decks.game.findIndex(uid => cards[uid].def === def);
@@ -88,6 +88,12 @@ export function createBlankState(data, { seed, players = [], gameId = 'g-' + see
   // deck has gone through once. They join at the first reshuffle with the Elephants! and Sneak Attacks.
   for (let k = 0; k < battlefieldImperatorCopies(data, players.length); k++) {
     const i = decks.game.findIndex(uid => cards[uid].def === 'battlefield_imperator');
+    if (i >= 0) withheld.game.push(decks.game.splice(i, 1)[0]);
+  }
+  // v32.14 (18.ag): both Treason! cards are withheld too — until the deck has gone through TWICE. They join only at the
+  // second reshuffle (the third cycle); core.js drawTop holds them back while any other withheld card is still waiting.
+  for (let k = 0; k < 2; k++) {
+    const i = decks.game.findIndex(uid => cards[uid].def === 'treason');
     if (i >= 0) withheld.game.push(decks.game.splice(i, 1)[0]);
   }
   const pn = data.rules.provinceNumbers;
@@ -110,7 +116,7 @@ export function createBlankState(data, { seed, players = [], gameId = 'g-' + see
   return {
     schemaVersion: SCHEMA_VERSION, gameId,
     config: { ruleset: data.ruleset.id, map: data.mapId ?? 'small1', winPrestige: data.rules.winPrestige, startGold: data.rules.startingGold, startTroops: data.rules.startingTroops,
-      actionsPerTurn: data.rules.actionsPerTurn, unusedActionGold: data.rules.unusedActionGold, seed, hideHandDefault: false, requiresRoma: false },   // v32.6 (12.o): "Requires Roma to be Conquered" — nobody wins without holding Roma at the win (set by setup, false on old saves)
+      actionsPerTurn: data.rules.actionsPerTurn, unusedActionGold: data.rules.unusedActionGold, seed, hideHandDefault: false, requiresRoma: false, allowNativeBorrow: true },   // v32.6 (12.o): "Requires Roma to be Conquered" — nobody wins without holding Roma at the win (set by setup, false on old saves). v32.14 (19.c): borrowing troops from natives is ON in a blank state — the start screen's toggle defaults it OFF for real games (setup.js), but the engine default stays on so existing saves, tests and seeded sims keep the behaviour they were built with; old saves backfill to true in model.js readSave.
     rng, phase: 'setup',
     players: players.map(p => ({ id: p.id, name: p.name, color: p.color ?? null, controller: p.controller ?? 'human', difficulty: p.difficulty ?? 'normal', general: p.general ? { id: p.general, at: null } : null, startProvince: null,
       gold: data.rules.startingGold, prestige: data.rules.startingPrestige, hand: [], inPlay: [], savedResources: [], generalRecalledThroughTurn: null,
@@ -215,7 +221,7 @@ export function validateState(state, data, opts = {}) {
   // cards: conserved across decks + hands + inPlay + savedResources
   const uids = Object.keys(state.cards);
   const baseBattlefield = data.decks.game.find(d => d.id === 'battlefield_imperator')?.copies ?? 2;
-  // v32.7 (18.w): a 3-player game holds a 3rd Battlefield Imperator! — one per player — so the registry is 75, not 74.
+  // v32.7 (18.w): a 3-player game holds a 3rd Battlefield Imperator! — one per player — so the registry is 77, not 76 (v32.14: 45 game + 21 resource + 10 displeased, plus the 3rd Imperator).
   const expected = data.rules.deckSizes.game + data.rules.deckSizes.resource + data.rules.deckSizes.displeased
     + Math.max(0, state.players.length - baseBattlefield);
   if (uids.length !== expected) err(`card registry has ${uids.length} cards, expected ${expected}`);
@@ -283,12 +289,12 @@ export function validateState(state, data, opts = {}) {
     if (!playerById[state.winner]) err('winner is not a player');
     else {
       const w = playerById[state.winner];
-      const per = data.rules.goldPrestigeGold ?? 20;
-      const effective = w.prestige + (per > 0 ? Math.floor(w.gold / per) : 0);
+      // v32.14 (22.f removed): the win is board Prestige only — held Gold adds nothing at the end of a turn.
+      const effective = w.prestige;
       const lastStanding = state.players.every(p => p.id === state.winner || p.out);
       if (!lastStanding && !winEligible(state, data, state.winner, effective)) err(state.config?.requiresRoma && effective >= data.rules.winPrestige
         ? `winner does not hold Roma and "Requires Roma to be Conquered" is on (12.o)`
-        : `winner has ${w.prestige} Prestige + Gold Prestige < ${data.rules.winPrestige} and is not the last player standing (12.m, 22.f)`);
+        : `winner has ${w.prestige} Prestige < ${data.rules.winPrestige} and is not the last player standing (12.m, 12.e)`);
     }
     if (state.phase !== 'finished') err('winner set but phase is not finished');
   } else if (state.phase === 'finished') err('phase finished without a winner');

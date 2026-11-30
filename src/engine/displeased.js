@@ -44,8 +44,9 @@ export function recallThrough(state, pid, data = null) {
 }
 
 // ------------------------------------------------------------------ the draw
-turnHooks.displeased = (ctx, pid, defId) => {
+turnHooks.displeased = (ctx, pid, defId, opts = {}) => {
   const { state, data } = ctx;
+  if (opts.noRedirect) { applyDispleased(ctx, pid, defId); return; }   // v32.14 (18.ag): Treason! — Busy Little Bee! cannot redirect this draw, so the window never opens
   const bee = beeFor(state, data, pid);
   if (bee) { pushFrame(ctx, { kind: 'responseWindow', window: 'displeasedResponse', player: pid, def: defId, card: bee.uid, targets: rivals(state, pid), options: ['PLAY_CARD', 'PASS'] }); return; }
   applyDispleased(ctx, pid, defId);

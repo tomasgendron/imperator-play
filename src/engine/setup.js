@@ -159,6 +159,7 @@ export function createGame(data, { seed, players, options = {} }) {
   if (options.map !== undefined) check(options.map === (data.mapId ?? 'small1'), 'BAD_OPTION', `options.map "${options.map}" does not match the rules data (map "${data.mapId ?? 'small1'}").`);
   state.config.startProvinceMode = mode; state.config.allowCloseStarts = !!options.allowCloseStarts; state.config.hideHandDefault = !!options.hideHand;
   state.config.requiresRoma = !!options.requiresRoma;   // v32.6 (12.o): "Requires Roma to be Conquered" — a setup-time choice, carried in the save and to guests
+  if (options.allowNativeBorrow !== undefined) state.config.allowNativeBorrow = !!options.allowNativeBorrow;   // v32.14 (19.c): "Allow borrowing troops from natives" — a setup-time choice, carried in the save and to guests; the start screen defaults it off, but an absent option keeps the blank state's ON default so tests, seeded sims and the console keep the behaviour they were built with
   state.config.rewardMode = options.rerandomRewards ? 'random' : data.rules.rewardMode;
   if (options.rerandomRewards) {   // Q5: keeps the 7 Troop / 5 Gold split, every province gets a random reward
     const ids = data.provinces.filter(p => p.kind !== 'roma').map(p => p.id);

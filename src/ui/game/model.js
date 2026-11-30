@@ -1,11 +1,11 @@
 // Pure model of the M5 game page: no DOM, so `node --test` drives exactly what the page shows and clicks.
 // The page keeps a console session (src/ui/consoleModel.js) and asks this module who looks at the screen, what a human may do
 // now (grouped for the phase bar, the map and the builder), what a card looks like, which sounds an event plays, and how a save file reads.
-import { legalActions, whoActs, topFrame, validateState, SCHEMA_VERSION, battlefieldImperatorCopies, redactEvents, minGarrison, cardBlock, attackBlock, attackOriginBlock, roadNetwork, shipSegments, goldPrestige, alliedRewardNeed, roadCost, shuffleIn, attForce, defForce, generalPerksActive, generalRecalled, generalMoveTargets, recallMoveTargets, fleeOptions, effectiveActionsPerTurn, canRevolt, isSmallEmpire, rewardNeed, cardSlotOpen, AI_DIFFICULTIES } from '../../engine/index.js';
+import { legalActions, whoActs, topFrame, validateState, SCHEMA_VERSION, battlefieldImperatorCopies, redactEvents, minGarrison, cardBlock, attackBlock, attackOriginBlock, roadNetwork, shipSegments, alliedRewardNeed, roadCost, shuffleIn, attForce, defForce, generalPerksActive, generalRecalled, generalMoveTargets, recallMoveTargets, fleeOptions, effectiveActionsPerTurn, canRevolt, isSmallEmpire, rewardNeed, cardSlotOpen, AI_DIFFICULTIES } from '../../engine/index.js';
 import { newSession, play, aiToMove, aiMove, stateOf, current, formatEvent, describePrompt } from '../consoleModel.js';
 
 export { newSession, play, aiToMove, aiMove, stateOf, describePrompt };
-export { roadNetwork, shipSegments, goldPrestige, recallMoveTargets };
+export { roadNetwork, shipSegments, recallMoveTargets };
 export const HOW_TO_WIN = {
   title: 'How to Win',
   paragraphs: [
@@ -173,7 +173,7 @@ export const builderVariant = (variants, withGeneral) => variants.find(d => !!d.
 /** A card as the page shows it (style-3 art carries the printed name and text; only battle cards get the Battle Card label). */
 export function cardView(data, def, uid = null) {
   const c = data.cardDefsById[def];
-  return { uid, def, name: c?.name ?? def, text: c?.text ?? '', deck: c?.deck ?? 'game', battle: c?.type === 'battle', art: 'card.' + def };
+  return { uid, def, name: c?.name ?? def, subtitle: c?.subtitle ?? '', text: c?.text ?? '', deck: c?.deck ?? 'game', battle: c?.type === 'battle', art: 'card.' + def };
 }
 export const BATTLE_LABEL = 'Battle Card';
 
@@ -336,7 +336,15 @@ export function backfillNewCards(state, data) {
       for (let i = 0; i < missing; i++) {
         const uid = prefix + String((nextNum[prefix] = (nextNum[prefix] ?? 0) + 1)).padStart(2, '0');
         state.cards[uid] = { def: def.id, deck };
-        (state.decks[deck] ??= []); shuffleIn(state, uid);
+        if (def.id === 'treason') {
+          // v32.14 (18.ag): Treason! never enters an old save's draw pile at once — it is withheld until the deck has
+          // gone through twice (core.js drawTop releases it at the second reshuffle). A save already past its first
+          // reshuffle releases it at the next one; a save still in cycle 1 waits for the second. (A save already in
+          // cycle 3+ gets it one reshuffle late — conservative, and the card is late-game only anyway.)
+          (state.withheld ??= { game: [] }).game.push(uid);
+        } else {
+          (state.decks[deck] ??= []); shuffleIn(state, uid);
+        }
         have[def.id] = (have[def.id] ?? 0) + 1;
       }
     }
@@ -388,6 +396,17 @@ export function backfillStartingPrestige(state, appVersion) {
     if (sp?.owner === p.id) p.prestige = Math.max(0, (p.prestige ?? 0) + 1);
   }
 }
+/** v32.14 (19.c): saves from before the borrowing toggle keep borrowing ON — they were made when borrowing was the only
+ * behaviour, so the flag defaults to true for them. Saves made by v32.14 or later always carry the flag (the setup screen
+ * sets it), so nothing is backfilled for them. A missing or unparseable version means a current save (test saves use
+ * "test"), so nothing is backfilled. Runs in readSave before validation. */
+export function backfillAllowNativeBorrow(state, appVersion) {
+  if (!state?.config || state.config.allowNativeBorrow !== undefined) return;
+  const m = typeof appVersion === 'string' ? /^v(\d+)\.(\d+)/.exec(appVersion) : null;
+  if (!m) return;
+  if (+m[1] > 32 || (+m[1] === 32 && +m[2] >= 14)) return;   // v32.14 or later always carries the flag
+  state.config.allowNativeBorrow = true;
+}
 /** v31.30 (19.k): old saves hold one-sided Walls — a list with a single facing. The facing concept is gone, so a
  * province with any Wall at all now has a Wall on every border: fill `walls` with all its neighbours (sorted).
  * A province already listing every neighbour, or with no Wall, is untouched. Runs in readSave before validation;
@@ -420,6 +439,7 @@ export function readSave(input, data) {
   backfillNewCards(state, data);   // v31.9 (18.z): saves from before a card was added to a deck gain the new cards, shuffled into that deck (v31.11)
   backfillMissingProvinces(state, data);   // v32.0 (21.a): saves from before a province was added to the map gain it as a fresh native province
   backfillStartingPrestige(state, o.meta?.appVersion);   // v32.13 (4.c): saves from before v32.13 gain the starting-Prestige point for a held start province
+  backfillAllowNativeBorrow(state, o.meta?.appVersion);   // v32.14 (19.c): saves from before the borrowing toggle keep borrowing on
   normaliseWalls(state, data);   // v31.30 (19.k): one-sided Walls in old saves become Walls on all sides
   let errs;
   try { errs = validateState(state, data); } catch (e) { errs = [e.message]; }
@@ -1382,7 +1402,6 @@ export function aiTurnSummary(events, state, data, playerId) {
       } break;
       case 'unusedActionGold': if (p.player === playerId && p.gold) gained.push(`+${p.gold} Gold for ${plural(p.unused, 'unused action')}.`); break;
       case 'coinMasterBonus': if (p.player === playerId) gained.push(`+${p.gold} Gold from ${card(p.def)}${p.reason === 'sale' ? ` (sold ${card(p.sold)})` : ''}.`); break;   // v31.37 (18.aa, 18.ab)
-      case 'goldPrestige': if (p.player === playerId && p.goldPrestige) gained.push(`Gold Prestige +${p.goldPrestige} from ${p.gold} Gold (not spent).`); break;
       case 'prestigeChanged': if (p.player === playerId && p.to !== p.from) gained.push(`Prestige ${p.from} → ${p.to}.`); break;
       case 'gameRollResolved': if (mine(e)) rolls.push(p.kind === 'rome' ? `Game Roll ${p.value}: Rome Roll.` : p.kind === 'decree' ? `Game Roll ${p.value}: Senate Decree.` : `Game Roll ${p.value}.`); break;
       case 'gameRollRerolled': if (mine(e)) rolls.push(`Early-game protection: ${p.value} was rolled again.`); break;

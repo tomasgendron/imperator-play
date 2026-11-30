@@ -9,7 +9,7 @@ import { topFrame } from './core.js';
 import * as S from './selectors.js';
 import { attackTargets, summonGeneralTarget, fleeOptions } from './battle.js';
 import { generalMoveTargets, recallMoveTargets, sellableCards } from './turn.js';
-import { TURN_PLAYS, heldLongEnough, revoltTargets, bribeTargets, bribeOwnTargets, maxBribeReinforce, assassinTargets, assassinKills, strikeTroops, sneakAttacks, banditTargets, spyTargets } from './cards.js';
+import { TURN_PLAYS, heldLongEnough, revoltTargets, bribeTargets, bribeOwnTargets, maxBribeReinforce, assassinTargets, assassinKills, strikeTroops, sneakAttacks, banditTargets, spyTargets, treasonTargets } from './cards.js';
 
 const nm = (data, id) => data.provincesById[id]?.name ?? id;
 /** How many troops must stay so the province remains at its minimum (and the global floor). Shown wherever troops are asked to move. */
@@ -262,6 +262,7 @@ export function legalActions(state, data) {
         if (def === 'forced_march') add({ type: 'PLAY_CARD', cardUid: e.uid }, 'Play Forced March!: take 3 actions this turn instead of 2, and play 1 more non-battle card (March itself does not count as a card play, 18.ad)');
         if (def === 'bandits_on_the_road') for (const t of banditTargets(state, data, who)) add({ type: 'PLAY_CARD', cardUid: e.uid, targetPlayer: t.player }, `Play Bandits on the Road! on ${state.players.find(p => p.id === t.player)?.name ?? t.player}: steal their ${t.bonus} Gold Merchant Bonus right away, and they get none on their next turn`);
         if (def === 'spy_in_the_tent') for (const t of spyTargets(state, data, who)) add({ type: 'PLAY_CARD', cardUid: e.uid, targetPlayer: t }, `Play Spy in the Tent! on ${state.players.find(p => p.id === t)?.name ?? t}: steal 1 random Game Card from their hand, unseen`);
+        if (def === 'treason') for (const t of treasonTargets(state, data, who)) add({ type: 'PLAY_CARD', cardUid: e.uid, targetPlayer: t }, `Play Treason! on ${state.players.find(p => p.id === t)?.name ?? t}: the leader draws a Rome Is Displeased card, and Busy Little Bee! cannot redirect it`);
         if (def === 'sneak_attack_sea') for (const s of sneakAttacks(state, data, who)) {
           add({ type: 'PLAY_CARD', cardUid: e.uid, from: s.from, target: s.target, troops: s.max }, `Play Sneak Attack from the Sea! — attack ${nm(data, s.target)} from ${nm(data, s.from)} (sea attack)`, { field: 'troops', min: 1, max: s.max });
           if (me.general?.at === s.from && !S.generalRecalled(state, who)) add({ type: 'PLAY_CARD', cardUid: e.uid, from: s.from, target: s.target, troops: s.max, withGeneral: true }, `Play Sneak Attack from the Sea! — attack ${nm(data, s.target)} from ${nm(data, s.from)} with the general (sea attack)`, { field: 'troops', min: 1, max: s.max });

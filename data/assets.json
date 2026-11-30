@@ -223,6 +223,10 @@
    "path": "cards/game/spy_in_the_tent.png",
    "kind": "card"
   },
+  "card.treason": {
+   "path": "cards/backs/game_back.png",
+   "kind": "card"
+  },
   "card.gold_2": {
    "path": "cards/resource/gold_2.png",
    "kind": "card"

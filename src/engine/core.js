@@ -58,7 +58,8 @@ export function orderFrom(state, first) {
  * v32.6 (12.o), rewritten v32.10: the win gate. A player at the Prestige target wins only when the game does not require Roma,
  * or they HOLD Roma right now (state.provinces.roma.owner === pid). Defeating Roma earlier is not enough: losing Roma closes
  * the gate again (ruled by Vidi 2026-11-28; the v32.6 ever-conquered reading is superseded).
- * `total` is the Prestige to compare: board Prestige for the 12.e check, board + Gold Prestige for 22.f.
+ * `total` is the Prestige to compare: board Prestige (12.e). v32.14: the 22.f Gold Prestige path is gone — held Gold
+ * never adds Prestige any more, so there is no second kind of total.
  */
 export function winEligible(state, data, pid, total) {
   if (total < data.rules.winPrestige) return false;
@@ -101,7 +102,8 @@ export function toThrowaway(state, uid) { (state.throwaway ??= { game: [], resou
  * both are empty (every card is held: drawing does nothing, Q46).
  * v31.30 (18.a): the FIRST such rebuild of the Game deck also releases the withheld cards — 3 Elephants! + 2 Sneak Attack from
  * the Sea! held back for cycle 1, plus every Battlefield Imperator! (v32.10) — shuffled into the new draw pile with the discards (cards still in players' hands stay in
- * hands). Cycle 2+ is the full deck again (43 cards in a 2-player game, 44 in a 3-player game since v32.7). If the game ends before the first reshuffle, the withheld cards never appear.
+ * hands). Cycle 2 is the full deck minus Treason! (43 cards in a 2-player game, 44 in a 3-player game); cycle 3+ is the full
+ * deck again (45 in a 2-player game, 46 in a 3-player game, v32.14: Treason! joins only at the SECOND rebuild). If the game ends before the first reshuffle, the withheld cards never appear.
  * The Q78 path in turn.js (discards shuffled UNDER a non-empty pile) is not a rebuild, so it never releases them.
  */
 export function drawTop(ctx, deck) {
@@ -109,7 +111,13 @@ export function drawTop(ctx, deck) {
   if (!state.decks[deck].length && state.discards[deck].length) {
     state.decks[deck] = shuffle(state.rng, state.discards[deck]); state.discards[deck] = [];
     if (deck === 'game' && state.withheld?.game?.length) {
-      const released = state.withheld.game.splice(0);
+      // v32.14 (18.ag): Treason! stays withheld until the deck has gone through twice — it joins only at the second
+      // reshuffle (the third cycle). Every other withheld card joins at the first reshuffle; when nothing but Treason!
+      // is left withheld, this reshuffle IS the second one, so it joins now.
+      const treason = state.withheld.game.filter(uid => state.cards[uid].def === 'treason');
+      const now = state.withheld.game.filter(uid => state.cards[uid].def !== 'treason');
+      const released = now.length ? now : treason;
+      state.withheld.game = now.length ? treason : [];
       state.decks.game = shuffle(state.rng, [...state.decks.game, ...released]);
       const byDef = {};
       for (const uid of released) byDef[state.cards[uid].def] = (byDef[state.cards[uid].def] ?? 0) + 1;

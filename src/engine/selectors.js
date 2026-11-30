@@ -232,6 +232,7 @@ export const maxLeaving = (state, data, id) => maxMove(state, data, id);
  * does not cancel the borrow (Q73).
  */
 export function maxBorrow(state, data, id) {
+  if (!state.config?.allowNativeBorrow) return 0;   // v32.14 (19.c): the start-screen toggle — borrowing is off unless the game was set up with it on (the engine default is on; the setup screen defaults it off)
   const p = state.provinces[id];
   if (!p || p.owner === null || !['conquered', 'starting'].includes(p.status) || id === 'roma') return 0;
   if (isUnderGarrisoned(state, data, id)) return 0;
@@ -344,7 +345,9 @@ export function roadCost(state, data, pid) {
   if (pl?.general?.id === 'augustus' && generalPerksActive(state, pid)) return 1;
   return data.rules.costs.road;
 }
-/** Gold Prestige at end of turn (22.f): one per full 20 Gold, Gold is not spent. */
+/** v32.14 (22.f removed): Gold a player COULD turn into Prestige by buying it (22.g) — one per full 20 Gold.
+ * Used by the AI only, to judge who is closest to winning (ai.js towardWin); held Gold no longer grants
+ * Prestige by itself at the end of a turn. */
 export function goldPrestige(gold, data) {
   const per = data?.rules?.goldPrestigeGold ?? 20;
   return per > 0 ? Math.floor((gold ?? 0) / per) : 0;

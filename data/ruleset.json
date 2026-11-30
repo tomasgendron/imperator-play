@@ -52,12 +52,15 @@
    "rule": "17.p, 17.s, 19.j, 19.u, 22.c"
   },
   "merchantBonus": {
-   "value": { "minRoads": 2, "perExtraRoad": 1 },
+   "value": {
+    "minRoads": 2,
+    "perExtraRoad": 1
+   },
    "rule": "22.b"
   },
   "goldPrestigeGold": {
    "value": 20,
-   "rule": "22.f"
+   "rule": "22.g"
   },
   "maxGameCardBuysPerTurn": {
    "value": 1,
@@ -271,8 +274,19 @@
   "twoPlayerSides": {
    "value": {
     "players": 2,
-    "west": ["britain", "gaul", "iberia", "mauretania"],
-    "east": ["dalmacia", "macedonia", "greece", "parthia", "egypt"]
+    "west": [
+     "britain",
+     "gaul",
+     "iberia",
+     "mauretania"
+    ],
+    "east": [
+     "dalmacia",
+     "macedonia",
+     "greece",
+     "parthia",
+     "egypt"
+    ]
    },
    "rule": "4.g, 15.i, 20.o (Vidi 2026-10-25): in a 2-player game one player starts in the west, the other in the east; Swiss, Germanica, Roma and Carthage are not starts"
   },
@@ -312,7 +326,7 @@
   },
   "deckSizes": {
    "value": {
-    "game": 43,
+    "game": 45,
     "resource": 21,
     "displeased": 10,
     "decree": 1
@@ -466,7 +480,7 @@
    },
    "rule": "18.e, 18.i, 12.g, 12.l, 16.n (Vidi 2026-10-22: provinces you don't control, never Roma, never neutral Carthage; unknown natives are not targets, Q102 defaults. v31.26, Tomas 2026-11-14: struck natives NO LONGER heal as in 17.v — the Assassin kills them for good, lowering their native count; the natives17v flag below is therefore unused and kept only so old rulesets/saves still validate)"
   },
- "discardPiles": {
+  "discardPiles": {
    "value": {
     "reshuffleWhenEmpty": true
    },

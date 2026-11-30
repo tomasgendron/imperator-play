@@ -86,10 +86,10 @@ const logTweak = (state, text, actor = null) => {
  *   cleanHandover, moves, log, error }. `standings` is live-only (the seat pick); `allStandings` lists
  *   every seat, eliminated players marked `out`, for display.
  */
-export function speedRunSync(data, { seed, players = 3, difficulty = 'normal', condition = { kind: 'highest', value: 7 }, place = 1, capTurn = 60, maxMoves = 6000, onProgress = null, requiresRoma = false } = {}) {
+export function speedRunSync(data, { seed, players = 3, difficulty = 'normal', condition = { kind: 'highest', value: 7 }, place = 1, capTurn = 60, maxMoves = 6000, onProgress = null, requiresRoma = false, allowNativeBorrow } = {}) {
   const names = TEST_SEAT_NAMES.slice(0, Math.max(2, Math.min(3, players)));
   const seats = names.map(name => ({ name, controller: 'ai', difficulty, general: 'random', startProvince: 'random' }));
-  let s = playRollOff(newSession(data, { seed, seats, mode: 'random', requiresRoma }));
+  let s = playRollOff(newSession(data, { seed, seats, mode: 'random', requiresRoma, allowNativeBorrow }));   // v32.14 (19.c): a test run inherits the start screen's borrowing toggle; an absent option keeps the engine default (on)
   const log = [`Test run started — seed ${seed}, ${names.length} players, ${difficulty} AI.`];
   let moves = 0, met = false, metTurn = null, metBy = [], metMoves = 0, finished = false, error = null, cleanHandover = false;
   while (moves < maxMoves) {
@@ -264,7 +264,7 @@ export function tweakFlipProvince(s, { province, owner, troops }) {
   return { session: pushTweak(s, ns, ev), notes, error: null };
 }
 
-/** Sets a player's prestige (0–20) or gold (0–60). Gold Prestige is derived, so no other field changes. */
+/** Sets a player's prestige (0–20) or gold (0–60). Prestige is a stored field, so no other field changes. */
 export function tweakPlayerStat(s, { player, prestige, gold }) {
   const st = stateOf(s);
   const pl = playerOf(st, player);

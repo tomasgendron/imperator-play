@@ -120,11 +120,12 @@ function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { 
 const after = (state, data, action) => { const r = applyAction(state, action, { data }); return r.error ? null : r.state; };
 const lite = state => ({ ...state, log: [] });   // the log does not matter for any decision
 
-/** Board Prestige plus Gold Prestige (22.f): the figure used for the win check and for Hard's "closest to winning". */
+/** Board Prestige plus what the player's Gold could buy (22.g, 20 Gold a point): the figure the AI uses to judge who is
+ * closest to winning. v32.14 (22.f removed): Gold no longer grants Prestige by itself — this is judgment only, never a win. */
 export function towardWin(player, data) {
   return (player?.prestige ?? 0) + S.goldPrestige(player?.gold, data);
 }
-/** The rival closest to winning (Prestige + Gold Prestige). Ties break by player id, so it is deterministic. Public info only. */
+/** The rival closest to winning (board Prestige + what Gold could buy, 22.g). Ties break by player id, so it is deterministic. Public info only. */
 export function prestigeLeader(state, data, pid) {
   const rivals = state.players.filter(p => p.id !== pid && !p.out);
   if (!rivals.length) return null;
@@ -135,9 +136,17 @@ export function prestigeLeader(state, data, pid) {
   }
   return best.id;
 }
+/** v32.14 (18.ag): Treason! is worth playing only against the leader, and only once the leader threatens the win — a random
+ * Rome Is Displeased card costs roughly half a Prestige point of harm on average (a removal is −1, a tax can take half a
+ * hand), plus the denial of the leader's turn. Held otherwise: it is a late-game card, and burning it early wastes it. */
+function treasonPlayValue(state, data, me, target, cfg, level) {
+  if (target !== prestigeLeader(state, data, me)) return -Infinity;
+  if (towardWin(playerOf(state, target), data) < prestigeThreatLine(data, cfg)) return -Infinity;
+  return W.prestige * 0.6 + 4;
+}
 /** v32.13 (AI only, no rules line): desperation — a losing AI gambles on payoff attacks when the leader is about
- * to win. The leader is the rival closest to winning (Prestige + Gold Prestige, 22.f); "about to win" means within
- * `desperation.within` (1) of the win target — a leader at target−1 with 20+ Gold wins at their next end of turn,
+ * to win. The leader is the rival closest to winning (board Prestige + what Gold could buy, 22.g); "about to win" means within
+ * `desperation.within` (1) of the win target — a leader at target−1 with 20+ Gold can buy the winning point on their next turn (22.g),
  * and without the gold wins on their next conquest or Prestige card. The AI is desperate only while it is itself
  * NOT about to win: a race (both within 1) plays normally, and so does a game where nobody is close. Easy never
  * gambles — its design is to be gentle (v31.12). `level` defaults to the seat's difficulty (core.js difficultyOf);
@@ -280,7 +289,7 @@ function attackValue(state, data, pid, action, base, cfg, level) {
   if (!o.ok || o.p < attackBar(state, data, pid, action, cfg, level).bar) return -Infinity;   // under-strength stays banned (a desperate payoff attack clears the lowered 40% bar instead)
   const meP = playerOf(state, pid);
   const line = prestigeThreatLine(data, cfg);
-  const toward = p => p.prestige + (cfg.threat?.countGoldPrestige ? S.goldPrestige(p.gold, data) : 0);
+  const toward = p => p.prestige + S.goldPrestige(p.gold, data);   // v32.14: every level counts what Gold could buy (22.g) — the old countGoldPrestige flag was Hard-only, so Normal used to judge board only
   const selfClose = toward(meP) >= line;
   const threat = !!(t.owner && t.owner !== pid && toward(playerOf(state, t.owner)) >= line);
   const earning = threat && (S.earnsReward(state, data, action.target) || S.earnsBonusTroop(state, data, action.target));
@@ -499,7 +508,7 @@ export function chooseAction(state, data, opts = {}) {
         const flee = byType('FLEE_BATTLE')[0];
         if (flee) {
           // v32.4 (17.aa, Vidi 2026-11-24): never flee when the attacker is within 3 Prestige of the win
-          // (prestigeThreatLine = win − 3), counting Gold Prestige (22.f). Background: an AI that flees
+          // (prestigeThreatLine = win − 3), counting what Gold could buy (22.g). Background: an AI that flees
           // near a close win hands the attacker a free conquest and the Prestige.
           const att = playerOf(state, b.att.player);
           const toward = att.prestige + S.goldPrestige(att.gold, data);
@@ -569,7 +578,7 @@ export function chooseAction(state, data, opts = {}) {
         break;
       }
       case 'BUY_GAME_CARD': {    // never peek at the card it draws: pay the price, gain an average card
-        v = -data.rules.costs.gameCardGold * W.gold - data.rules.costs.gameCardTroops * W.troop + W.card * 0.75 + (2 / data.rules.deckSizes.game) * W.prestige + cost;   // 2 of 43 are Prestige! (18.a)
+        v = -data.rules.costs.gameCardGold * W.gold - data.rules.costs.gameCardTroops * W.troop + W.card * 0.75 + (2 / data.rules.deckSizes.game) * W.prestige + cost;   // 2 of 45 are Prestige! (18.a)
         break;
       }
       case 'BUILD_ROAD':
@@ -602,13 +611,15 @@ export function chooseAction(state, data, opts = {}) {
           if (closed > 0) v += closed * 3;
         }
         if (level === 'hard') {
-          // v32.5 Hard (d)(e): save toward Gold Prestige when close to winning; otherwise buy troops, preferring a strong border.
+          // v32.5 Hard (d)(e): save the Gold that would buy Prestige when close to winning; otherwise buy troops, preferring a strong border.
+          // v32.14 (22.f removed): Gold no longer wins by itself — but 20 Gold buys 1 Prestige (22.g), so when close to winning, don't spend Gold that would drop the number of points the pile could buy.
           const meP = playerOf(state, me);
           const close = towardWin(meP, data) >= prestigeThreatLine(data, cfg);
           const pay = troopBuyCost(data, n);
           if (close) {
-            if (S.goldPrestige(meP.gold - pay, data) < S.goldPrestige(meP.gold, data)) v = -Infinity;
-            else if (meP.gold < data.rules.goldPrestigeGold && meP.gold + 4 >= data.rules.goldPrestigeGold) v -= 10;
+            const per = data.rules.goldPrestigeGold ?? 20;
+            if (Math.floor((meP.gold - pay) / per) < Math.floor(meP.gold / per)) v = -Infinity;
+            else if (meP.gold < per && meP.gold + 4 >= per) v -= 10;
           } else if (unused > 0) v += 3 * n;
           if (isBorderProvince(state, data, me, a.province, { strong: true })) v += (cfg.borderBias ?? 6);
           else if (!isBorderProvince(state, data, me, a.province)) v -= 2;
@@ -726,6 +737,7 @@ export function chooseAction(state, data, opts = {}) {
               let g;
               if (cd === 'spy_in_the_tent') g = W.card + (0.7 * W.card) / Math.max(1, s.players.filter(p => p.id !== me && !p.out).length);
               else if (cd === 'bandits_on_the_road') g = S.merchantBonusFor(s, data, d2.action.targetPlayer, S.roadNetwork(s, data, d2.action.targetPlayer).roads) * W.gold * 1.7;
+              else if (cd === 'treason') g = treasonPlayValue(s, data, me, d2.action.targetPlayer, cfg, level);   // v32.14 (18.ag): same fixed value as the main PLAY_CARD case
               else { const s3 = after(s, data, d2.action); if (!s3) continue; baseS ??= evaluate(s, data, me); g = evaluate(s3, data, me) - baseS; }
               cardGain[cd] = Math.max(cardGain[cd] ?? -Infinity, g);
               continue;
@@ -769,11 +781,15 @@ export function chooseAction(state, data, opts = {}) {
           // v31.40 (18.af): fixed value, not the 1-ply outcome — the look-ahead would peek at the victim's hidden hand (the
           // seeded steal shows exactly which card is taken). A random Game Card is worth ~W.card to the thief and ~0.7 * W.card
           // / rivals to deny the victim (evaluate weights rivals at 0.7); +4 against the prestige leader.
-          // v32.5: the leader is judged by Prestige + Gold Prestige; Hard holds the card unless the target is that leader.
+          // v32.5: the leader is judged by board Prestige + what Gold could buy (22.g); Hard holds the card unless the target is that leader.
           const leader = prestigeLeader(state, data, me);
           if (level === 'hard' && a.targetPlayer !== leader) { v = -Infinity; break; }
           const rivals = state.players.filter(p => p.id !== me && !p.out);
           v = W.card + (0.7 * W.card) / Math.max(1, rivals.length) + (a.targetPlayer === leader && towardWin(playerOf(state, a.targetPlayer), data) > towardWin(playerOf(state, me), data) ? 4 : 0);
+          break;
+        }
+        if (def === 'treason') {   // v32.14 (18.ag): fixed value, not the 1-ply outcome — the forced RID draw is a pending frame the 1-ply cannot resolve
+          v = treasonPlayValue(state, data, me, a.targetPlayer, cfg, level);
           break;
         }
         const s = after(st, data, a);

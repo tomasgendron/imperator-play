@@ -7,6 +7,7 @@ export const DECLARED = Object.freeze({
     'battleModifier', 'inspireRevolt', 'killTroops', 'blockRevolt', 'gainPrestige', 'bribeAlly', 'enableRomaAttack',
     'gainResources', 'freeBuild', 'recallGeneral', 'confiscateGold', 'removeFromProvince', 'stealTroopsToRoma', 'taxSavedCards',
     'redirectDispleased', 'callReinforcements', 'sneakAttack', 'elephantPanic', 'forcedMarch', 'banditsOnTheRoad', 'spyInTheTent',
+    'treason',
   ]),
   perk: Object.freeze(['caesarFlee', 'scipioExtraDie', 'seaMaster', 'fightToTheDeath', 'dieFloor', 'disciplinedAdvance']),
   decree: Object.freeze(['carthageDecree']),

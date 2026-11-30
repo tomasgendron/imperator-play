@@ -9,11 +9,11 @@ const prov = (data, id) => data.provincesById[id]?.name ?? id;
  * A new console session. Either `names` (all Human) or `seats` = [{name, controller: 'human'|'ai', general?: id|'random', startProvince?}]
  * (M4 setup screen). mode = 'random' | 'selected' | 'pick' (v31: no general-based starts, 15.i, 21.h). Throws an EngineError-like Error when the setup is invalid.
  */
-export function newSession(data, { seed = 'console', names = ['Vidi', 'Boardicca'], seats = null, mode = 'random', requiresRoma = false } = {}) {
+export function newSession(data, { seed = 'console', names = ['Vidi', 'Boardicca'], seats = null, mode = 'random', requiresRoma = false, allowNativeBorrow } = {}) {
   // v29.1: 'random' and startSide are passed on (they were dropped: a "Random general" human was asked again, a chosen side was lost)
   const players = seats ? seats.map(x => ({ name: x.name, controller: x.controller ?? 'human', ...(x.difficulty ? { difficulty: x.difficulty } : {}), ...(x.general ? { general: x.general } : {}), ...(x.startProvince ? { startProvince: x.startProvince } : {}), ...(x.startSide ? { startSide: x.startSide } : {}) }))
     : names.map(name => ({ name }));
-  const { state, events } = createGame(data, { seed, players, options: { startProvinceMode: mode, requiresRoma } });
+  const { state, events } = createGame(data, { seed, players, options: { startProvinceMode: mode, requiresRoma, allowNativeBorrow } });   // v32.14 (19.c): the borrowing toggle is forwarded — an absent option keeps the engine default (on), the start screen passes its checkbox
   return { data, seed, steps: [{ state, events, action: null, error: null }] };
 }
 /** 'Elephants!, Moral boost! x2' from a list of card defs. */
@@ -100,7 +100,7 @@ const T = {
   senateSatisfied: (e) => e.pub.message || 'The Senate is satisfied with Carthage’s destruction! No decrees for now.',
   revoltRollSkipped: (e, st) => `${pn(st, e.pub.player)} has no Revolt Roll (${e.pub.reason}).`,
   displeasedSkipped: (e, st) => `${pn(st, e.pub.player)} does not draw a Rome Is Displeased card (${e.pub.reason}).`,
-  displeasedDrawn: (e, st) => `${pn(st, e.pub.player)} draws Rome Is Displeased: ${e.pub.def}.`,
+  displeasedDrawn: (e, st) => `${pn(st, e.pub.player)} draws Rome Is Displeased: ${e.pub.def}${e.pub.reason === 'treason' ? ' (Treason! — Busy Little Bee! cannot redirect it, 18.ag)' : ''}.`,
   cardDiscarded: (e, st) => `${pn(st, e.pub.player)} discards ${e.pub.def} (${e.pub.reason}).`,
   allyCrossingPaid: (e, st, d) => `${pn(st, e.pub.player)} pays ${G(e.pub.gold)} to cross ${e.pub.crossed.map(c => prov(d, c)).join(', ')}.`,
   garrisonStatusChanged: (e, st, d) => `${prov(d, e.pub.province)} now has ${e.pub.own} (minimum ${e.pub.min}): ${e.pub.underGarrisoned ? 'UNDER-GARRISONED' : 'garrisoned'}.`,
@@ -214,17 +214,17 @@ const T = {
   cardsTaxed: (e, st, d) => `The Emperor taxes ${pn(st, e.pub.player)}: ${e.pub.n} card(s) taken at random (${e.pub.defs.map(x => d?.cardDefsById[x]?.name ?? x).join(', ')}).`,
   coinMasterBonus: (e, st, d) => `${pn(st, e.pub.player)} shows ${d?.cardDefsById[e.pub.def]?.name ?? e.pub.def}: +${G(e.pub.gold)} ${e.pub.reason === 'sale' ? `for selling ${d?.cardDefsById[e.pub.sold]?.name ?? e.pub.sold}` : 'for unused actions'}, ${e.pub.self ? 'and the bonus ends with the sale' : 'and keeps the card'} (${e.rule}).`,
   turnEnded: (e, st) => `${pn(st, e.pub.player)} ends turn ${e.pub.number}.`,
-  gameWon: (e, st) => e.pub.lastStanding ? `*** ${pn(st, e.pub.player)} WINS as the last player standing ***` : e.pub.goldPrestige ? `*** ${pn(st, e.pub.player)} WINS with ${e.pub.prestige} Prestige + ${e.pub.goldPrestige} Gold Prestige (${e.pub.gold} Gold) = ${e.pub.total} ***` : `*** ${pn(st, e.pub.player)} WINS with ${e.pub.prestige} Prestige ***`,
+  gameWon: (e, st) => e.pub.lastStanding ? `*** ${pn(st, e.pub.player)} WINS as the last player standing ***` : `*** ${pn(st, e.pub.player)} WINS with ${e.pub.prestige} Prestige ***`,
   winBlockedByRoma: (e, st) => `${pn(st, e.pub.player)} has ${e.pub.prestige} Prestige — the win target — but "Requires Roma to be Conquered" is on and they do not hold Roma, so the game goes on (12.o).`,
   merchantBonus: (e, st) => `${pn(st, e.pub.player)}: Merchant Bonus, ${e.pub.roads} Roads reaching Roma, +${e.pub.gold} Gold (22.b).`,
   merchantBonusBlocked: (e, st) => `${pn(st, e.pub.player)} gets no Merchant Bonus this turn: Bandits on the Road! (18.ae).`,
   forcedMarchPlayed: (e, st) => `${pn(st, e.pub.player)} plays Forced March!: 3 actions this turn instead of 2, and 1 extra non-battle card play (18.ad).`,
   banditsPlayed: (e, st) => `${pn(st, e.pub.player)} plays Bandits on the Road! on ${pn(st, e.pub.victim)}: steals their ${G(e.pub.gold)} Merchant Bonus, and ${pn(st, e.pub.victim)} gets none on their next turn (18.ae).`,
   spyPlayed: (e, st, d) => { const def = e.pub.def ?? e.priv?.def; return `${pn(st, e.pub.player)} plays Spy in the Tent! on ${pn(st, e.pub.victim)} and steals ${def ? (d?.cardDefsById[def]?.name ?? def) : 'a card, unseen'} (18.af).`; },
+  treasonPlayed: (e, st) => `${pn(st, e.pub.player)} plays Treason! on ${pn(st, e.pub.leader)}: the leader draws a Rome Is Displeased card, and Busy Little Bee! cannot redirect it (18.ag).`,
   elephantPanicked: (e, st) => `${pn(st, e.pub.player)} plays Elephant Panic!: one of ${e.pub.opponent ? pn(st, e.pub.opponent) + "'s" : "the natives'"} Elephants!${e.pub.parity ? ` (the ${e.pub.parity}-rounds card)` : ''} is thrown away and doesn't help in this fight (18.ac).`,
   merchantShipBought: (e, st, d) => `${pn(st, e.pub.player)} buys a Merchant ship on ${prov(d, e.pub.a)}–${prov(d, e.pub.b)} for ${e.pub.gold} Gold (22.c).`,
   merchantShipMoved: (e, st, d) => `${pn(st, e.pub.player)} moves a Merchant ship from ${prov(d, e.pub.fromA)}–${prov(d, e.pub.fromB)} to ${prov(d, e.pub.a)}–${prov(d, e.pub.b)} (free, 1 action).`,
-  goldPrestige: (e, st) => `${pn(st, e.pub.player)}: Gold Prestige ${e.pub.goldPrestige} from ${e.pub.gold} Gold (board Prestige ${e.pub.board}, ${e.pub.total} toward ${e.pub.win}) (22.f).`,
 };
 export const FORMATTED_EVENT_TYPES = Object.keys(T);
 export function formatEvent(e, state, data) {

@@ -1,7 +1,7 @@
 // The turn machine and everything that happens inside a turn (PLAN 4.1 to 4.4; rules 16, 17, 18.k, 18.t, 19, 20).
 // Steps: resources -> gameRoll -> revoltRoll -> actions (17.a). The settle hook moves the turn along and stops whenever a frame
 // (a dice click, a deck click, a choice) is waiting. `turn.sub` records which step has already started this turn.
-import { fail, check, emit, roll, pushFrame, popFrame, topFrame, mustPlayer, playerOf, orderFrom, awardPrestige, winEligible, toDiscard, drawTop, shuffleIn, onSettle } from './core.js';
+import { fail, check, emit, roll, pushFrame, popFrame, topFrame, mustPlayer, playerOf, orderFrom, awardPrestige, toDiscard, drawTop, shuffleIn, onSettle } from './core.js';
 import { shuffle } from './rng.js';
 import { define, defineRoll } from './actions.js';
 import * as S from './selectors.js';
@@ -134,9 +134,9 @@ function drawCard(ctx, f) {
     return;
   }
   if (f.deck === 'displeased') {
-    emit(ctx, 'displeasedDrawn', { actor: pid, rule: '16.m', pub: { player: pid, def: defId, uid } });
+    emit(ctx, 'displeasedDrawn', { actor: pid, rule: f.reason === 'treason' ? '18.ag' : '16.m', pub: { player: pid, def: defId, uid, reason: f.reason, ...(f.noRedirect ? { noRedirect: true } : {}) } });
     toDiscard(state, uid);
-    turnHooks.displeased(ctx, pid, defId);   // displeased.js: the Busy Little Bee! window, then the effect (18.o-18.u, 18.x)
+    turnHooks.displeased(ctx, pid, defId, { noRedirect: !!f.noRedirect });   // displeased.js: the Busy Little Bee! window, then the effect (18.o-18.u, 18.x) — skipped for Treason! (18.ag)
     return;
   }
   // game deck
@@ -554,7 +554,7 @@ define('BUY_PRESTIGE', {
     spendAction(ctx, 'buyPrestige');
     pl.gold -= cost;
     emit(ctx, 'prestigeBought', { actor: pid, rule: '22.g', pub: { player: pid, gold: cost } });
-    awardPrestige(ctx, pid, 1, 'bought', '22.g');   // banked, permanent: unlike Gold Prestige (22.f) it is not lost when the Gold is spent
+    awardPrestige(ctx, pid, 1, 'bought', '22.g');   // banked, permanent: bought Prestige is never lost when the Gold is spent
   },
 });
 
@@ -726,20 +726,10 @@ define('END_TURN', {
       emit(ctx, 'unusedActionGold', { actor: pid, rule: '17.o', pub: { player: pid, unused, gold: ug - coinMaster, ...(coinMaster ? { coinMaster } : {}) } });
       if (coinMaster) emit(ctx, 'coinMasterBonus', { actor: pid, rule: '18.ab', pub: { player: pid, def: 'coin_master_unused', gold: coinMaster, reason: 'unusedActions', unused } });
     }
-    const gp = S.goldPrestige(pl.gold, data);                               // after the unused-action Gold (22.f); Gold is not spent
-    const total = pl.prestige + gp;
-    emit(ctx, 'goldPrestige', { actor: pid, rule: '22.f', pub: { player: pid, gold: pl.gold, goldPrestige: gp, board: pl.prestige, total, win: data.rules.winPrestige } });
+    // v32.14 (22.f removed): held Gold no longer adds Prestige at the end of the turn — the win is board
+    // Prestige only (12.e), checked when Prestige is gained (core.js awardPrestige). Gold is purely spendable
+    // now; the only way it becomes Prestige is buying it (22.g). So the turn simply ends here.
     emit(ctx, 'turnEnded', { actor: pid, rule: '17.a', pub: { number: t.number, player: pid, actionsUsed: t.actionsUsed } });
-    if (winEligible(state, data, pid, total) && state.winner === null) {   // v32.6 (12.o): the Roma gate also applies to a Gold Prestige win
-      state.winner = pid; state.phase = 'finished'; state.pending = [];
-      emit(ctx, 'gameWon', { actor: pid, rule: '22.f', pub: { player: pid, prestige: pl.prestige, goldPrestige: gp, gold: pl.gold, total } });
-      return;
-    }
-    // v32.10 (12.o): the gold path used to block silently — the player only ever heard about the gate on the board path.
-    // Say so here too: at the target on Gold Prestige but not holding Roma, the game goes on.
-    if (total >= data.rules.winPrestige && state.config?.requiresRoma && state.provinces.roma.owner !== pid) {
-      emit(ctx, 'winBlockedByRoma', { actor: pid, rule: '12.o', pub: { player: pid, prestige: total, goldPrestige: gp, win: data.rules.winPrestige } });
-    }
     nextTurn(ctx);
   },
 });

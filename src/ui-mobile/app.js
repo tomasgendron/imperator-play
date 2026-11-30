@@ -8,7 +8,7 @@
 import { loadGameData, datasetFor } from '../ui/loadData.js';
 import { resolveAsset } from '../ui/assets.js';
 import { setupChoices, checkSetup, current } from '../ui/consoleModel.js';
-import { topFrame, whoActs, totalTroops, provincesOf as ownedBy, shipSegments, mapLinkSvg, roadNetwork, merchantBonusFor, goldPrestige, shipBuyProvinces, sellGold, aiDifficultyLabel } from '../engine/index.js';
+import { topFrame, whoActs, totalTroops, provincesOf as ownedBy, shipSegments, mapLinkSvg, roadNetwork, merchantBonusFor, shipBuyProvinces, sellGold, aiDifficultyLabel } from '../engine/index.js';
 import * as G from '../ui/game/model.js';
 import { createSound } from '../ui/game/sound.js';
 import { createController } from '../ui/core/controller.js';
@@ -186,6 +186,7 @@ const mapWanted = () => mapPick ?? autoMap(seats.length);
 // online game; a loaded save plays at its own recorded target instead (G.saveWinPrestige).
 let winPick = null;
 let romaReq = false;   // v32.6 (12.o): the start screen's "Requires Roma to be Conquered" checkbox; the host's choice for an online game, like the win target
+let borrowAllowed = false;   // v32.14 (19.c): the start screen's "Allow borrowing troops from natives" checkbox — off by default, simpler battles
 const mapDefaultWin = id => datasets[id]?.rules.winPrestige ?? 8;
 const winTarget = () => winPick ?? mapDefaultWin(data.mapId);
 const winTargetFor = id => winPick ?? mapDefaultWin(id);
@@ -224,6 +225,7 @@ function winGrpHtml() {
   const opts = Array.from({ length: 13 }, (_, k) => k + 8).map(n => `<option value="${n}" ${winTarget() === n ? 'selected' : ''}>${n}</option>`).join('');
   return `<div class="grp" id="winGrp"><h3>Prestige to win</h3><label class="fld">First to <select id="mWin" aria-label="Prestige needed to win">${opts}</select> Prestige wins</label>
     <label class="fld" title="Hard mode: nobody can win without conquering Roma first (12.o)"><input type="checkbox" id="mRomaReq" ${romaReq ? 'checked' : ''}> Requires Roma to be Conquered</label>
+    <label class="fld" title="Borrowing native troops in battle (19.c): off by default — battles are simpler with no borrowing to decide"><input type="checkbox" id="mBorrowChk" ${borrowAllowed ? 'checked' : ''}> Allow borrowing troops from natives</label>
     <p class="note" style="margin:6px 2px 0">Applies to everyone in the game — human, AI and online seats.${winPick === null ? ` Default for this map is ${mapDefaultWin(data.mapId)}.` : ' Your pick is kept when you change maps.'}</p></div>`;
 }
 
@@ -300,6 +302,7 @@ function renderStart() {
   $$('[data-map]', el).forEach(b => b.onclick = () => { if (b.dataset.map === data.mapId) return; mapPick = b.dataset.map; SND.play('button_click'); renderStart(); });
   const mw = $('#mWin'); if (mw) mw.onchange = () => { winPick = +mw.value; SND.play('button_click'); renderStart(); };   // v31.39: adjustable Prestige to win (8–20)
   const mq = $('#mRomaReq'); if (mq) mq.onchange = () => { romaReq = mq.checked; SND.play('button_click'); };   // v32.6 (12.o): "Requires Roma to be Conquered" — no re-render needed, the checkbox keeps its own state
+  const mb = $('#mBorrowChk'); if (mb) mb.onchange = () => { borrowAllowed = mb.checked; SND.play('button_click'); };   // v32.14 (19.c): "Allow borrowing troops from natives" — no re-render needed, the checkbox keeps its own state
   $$('[data-deck]', el).forEach(b => b.onclick = () => openDeck(b.dataset.deck));
   if ($('#mAdv')) $('#mAdv').onclick = () => { advOpen = !advOpen; renderStart(); };
   const sd = $('#mSeed'); if (sd) sd.oninput = () => { seed = sd.value; };
@@ -438,7 +441,7 @@ function startGame() {
   if (host && !NETH.readiness(seats).ok) { SND.play('error_denied'); toast(NETH.readiness(seats).why); renderStart(); return; }
   // v30.4 (as the desktop's seedNow): an online game's seed has the room's secret salt, so a guest cannot replay the dice
   setMap(data.mapId, winTarget());   // v31.39: the session is built on the dataset with the chosen win target, so config.winPrestige records it
-  try { C.S = G.newSession(data, { seed: (seed.trim() || 'game') + (host ? '#' + C.NET.salt : ''), mode: startMode, seats: engineSeats(), requiresRoma: romaReq }); }
+  try { C.S = G.newSession(data, { seed: (seed.trim() || 'game') + (host ? '#' + C.NET.salt : ''), mode: startMode, seats: engineSeats(), requiresRoma: romaReq, allowNativeBorrow: borrowAllowed }); }
   catch (e) { $('#mErr').textContent = e.message; return; }
   if (host) NETH.started(0);
   SND.play('deck_shuffle'); enterGame(true);
@@ -450,6 +453,7 @@ const testHost = () => ({
   mapIds: Object.keys(datasets ?? {}),
   mapId: data.mapId,
   requiresRoma: () => romaReq,   // v32.6 (12.o): a test game inherits the start screen's Roma requirement, like the win target
+  allowNativeBorrow: () => borrowAllowed,   // v32.14 (19.c): a test game inherits the start screen's borrowing toggle too
   img: id => img(id),
   toast: m => toast(m),
   sound: id => SND.play(id),
@@ -749,7 +753,7 @@ function renderPlayers(s) {
     return `<button class="pl${on ? ' active' : ''}${p.out ? ' out' : ''}" style="--c:var(--${col(p.id)})" data-pid="${p.id}" aria-label="${attr(p.name)}${g ? ', ' + attr(g.name) : ''}: open the General">
     <span class="tag ${on ? '' : p.controller === 'ai' ? 'ai' : ''}" ${!on && p.controller !== 'ai' ? 'hidden' : ''}>${on ? '▶ TURN' : 'AI'}</span>${netDot(s, p)}
     <span class="r1"><span class="av" style="background-image:url('${attr(img(g ? 'general.' + g.id : 'back.game'))}');background-position:center 15%"></span><span class="nm">${esc(p.name)}<small>${esc(g?.name ?? 'no general yet')}</small>${g ? `<small class="cap" data-caption="${g.id}">${esc(G.generalCaption(data, g.id))}</small>` : ''}</span></span>
-    <span class="r2"><span title="Gold">💰${p.gold}</span><span title="Prestige">⭐${p.prestige}${goldPrestige(p.gold, data) ? '+' + goldPrestige(p.gold, data) : ''}<small style="color:var(--muted)">/${data.rules.winPrestige}</small></span><span title="Number of Roads, longest network to Roma (22.e)">🛣${roadNetwork(s, data, p.id).roads}</span><span title="Cards">🂠${G.handCount(p)}</span><span title="Troops">⚔${totalTroops(s, p.id)}</span>${on && s.phase === 'turn' ? `<span class="actcount" title="Actions used this turn">${G.actionsUsedLabel(s, data)}</span>` : ''}</span>
+    <span class="r2"><span title="Gold">💰${p.gold}</span><span title="Prestige">⭐${p.prestige}<small style="color:var(--muted)">/${data.rules.winPrestige}</small></span><span title="Number of Roads, longest network to Roma (22.e)">🛣${roadNetwork(s, data, p.id).roads}</span><span title="Cards">🂠${G.handCount(p)}</span><span title="Troops">⚔${totalTroops(s, p.id)}</span>${on && s.phase === 'turn' ? `<span class="actcount" title="Actions used this turn">${G.actionsUsedLabel(s, data)}</span>` : ''}</span>
     <span class="pbar"><b style="width:${Math.min(100, p.prestige / data.rules.winPrestige * 100)}%"></b></span></button>`; }).join(''))) return;
   $$('#players .pl').forEach(b => b.onclick = () => openPlayer(b.dataset.pid));
 }
@@ -1109,7 +1113,7 @@ function drawBuy() {
     const q = it.item === 'gameCard' ? 'Which province pays the troop? At least 1 must stay there (17.s, 17.f).' : `Which province gets ${n === 1 ? 'the new troop' : 'all ' + n + ' troops'}?`;
     body = `<p class="note">${q}</p><div class="alist">${it.provinces.map(x => `<button class="arow" data-prov="${x.id}"${x.enabled ? '' : ' disabled'}><span class="t"><b>${esc(x.name)}</b><small>${x.troops} troop${x.troops === 1 ? '' : 's'}${x.reason ? ' · ' + esc(x.reason) : it.item === 'gameCard' ? ` → ${x.troops - 1}` : ` → ${x.troops + n}`}</small></span><span class="go">›</span></button>`).join('')}</div>`;
   } else {
-    body = `<p><b>${esc(what)}</b></p><p class="note">${it.item === 'prestige' ? 'Unlike Gold Prestige (22.f), bought Prestige is never lost when the Gold is spent or confiscated.' : 'No card makes this free, so it is paid in Gold.'} The whole purchase uses 1 of your ${data.rules.actionsPerTurn} actions.</p><p class="note">You have ${m.gold} Gold; ${m.gold - it.cost} left after.</p>`;
+    body = `<p><b>${esc(what)}</b></p><p class="note">${it.item === 'prestige' ? 'Bought Prestige is banked and permanent — it is never lost when the Gold is spent or confiscated (22.g).' : 'No card makes this free, so it is paid in Gold.'} The whole purchase uses 1 of your ${data.rules.actionsPerTurn} actions.</p><p class="note">You have ${m.gold} Gold; ${m.gold - it.cost} left after.</p>`;
   }
   const back = stepNo > 1 ? '<button class="btn" id="buyBack">◀ Back</button>' : '';
   const pay = stepNo === 3 ? `<button class="btn gold wide" id="buyPay">Pay ${it.cost} Gold${it.item === 'gameCard' ? ' + 1 troop' : ''} (1 action) ▶</button>` : '';
@@ -1175,7 +1179,7 @@ function openCards() {
     const pv = G.cardPlayView(s, data, legal, c.uid); const sell = legal.find(d => d.type === 'SELL_CARD' && d.action.cardUid === c.uid);
     const plays = legal.filter(d => (d.type === 'PLAY_CARD' || d.type === 'USE_SAVED_RESOURCE') && d.action.cardUid === c.uid);
     const why = !plays.length ? (G.cardBlockReason(s, data, h.owner, c.uid) ?? (c.battle ? 'A Battle Card: commit it in a battle (18.i).' : pv.reason ?? 'Not playable now.')) : '';
-    return `<div class="cardrow" data-uid="${c.uid}"><img src="${attr(img(c.art))}" alt=""><div class="t"><b>${tag}${esc(c.name)}</b>${esc(c.text)}${why ? `<div class="note" style="margin-top:4px">${esc(why)}</div>` : ''}
+    return `<div class="cardrow" data-uid="${c.uid}"><img src="${attr(img(c.art))}" alt=""><div class="t"><b>${tag}${esc(c.name)}</b>${c.subtitle ? `<i>${esc(c.subtitle)}</i> ` : ''}${esc(c.text)}${why ? `<div class="note" style="margin-top:4px">${esc(why)}</div>` : ''}
       <div class="btns">${plays.length ? `<button class="btn gold" data-play="${c.uid}">${plays.length === 1 ? 'Play it' : `Play: choose (${plays.length})`}</button>` : ''}${sell ? `<button class="btn" data-sell="${c.uid}">Sell +${sellGold(s, data, whoActs(s), c.uid)} Gold</button>` : ''}</div></div></div>`;
   };
   openSheet('cards', `<div class="sh-head"><h2>${p ? `${esc(p.name)}'s hand` : 'Hands'}<small>${p ? `Only ${esc(p.name)} may look · ${h.cards.length} card(s)` : 'AI hands are always hidden'}</small></h2><div class="spacer"></div><button class="iconbtn" data-close aria-label="Close">✕</button></div>
@@ -1426,8 +1430,8 @@ function showGameOver() {
   const s = st(); if (s.phase !== 'finished' || overShown) return; overShown = true;
   const w = G.playerById(s, s.winner); SND.play(G.soundsFor({ type: 'gameWon', pub: { player: s.winner } }, s)[0]);
   const won = [...s.log].reverse().find(e => e.type === 'gameWon' && e.pub.player === s.winner);
-  const how = won?.pub.goldPrestige ? `${won.pub.prestige} Prestige + ${won.pub.goldPrestige} Gold Prestige (${won.pub.gold} Gold)` : `${w.prestige} Prestige`;
-  const rows = [...s.players].sort((a, b) => b.prestige - a.prestige).map(p => `<tr><td><span class="sw" style="--c:var(--${col(p.id)})"></span> ${esc(p.name)}</td><td>${p.prestige}${goldPrestige(p.gold, data) ? '+' + goldPrestige(p.gold, data) : ''}</td><td>${ownedBy(s, p.id).length}</td><td>${totalTroops(s, p.id)}</td><td>${p.gold}</td></tr>`).join('');
+  const how = `${w.prestige} Prestige`;
+  const rows = [...s.players].sort((a, b) => b.prestige - a.prestige).map(p => `<tr><td><span class="sw" style="--c:var(--${col(p.id)})"></span> ${esc(p.name)}</td><td>${p.prestige}</td><td>${ownedBy(s, p.id).length}</td><td>${totalTroops(s, p.id)}</td><td>${p.gold}</td></tr>`).join('');
   const vic = w.general ? img('ui.victory_' + w.general.id + '_mobile') : null;   // v31.34 (Update 2): the winner's own victory image, on top (portrait art capped so the table stays reachable); a missing file hides itself
   openSheet('over', `${vic ? `<img src="${vic}" alt="" style="width:100%;max-height:320px;object-fit:cover;object-position:center top;display:block" onerror="this.style.display='none'">` : ''}<div class="sh-head"><h2>IMPERATOR!<small id="winnerName">${esc(w.name)} wins with ${esc(how)} on turn ${s.turn.number}</small></h2><div class="spacer"></div><button class="iconbtn" data-close aria-label="Look at the board">✕</button></div>
     <div class="sh-body over"><table><tr><th>Player</th><th>⭐</th><th>Prov.</th><th>⚔</th><th>💰</th></tr>${rows}</table></div>
@@ -1630,7 +1634,7 @@ function openPlayer(pid, refresh = false) {
     : `<button type="button" class="difcycle" data-difcycle="${attr(pid)}" title="Tap to change the AI skill (now ${aiDifficultyLabel(p.difficulty)})">AI · ${aiDifficultyLabel(p.difficulty)}</button>`;
   const html = `<div class="sh-head"><span class="sw" style="--c:var(--${col(pid)});width:16px;height:16px"></span><h2>${esc(p.name)}<small>${difSmall} · ${p.gold} Gold · ${p.prestige}/${data.rules.winPrestige} Prestige · ${ownedBy(s, pid).length} provinces · ${totalTroops(s, pid)} troops · ${G.handCount(p)} cards</small></h2><div class="spacer"></div><button class="iconbtn" data-close aria-label="Close">✕</button></div>
     <div class="sh-body" id="genSheet" data-pid="${attr(pid)}" data-live="${gate.live ? '1' : ''}">
-      ${s.config?.requiresRoma && p.prestige + goldPrestige(p.gold, data) >= data.rules.winPrestige && s.provinces.roma.owner !== p.id ? `<p class="note" style="color:#8a6d1b">🏛 At the win target, but Roma is not held — the game goes on (12.o).</p>` : ''}
+      ${s.config?.requiresRoma && p.prestige >= data.rules.winPrestige && s.provinces.roma.owner !== p.id ? `<p class="note" style="color:#8a6d1b">🏛 At the win target, but Roma is not held — the game goes on (12.o).</p>` : ''}
       ${btns.length ? `<div class="sec">Roll, draw and actions${gate.live ? '' : ''}</div>${gateNote(gate)}<div class="gvacts" id="gvActs">${btns.map((b, i) => `<button class="gvbtn${b.on && gate.live ? ' live' : ''}${b.k === 'roll' || b.k === 'draw' || b.k === 'answer' ? ' gold' : ''}" id="gv-${b.k}" data-gi="${i}"${b.on && gate.live ? '' : ` disabled title="${attr(b.why)}"`}><span class="ic">${b.ic}</span><span>${esc(b.t)}</span></button>`).join('')}</div>` : ''}
       ${g ? `<div class="cardrow"><img src="${attr(img('general.' + g.id))}" alt=""><div class="t"><b>${esc(g.name)} · ${esc(g.title)}</b>${esc(g.summary)}${p.general?.at ? `<div class="note">Now in ${esc(prov(p.general.at))}.</div>` : ''}</div></div>
       ${g.perks.map(x => `<div class="gvperk"><h3>${esc(x.name)}</h3><div class="note" style="margin:0 0 4px">When: ${esc(x.when)}</div><ul>${x.detail.map(l => `<li>${esc(l.text)} <small>(${esc(l.rules)})</small></li>`).join('')}</ul></div>`).join('')}` : '<p class="note">No general yet.</p>'}${merchantSection(s, p)}${stolenSection(p)}</div>`;
@@ -1756,7 +1760,7 @@ async function assassinSheet(p) {
 async function drawSheet(deck, def, who, caption, mine = true) {
   const c = G.cardView(data, def);
   await openPop('draw', `${whoBar(who, caption)}<div class="sh-head"><h2 id="drawName">${esc(c.name)}<small>${esc(G.DECK_TITLES[deck]?.[0] ?? deck)}</small></h2></div>
-    <div class="sh-body"><div class="pophero"><img class="bigcard" src="${attr(img(c.art))}" alt=""></div><p class="note" style="text-align:center">${esc(c.text)}</p><p class="note" style="text-align:center">Closes on its own — tap OK, or outside, to dismiss it now.</p></div>
+    <div class="sh-body"><div class="pophero"><img class="bigcard" src="${attr(img(c.art))}" alt=""></div>${c.subtitle ? `<p class="note" style="text-align:center;font-style:italic">${esc(c.subtitle)}</p>` : ''}<p class="note" style="text-align:center">${esc(c.text)}</p><p class="note" style="text-align:center">Closes on its own — tap OK, or outside, to dismiss it now.</p></div>
     <div class="sh-foot"><button class="btn gold wide" data-popok>OK</button></div>`, { sticky: false, autoMs: mine ? CARD_VIEW_MS : spd(3800) });
 }
 /** v27: the "card played" popup, non-blocking: a card at the top that says whose it is and what it did; closes after 16 s or on Close. */
@@ -1983,7 +1987,6 @@ async function playEvents(events, before = null) {
         break;
       }
       case 'merchantBonus': toast(`${pn(e.pub.player)}: Merchant Bonus, ${e.pub.roads} Roads reaching Roma, +${e.pub.gold} Gold`); break;
-      case 'goldPrestige': if (e.pub.goldPrestige) toast(`${pn(e.pub.player)}: Gold Prestige ${e.pub.goldPrestige} from ${e.pub.gold} Gold`); break;
       case 'winBlockedByRoma': toast(`${pn(e.pub.player)} is at ${e.pub.prestige} Prestige but does not hold Roma — the game goes on`); break;
       case 'generalSummoned': {
         if (bv) {

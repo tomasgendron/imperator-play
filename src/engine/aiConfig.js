@@ -19,7 +19,7 @@ export const AI_CONFIG = Object.freeze({
   // bar is the minimum win chance for a payoff attack while desperate; the continue bar is how low a desperate
   // battle may sink before the AI retreats. Easy never gambles (its design is to be gentle, v31.12).
   desperation: Object.freeze({
-    within: 1,          // the leader is desperate-about when their Prestige + Gold Prestige is within this of the win target
+    within: 1,          // the leader is desperate-about when their board Prestige + what Gold could buy (22.g) is within this of the win target
     bar: 0.4,           // gamble on a payoff attack at 40% — 40% × ~60% game-if-won beats the ~5% of standing pat
     continueBar: 0.1,  // keep fighting a desperate battle down to 10% (a retreat abandons the only winning path)
   }),
@@ -41,14 +41,13 @@ export const AI_CONFIG = Object.freeze({
     cardCoinFlip: 0.5,         // after that, half the time it holds the card instead
     maxHumanAttacksPerTurn: 1, // at most one attack on a human-owned province per turn (one battle = one attack)
   }),
-  // v32.5 Hard (Vidi 2026-11-24): Normal plus tighter fight bars, Gold-Prestige threat math, and the scored biases below.
+  // v32.5 Hard (Vidi 2026-11-24): Normal plus tighter fight bars, could-buy threat math, and the scored biases below.
   // Fair play only — these numbers never need a hidden hand or the deck order.
   hard: Object.freeze({
     attack: Object.freeze({
       minWin: 0.62, minWinRival: 0.66, minWinRoma: 0.75, minWinCarthage: 0.75,
     }),
     threat: Object.freeze({
-      countGoldPrestige: true,   // "closest to winning" and the close-to-win spend checks count Gold Prestige (22.f)
       leaderBias: 80,            // extra attack value against the prestige leader's provinces
     }),
     spend: Object.freeze({

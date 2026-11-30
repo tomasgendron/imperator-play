@@ -73,6 +73,18 @@ const spyStealable = (state, data, pid, victim) => playerOf(state, victim).hand.
   return state.cards[c.uid].deck === 'game' && !(data.rules.uniqueHeldCards.includes(def) && S.holdsUnique(state, pid, def));
 });
 export const spyTargets = (state, data, pid) => rivals(state, pid).filter(id => spyStealable(state, data, pid, id).length);
+/** Treason! targets (18.ag, v32.14): the game leader other than you — judged by board Prestige plus what Gold
+ * could buy (22.g), the same measure the AI uses (ai.js towardWin). You cannot play it while you are the sole
+ * leader; rivals tied with you for the lead are targets, and you choose among them. */
+const treasonToward = (data, p) => (p?.prestige ?? 0) + S.goldPrestige(p?.gold, data);
+export const treasonTargets = (state, data, pid) => {
+  const mine = treasonToward(data, playerOf(state, pid));
+  const rs = state.players.filter(p => p.id !== pid && !p.out);
+  if (!rs.length) return [];
+  const best = Math.max(...rs.map(p => treasonToward(data, p)));
+  if (mine > best) return [];
+  return rs.filter(p => treasonToward(data, p) === best).map(p => p.id).sort();
+};
 /** Bribe the Ally! targets (18.v, Q32): a province allied to a rival (never Carthage), with the Gold cost = its native count,
  * and never a province of a player with 2 or fewer provinces (small-empire protection, 18.v, v31.23). */
 export const bribeTargets = (state, data, pid) => Object.keys(state.provinces).sort().filter(id => {
@@ -189,6 +201,7 @@ export function cardBlock(state, data, pid, uid) {
   }
   if (def === 'bandits_on_the_road' && !banditTargets(state, data, pid).length) return B('NO_LEGAL_TARGET', 'no other player has a Merchant Bonus to steal right now', '18.ae', 'No other player has a Merchant Bonus right now: Bandits on the Road! cannot be played and stays in your hand (18.ae).');
   if (def === 'spy_in_the_tent' && !spyTargets(state, data, pid).length) return B('NO_LEGAL_TARGET', 'no other player holds a Game Card to steal', '18.af', 'No other player holds a Game Card: Spy in the Tent! cannot be played and stays in your hand (18.af).');
+  if (def === 'treason' && !treasonTargets(state, data, pid).length) return B('NO_LEGAL_TARGET', 'you are the game leader: Treason! strikes the leader, never yourself', '18.ag', 'You are the game leader: Treason! forces the leader to draw a Rome Is Displeased card, so it cannot be played while you lead (18.ag).');
   if (def === 'sneak_attack_sea' && state.turn.actionsUsed >= S.effectiveActionsPerTurn(state, data)) return B('NO_ACTIONS_LEFT', `you have already used your ${S.effectiveActionsPerTurn(state, data)} actions this turn`, '17.e', `You have already used your ${S.effectiveActionsPerTurn(state, data)} actions this turn (17.e).`);   // v32.7: TURN_PLAYS.sneak_attack_sea.validate refuses the play with no action left (v31.14, the attack costs 1 action), so cardBlock must say so too — otherwise the card looks playable while the dry run in legalActions drops it
   if (def === 'sneak_attack_sea' && !sneakAttacks(state, data, pid).length) return B('NO_LEGAL_TARGET', 'no coastal province of yours with a Road can sail to a coastal province (Germanica and Swiss have no sea link)', '18.z', 'No coastal province of yours with a Road can sail to a coastal province (Pompey with the army needs no Road): Sneak Attack from the Sea! cannot be played and stays in your hand (18.z).');
   return null;
@@ -472,6 +485,24 @@ TURN_PLAYS.bandits_on_the_road = {
     emit(ctx, 'banditsPlayed', { actor: pid, rule: '18.ae', pub: { player: pid, victim: plan.victim, gold: plan.gold } });
   },
 };
+// ---- Treason! (18.ag, v32.14): force the game leader to draw a Rome Is Displeased card — Busy Little Bee!
+// cannot redirect it. The leader is judged by board Prestige + what Gold could buy (22.g); the forced draw
+// bypasses the 16.m qualification (the card's text is absolute), and the RID pile reshuffles when it runs
+// out (18.l), so there is no empty-pile case. The draw frame carries noRedirect, so the Bee window never opens.
+TURN_PLAYS.treason = {
+  validate(ctx, pid, a) {
+    const { state, data } = ctx;
+    const ok = treasonTargets(state, data, pid);
+    check(ok.length, 'NO_LEGAL_TARGET', 'You are the game leader: Treason! cannot be played while you lead (18.ag).', '18.ag');
+    check(ok.includes(a.targetPlayer), 'ILLEGAL_TARGET', `${playerOf(state, a.targetPlayer)?.name ?? a.targetPlayer} is not the game leader (18.ag).`, '18.ag');
+    return { leader: a.targetPlayer };
+  },
+  apply(ctx, pid, plan) {
+    emit(ctx, 'treasonPlayed', { actor: pid, rule: '18.ag', pub: { player: pid, leader: plan.leader } });
+    pushFrame(ctx, { kind: 'draw', deck: 'displeased', reason: 'treason', player: plan.leader, noRedirect: true });
+  },
+};
+
 // ---- Spy in the Tent! (18.af): steal 1 random Game Card from a rival's hand — the pick is blind (seeded RNG, so all clients
 // agree), but the stolen card is then revealed to everyone (v31.41: the popup and the game log name it, decided by Vidi 2026-11-22)
 TURN_PLAYS.spy_in_the_tent = {
@@ -513,6 +544,7 @@ registerEffect('sneakAttack', TURN_PLAYS.sneak_attack_sea);
 registerEffect('forcedMarch', TURN_PLAYS.forced_march);
 registerEffect('banditsOnTheRoad', TURN_PLAYS.bandits_on_the_road);
 registerEffect('spyInTheTent', TURN_PLAYS.spy_in_the_tent);
+registerEffect('treason', TURN_PLAYS.treason);
 registerEffect('elephantPanic', responseWindows.elephantPanic);
 registerEffect('blockRevolt', responseWindows.revoltResponse);
 registerEffect('gainPrestige', { onDraw: 'turn.js drawCard (18.k)' });

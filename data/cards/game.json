@@ -256,7 +256,9 @@
      "neverCarthage": true,
      "otherPlayerTroopsFlee": true,
      "fleeLoss": 1,
-     "ownAllyToConquered": { "gold": 1 }
+     "ownAllyToConquered": {
+      "gold": 1
+     }
     }
    }
   },
@@ -560,6 +562,34 @@
    },
    "effect": {
     "handler": "spyInTheTent"
+   }
+  },
+  {
+   "id": "treason",
+   "deck": "game",
+   "copies": 2,
+   "name": "Treason!",
+   "kind": "action",
+   "type": "other",
+   "rule": [
+    "18.ag",
+    "18.h",
+    "18.a"
+   ],
+   "play": {
+    "windows": [
+     "ownActionsStep"
+    ],
+    "delayTurns": 1,
+    "usesTurnCardSlot": true
+   },
+   "text": "Draw a Rome is Displeased Card. Cannot redirect punishment!",
+   "subtitle": "You have been accused of treason!",
+   "art": {
+    "front": "cards/backs/game_back.png"
+   },
+   "effect": {
+    "handler": "treason"
    }
   }
  ]

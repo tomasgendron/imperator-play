@@ -352,7 +352,14 @@ export function goldPrestige(gold, data) {
   const per = data?.rules?.goldPrestigeGold ?? 20;
   return per > 0 ? Math.floor((gold ?? 0) / per) : 0;
 }
-/** Merchant ships to draw, offset so several players on one sea link stay visible (22.d). Coordinates are token-space. */
+/** Merchant ships to draw, offset so several players on one sea link stay visible (22.d). Coordinates are token-space.
+ *  v32.15: a ship on a curved sea link follows the same cubic Bézier as the link itself (data.map.linkCurves,
+ *  v32.9) instead of cutting straight through land — the Caledonia–Mauretania ship line arcs around Iberia.
+ *  The curve's control points take the same perpendicular offset as the endpoints, so several ships on one
+ *  curved link stay parallel; the marker sits at the Bézier midpoint (t=0.5), not the straight chord's.
+ *  The path always runs in the link's own direction — from the province that comes first in data.provinces
+ *  order (the first occurrence wins the links overlay's dedup), with the control points as authored — so the
+ *  ship line IS the link line whichever way the ship was stored. Straight links are unchanged (no `path` field). */
 export function shipSegments(state, data) {
   const groups = new Map();
   for (const s of shipsOf(state)) {
@@ -365,11 +372,28 @@ export function shipSegments(state, data) {
     list.sort((p, q) => (p.player < q.player ? -1 : 1));
     const A = data.provincesById[list[0].a]?.token; const B = data.provincesById[list[0].b]?.token;
     if (!A || !B) continue;
+    const curve = data.map?.linkCurves?.[shipKey(list[0].a, list[0].b)];
     const dx = B.x - A.x, dy = B.y - A.y; const len = Math.hypot(dx, dy) || 1;
     const nx = -dy / len, ny = dx / len;
     list.forEach((s, i) => {
       const off = (i - (list.length - 1) / 2) * 8;
-      out.push({ player: s.player, a: s.a, b: s.b, x1: A.x + nx * off, y1: A.y + ny * off, x2: B.x + nx * off, y2: B.y + ny * off, mx: (A.x + B.x) / 2 + nx * off, my: (A.y + B.y) / 2 + ny * off });
+      const ox = nx * off, oy = ny * off;
+      const x1 = A.x + ox, y1 = A.y + oy, x2 = B.x + ox, y2 = B.y + oy;
+      if (curve) {
+        const order = Array.isArray(data.provinces) ? data.provinces : [];
+        const ia = order.findIndex(p => p.id === list[0].a), ib = order.findIndex(p => p.id === list[0].b);
+        // The path always runs in the link's own direction — from the province that comes first in
+        // data.provinces order, with the control points as authored — so the ship line IS the link line
+        // whichever way the ship was stored (the control points are never swapped, only the endpoints are).
+        const aFirst = ia === -1 || ib === -1 ? true : ia < ib;
+        const [sx1, sy1, sx2, sy2] = aFirst ? [x1, y1, x2, y2] : [x2, y2, x1, y1];
+        const pc1x = curve.c1[0] + ox, pc1y = curve.c1[1] + oy, pc2x = curve.c2[0] + ox, pc2y = curve.c2[1] + oy;
+        // Bézier midpoint at t=0.5: (P0 + 3·P1 + 3·P2 + P3) / 8.
+        const mx = (sx1 + 3 * pc1x + 3 * pc2x + sx2) / 8, my = (sy1 + 3 * pc1y + 3 * pc2y + sy2) / 8;
+        out.push({ player: s.player, a: s.a, b: s.b, x1, y1, x2, y2, mx, my, path: `M ${sx1} ${sy1} C ${pc1x} ${pc1y}, ${pc2x} ${pc2y}, ${sx2} ${sy2}` });
+      } else {
+        out.push({ player: s.player, a: s.a, b: s.b, x1, y1, x2, y2, mx: (A.x + B.x) / 2 + ox, my: (A.y + B.y) / 2 + oy });
+      }
     });
   }
   return out;

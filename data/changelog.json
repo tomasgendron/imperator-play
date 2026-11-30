@@ -1,542 +1,553 @@
 [
-  {
-    "version": "32.13",
-    "date": "2026-11-29",
-    "title": "Everyone starts with 1 Prestige, and a losing AI gambles when the leader is about to win",
-    "bullets": [
-      "Every player now starts with 1 Prestige for their starting province — lose it and you lose the point, retake it and it comes back. The win target is unchanged, so games are effectively one point shorter.",
-      "Old saves gain the starting point on load for each starting province their owner still holds.",
-      "A losing AI now gambles on Roma, Carthage and the leader's provinces at 40% odds when the leader is a turn or two from winning — and fights those battles on instead of retreating. Easy never gambles."
-    ]
-  },
-  {
-    "version": "32.12",
-    "date": "2026-11-29",
-    "title": "New card art, no Sneak Attack on Roma, and Forced March! can play any card",
-    "bullets": [
-      "17 cards have new faces with shorter, clearer rules text: Elephants!, Moral boost!, Revolt!, Assassin!, Garrison Requirement -1!, Bribe the Ally!, Battlefield Imperator!, Busy Little Bee!, Horn of Titus Pullus!, Sneak Attack from the Sea!, Elephant Panic!, Forced March!, General is Recalled to Rome!, Emperor removes you from a Province!, Emperor taxes you!, the Senate Decree and the Catapult.",
-      "Sneak Attack from the Sea! can no longer target Roma. Roma is attacked by its normal land and sea links with a Battlefield Imperator.",
-      "Forced March!'s extra card play can now be any card you could play normally, Sneak Attack from the Sea! and a Battlefield Imperator attack on Roma included.",
-      "Selling the Coin Master (Selling a Card) itself now pays 3 Gold, and then its bonus ends.",
-      "The card text shown next to each card now matches the rules: Elephants! are limited to 2 per side, Revolt! only hits a rival's conquered province, Assassin! never hits Roma, and Busy Little Bee! pays Roma's pile or whoever holds Roma."
-    ]
-  },
-  {
-    "version": "32.11",
-    "date": "2026-11-28",
-    "title": "Forced March is free, the Roads popup totals your Merchant Bonus, and the AI badge changes skill mid-game",
-    "bullets": [
-      "Forced March! no longer counts as a game-card play: a normal turn is 2 actions and 1 game card, and playing March gives you 3 actions and 2 game cards — March itself is free, in either order.",
-      "The Roads popup now shows how much Merchant Bonus Gold you have collected all game, on top of the expected bonus per turn — and the same total is in the player sheet on mobile.",
-      "For AI players, the “AI · Normal” badge on their panel is now a button: tap it to cycle the AI skill Easy → Normal → Hard mid-game, and it takes effect on the AI's next move."
-    ]
-  },
-  {
-    "version": "32.10",
-    "date": "2026-11-28",
-    "title": "Battlefield Imperator waits for the reshuffle, Roma must be held to win, and the Emperor's tax takes half",
-    "bullets": [
-      "Battlefield Imperator! copies now join the deck only at the first reshuffle — the card that lets you attack Roma can't appear in the opening rounds, so Roma builds up while the game gets going.",
-      "With “Requires Roma to be Conquered” on, you must actually hold Roma at the moment you win — taking it once and losing it no longer counts — and a Gold Prestige win blocked this way is now announced instead of silently stalling.",
-      "The Emperor's tax is steeper for big hands: with 8 or more cards (hand, saved and in play) the Emperor takes half of them at random, no compensation. 1–4 cards still lose 1, 5–7 still lose 2.",
-      "A saved Bonus Road no longer tells you it's “not in your hand” while you're waiting for a Revolt Roll — the popup now says what's actually stopping you."
-    ]
-  },
-  {
-    "version": "32.9",
-    "date": "2026-11-27",
-    "title": "The Emperor's removal costs Prestige, the sea link curves around Iberia, and Egypt sails to Roma",
-    "bullets": [
-      "Emperor removes you from a Province! now costs 1 Prestige — 2 if it is Carthage, and 1 for an allied province too. The troops still move elsewhere, unlike a revolt, so the card still has its upside.",
-      "The sea link from Caledonia to Mauretania now curves around Iberia, following the coast instead of cutting through the land.",
-      "Egypt and Roma are now joined by sea in both directions, like the other sea links — one of the busiest routes of the ancient Romans, and now a real way to reach Roma by sea.",
-      "Roma no longer counts as a shortcut when measuring how far apart starting provinces are — it is a wall, so distances are measured around it. That leaves 60 of the 63 possible West–East starting pairs legal in a 2-player game."
-    ]
-  },
-  {
-    "version": "32.8",
-    "date": "2026-11-26",
-    "title": "Tax losses in the Cards list, a readable AI summary, better AI garrisons, and the badge swap",
-    "bullets": [
-      "The Cards button now also shows cards the Emperor's tax took from a player — \"taken by the Emperor's tax · turn N\" next to the Spy thefts — and the −N badge counts them too.",
-      "In online games the AI turn summary now stays up for a fixed 10 seconds instead of flashing by at instant speed.",
-      "The AI leaves its provinces garrisoned far better: it now prefers to leave the full minimum garrison behind when it attacks, and it tops under-garrisoned provinces back up. Measured in test games, the worst case fell from about 3 under-garrisoned provinces per player to about 1.",
-      "The map badge now shows troops over the minimum garrison (\"4/4\") instead of troops over natives, and the small label under a province reads \"Natives: 5\".",
-      "Spy in the Tent! can no longer hand you a second Battlefield Imperator (or Garrison Requirement, or Horn): it skips a card you may hold at most one of if you already hold one.",
-      "A general summoned into a battle now brings his battle perks with him: Caesar makes one enemy troop flee when he joins, even mid-battle, and Germanicus ignores the defender's Wall."
-    ]
-  },
-  {
-    "version": "32.7",
-    "date": "2026-11-26",
-    "title": "One Battlefield Imperator per player",
-    "bullets": [
-      "Battlefield Imperator! now comes one per player: 2 copies in a 2-player game, 3 in a 3-player game — so no one can be locked out of Roma because rivals are holding the only copies. You can still hold at most one each.",
-      "A 3-player game already in progress gains the third copy when you reload it: it is shuffled into the Game Card draw pile.",
-      "Fixed: playing Forced March! no longer blocks attacking Roma with a Battlefield Imperator! — the attack counts as the extra card play."
-    ]
-  },
-  {
-    "version": "32.6",
-    "date": "2026-11-25",
-    "title": "Elapsed time, a Roma hard mode, a stolen-cards list, and a Roads popup",
-    "bullets": [
-      "The top bar now shows how long the game has been running, in minutes — it keeps counting across reloads and rejoins.",
-      "New hard mode on the setup screen: \"Requires Roma to be Conquered\". When it is on, reaching the Prestige target is not enough — you must also have conquered Roma at least once. The game goes on until someone does, and the AI knows it: it treats Roma as the key to winning.",
-      "The Cards stat is now a button: it opens the full list of cards Spy in the Tent! stole from that player, with who took each one and on which turn. The hand popup lists your stolen cards too.",
-      "The Roads stat is now a button: it opens your expected Merchant Bonus (roads reaching Roma, in Gold a turn, Augustus +1 included) and the history of Gold Bandits on the Road! stole from you — including whether you lost Gold to Bandits this turn, and that you get no Merchant Bonus next turn."
-    ]
-  },
-  {
-    "version": "32.5",
-    "date": "2026-11-24",
-    "title": "Hard AI, a garrison fix after conquests, and updated Coin Master art",
-    "bullets": [
-      "After the AI conquers a province it now keeps at least that province's minimum garrison there, instead of often leaving only 1 troop. It sends survivors home only if the home province is threatened, or if it still has an action left and needs the troops for another attack at decent odds.",
-      "A new Hard AI difficulty sits beside Easy and Normal on the setup screen (one choice per AI seat, including online). Hard plays fairly with public information only. It focuses on whoever is closest to winning, holds Revolt! and Spy in the Tent! for that leader or for a thinly held province, attacks only at better odds, always calls its general when adjacent, stacks battle cards in big fights, saves Gold Prestige when close to a win, and prefers border troops and early Roads toward Roma.",
-      "The Coin Master (Unused Actions) card face now reads \"+1 Extra Gold per Unused Action\", matching the bonus that already shipped in v32.4."
-    ]
-  },
-  {
-    "version": "32.4",
-    "date": "2026-11-24",
-    "title": "AI will not flee a close win, and Coin Master pays +1 Gold per unused action",
-    "bullets": [
-      "An AI defender will no longer flee when the attacker is within 3 Prestige of winning (board Prestige plus Gold Prestige). That stops the AI handing a close rival a free province and the Prestige that goes with it.",
-      "Coin Master (Unused Actions): you now get +1 bonus Gold for each unused action, on top of the normal unused-action Gold. 1 unused action pays 2 Gold in all, 2 unused pay 4, and 3 unused after Forced March! pay 6. (It used to be a flat +1 if you had any unused action.)"
-    ]
-  },
-  {
-    "version": "32.3",
-    "date": "2026-11-24",
-    "title": "Forced March! always lets you play 2 cards, and clearer rules",
-    "bullets": [
-      "Forced March! (18.ad): in the turn you play it you may play 2 Game Cards instead of 1 — Forced March! and one other non-battle card, in either order. New: if you already played a card this turn, you can still play Forced March! as your 2nd card (it gives the 3rd action; no 3rd card). The hand shows a note when this is possible.",
-      "The written rules now also say: Spy in the Tent! takes only cards in the hand, and a stolen card can be played right away; no battle-won card for the defender when the attacker withdraws or loses everything to Ingrained loyalty; how many survivors may go back after a conquest; Prestige never drops below 0; when you can summon your general, and that a Caesar summoned mid-battle brings no fled troop."
-    ]
-  },
-  {
-    "version": "32.2",
-    "date": "2026-11-24",
-    "title": "Rules brought up to date with the game (no gameplay change)",
-    "bullets": [
-      "Nothing changes in how the game plays. The written rules were checked against the game and now also say: after a Senate Decree destroys Carthage, 2 and 9 give no decrees until Roma falls; losing an allied province (in battle or by fleeing) costs no Prestige; when you are attacked you can summon your general on the same screen where you choose to flee or fight; an under-garrisoned province's roll gives no reward and no Game Card; and Bandits on the Road! takes away your next Merchant Bonus.",
-      "The README of the public game repository now always says the Prestige target depends on the map (8 on the small map, 11 on the large map), so an update can no longer turn it back to a fixed 8."
-    ]
-  },
-  {
-    "version": "32.1",
-    "date": "2026-11-23",
-    "title": "Forced March! now also gives an extra card play, and clearer help for new players",
-    "bullets": [
-      "Forced March! (18.ad): besides the third action, the turn you play it you may play 1 extra non-battle Game Card (Revolt!, Assassin!, Bribe the Ally!, Bandits on the Road!, Spy in the Tent! or Busy Little Bee!). It costs no action, battle cards never count (nor Battlefield Imperator or Sneak Attack from the Sea!), and it does not carry over to the next turn.",
-      "Game Roll: when your province rolls but is under its minimum garrison, the popup now says why — how many troops it needs and how many it has (17.q). Under-garrisoned provinces get a ⚠ marker and a tooltip on the map.",
-      "Buying a Game Card now reads \"Cost: 2 Gold + 1 troop (pick a province)\".",
-      "Attacks say \"Send up to N (1 must stay)\" and warn when sending more would leave the province under its minimum.",
-      "Summon General is highlighted in battle and shows the bonus your general really gives there.",
-      "The Card… button is always there on your turn and opens your whole hand, with a reason next to each card you cannot play now.",
-      "Online: after you roll, the bar shows \"Syncing…\" with a spinner while the host catches up.",
-      "Map tooltips mark provinces where rivals can play Revolt!",
-      "Online: a player who drops and rejoins with the same name gets their seat back at once, and the chat so far is restored."
-    ]
-  },
-  {
-    "version": "32.0",
-    "date": "2026-11-22",
-    "title": "The large map is now Large Map 2: Illyrium and a Caledonia–Mauretania sea link",
-    "bullets": [
-      "Large Map 2 (21.a): the large map has a 20th province, Illyrium, land-bordered with Germanica, Dalmacia and Parthia — and the same back the other way. The map id stays large1, so saves from Large Map 1 keep loading (Illyrium starts native and unowned in them).",
-      "Caledonia and Mauretania are now joined by sea, so the far northwest and the far southwest connect — Caledonia is coastal now, not landlocked, which changes Sneak Attack targets and sea attacks there.",
-      "Province numbers (21.c): the numbers 3 to 8 still cover the provinces besides Roma, but with 19 of them now, one number — chosen at random each game — covers four provinces instead of three.",
-      "The large map art is the new LargeMap2_approved.jpg."
-    ]
-  },
-  {
-    "version": "31.43",
-    "date": "2026-11-22",
-    "title": "Elephants! now cover only half the battle rounds",
-    "bullets": [
-      "Elephants! (18.b): one card now gives +1 to all of your dice on the odd battle rounds only (1, 3, 5, ...). A second Elephants! in the same battle covers the even rounds (2, 4, 6, ...), so two cards together match what one card used to do — and the old +2 double is gone.",
-      "At most two Elephants! can join one battle per side. The deck still has 5 copies; a third copy just can't join the same battle.",
-      "Elephant Panic! (18.ac): it throws away the first Elephants! played — the odd-rounds card — and the survivor keeps its own rounds.",
-      "The battle display now says which rounds your Elephants! cover: odd rounds, even rounds, or odd + even rounds."
-    ]
-  },
-  {
-    "version": "31.42",
-    "date": "2026-11-22",
-    "title": "The Generals box on the start screen no longer jumps around",
-    "bullets": [
-      "The Generals box on the start screen now stays the same width no matter which general you hover: the description text wraps inside the box instead of stretching it (Germanicus's long description used to make the whole box wider than Augustus's short one)."
-    ]
-  },
-  {
-    "version": "31.41",
-    "date": "2026-11-22",
-    "title": "Spy in the Tent! now says what it stole",
-    "bullets": [
-      "Spy in the Tent! (18.af): when the card is played, the popup and the game log now name the card that was stolen — and who lost it. All players see it.",
-      "The steal itself is unchanged: the card is still picked at random without looking, and the victim's other cards stay hidden."
-    ]
-  },
-  {
-    "version": "31.40",
-    "date": "2026-11-21",
-    "title": "Four new Game Cards: Elephant Panic!, Forced March!, Bandits on the Road! and Spy in the Tent!",
-    "bullets": [
-      "Four new Game Cards, 2 of each, so the Game Card deck now has 43 cards (the first cycle still starts with 38: 3 Elephants! and both Sneak Attacks are held back as before).",
-      "Elephant Panic! (18.ac): when another player uses Elephants! in a battle, play it before the first die is rolled and one of their Elephants! is thrown away into the discard pile and doesn't help them in that fight. Either side in the battle may play it, attacker first, then defender.",
-      "Forced March! (18.ad): play it on your turn, at any point in the turn, to take 3 actions instead of the usual 2. Playing the card itself is not an action. With 3 actions, taking 2 still leaves 1 unused and pays +1 Gold at the end of the turn.",
-      "Bandits on the Road! (18.ae): pick another player and take Gold equal to their Merchant Bonus right away — and they get no Merchant Bonus on their next turn. It can't be played on a player whose bonus is 0.",
-      "Spy in the Tent! (18.af): pick another player and take 1 card from their hand without looking. It's now yours. Any Game card can be taken, including a held Coin Master; Resource cards are never taken."
-    ]
-  },
-  {
-    "bullets": [
-      "The start screen now lets you choose how much Prestige wins the game — anything from 8 to 20 (the usual 8 on the small map, 11 on the large map, is still the default).",
-      "The chosen target applies to everyone — human, AI and online seats — and a saved game keeps the target it was started with, so old saves play exactly as before."
-    ],
-    "date": "2026-11-21",
-    "title": "Choose how much Prestige wins",
-    "version": "31.39"
-  },
-  {
-    "version": "31.38",
-    "date": "2026-11-20",
-    "title": "What's New during play & placing your general after a recall",
-    "bullets": [
-      "The What's New button is now in the top bar during a game on desktop, so you can read the changelog mid-game. On your phone it's under Menu — Game.",
-      "When a recall ends, you can now place your general in any of your provinces before the Game Roll — free, and it does not use an action. If you roll first, or leave him in Roma, he moves the usual way in your Actions step.",
-      "Rule 18.o now says so: the placement is free, not an action, and it does not use the Actions step."
-    ]
-  },
-  {
-    "bullets": [
-      "Two new Game Cards, the Coin Masters (rules 18.aa and 18.ab). There is 1 of each, so the Game Card deck now has 35 cards, and both are in the deck from the first cycle. You keep a Coin Master in your hand as a lasting bonus; it is never played and does not use your one card play per turn.",
-      "Coin Master (Selling a Card): while you hold it, every card you sell (other than this one) pays 3 Gold instead of 2. Selling the Coin Master itself pays the normal 2 Gold and ends the bonus. Gold from Resource cards is unchanged.",
-      "Coin Master (Unused Actions): while you hold it at the end of your Actions, you get 1 extra Gold if you left any action unused — 3 Gold for taking no actions, 2 Gold for taking one, nothing for taking both.",
-      "The Coin Master is shown when you take its extra Gold, then goes back to your hand. You can hold both; each works on its own.",
-      "Emperor taxes you! now takes your cards at random: you lose 1 random saved card (2 random cards if you have 5 or more). You can no longer choose, and no card can be protected — Coin Masters, saved Roads and Walls and a Garrison Requirement -1! in play all count. Busy Little Bee! can still pass it on, and the new victim is taxed at random too.",
-      "Fixed: an Assassin! strike on natives already worn down in battle now kills troops that are actually there. A Carthage at 5 of 10 natives drops to 3 of 8 (not 5 of 8), and it can only heal back up to 8."
-    ],
-    "date": "2026-11-20",
-    "title": "Coin Master cards, a random Emperor's tax, and an Assassin fix",
-    "version": "31.37"
-  },
-  {
-    "bullets": [
-      "New rule 16.o, Carthage is destroyed for good: once a Senate Decree battle destroys Carthage, Game Rolls 2 and 9 do nothing except show \"The Senate is satisfied with Carthage’s destruction! No decrees for now.\" — no Senate Decree, Rome Roll, tax, Rome Is Displeased card, reward or Game Card. Each player who sent a legion still gains +1 Prestige once, and Carthage still turns neutral with 5 troops. Only Roma's defeat resets this; if Carthage then comes back as a native province, Senate Decrees on 2 and 9 return. A Carthage a player conquers in a normal attack works as before."
-    ],
-    "date": "2026-11-19",
-    "title": "Carthage is destroyed for good (16.o)",
-    "version": "31.36"
-  },
-  {
-    "bullets": [
-      "On desktop, the game-over popup now fills the screen with the winning general's victory image, with the IMPERATOR! title, winner line, final standings and buttons laid over the top of it — the table sits on a dark panel (30% background) so it stays readable while the artwork shows through."
-    ],
-    "date": "2026-11-18",
-    "title": "Victory image fills the desktop game-over screen",
-    "version": "31.35"
-  },
-  {
-    "bullets": [
-      "When a player wins, the game-over popup now shows that general's own victory image above the final standings — the desktop image on desktop, the phone image on mobile.",
-      "When a recall ends, a popup on your next turn tells you your general is free to move again, with a button to move him (leaving Roma he may go to any owned province).",
-      "Generals sharing a province no longer hide under each other on the map: their tokens fan out, and each one can still be tapped to move.",
-      "The survivors popup now says when the defender fled rather than fought.",
-      "Test Mode standings now show eliminated players (marked eliminated), name who met the condition, and rank the takeover honestly among the players still in the game. You can also change your General at any time from the Test Setup panel.",
-      "When another player's Rome Roll pays you Gold as the holder of Roma, you hear a ding and see \"You earned 1 Gold from ... because you control Roma!\"",
-      "The withheld-cards popup now stays up for a full 10 seconds instead of flashing past at fast speeds.",
-      "Cards given through Test Setup now work at once: a test-given Busy Little Bee! will offer its redirect, and test-given cards can be played by hand. Cards given before this fix are repaired the next time you use any tweak."
-    ],
-    "date": "2026-11-17",
-    "title": "Victory images, recall popup, and Test Mode fixes",
-    "version": "31.34"
-  },
-  {
-    "bullets": [
-      "New: Test Mode. From the start screen, tap Test Mode and the AI plays a game by itself until a situation you pick is reached — like \"highest score reaches 7 Prestige\" — then hands you the seat of your choice (1st, 2nd or 3rd place). The seed is shown, so the same run can be repeated exactly.",
-      "The Test Setup panel lets you change the board before you start — or at any time mid-game from the Test Setup button in the top bar: give any province to you, another player, or make it neutral (with troop counts), set anyone's Prestige and Gold, or give yourself any card (if none is left in the deck it is quietly taken from a player holding it). Impossible values are clamped and a province below its minimum is topped up automatically.",
-      "Test games are clearly marked with a TEST badge and the seed in the top bar, and their saves are kept separate from your real games."
-    ],
-    "date": "2026-11-16",
-    "title": "Test Mode: AI sets up a situation, then you take over",
-    "version": "31.33"
-  },
-  {
-    "bullets": [
-      "Fixed: on the phone, the card you just drew flashed away before you could read it — the popup's timer was tied to your animation-speed setting, so on the fastest setting it only lasted a fifth of a second. It now stays up until you tap OK, or 16 seconds, just like on desktop — and only then does the follow-up choice (like \"Build now or save the card\") appear."
-    ],
-    "date": "2026-11-15",
-    "title": "Drawn cards stay visible on the phone",
-    "version": "31.32"
-  },
-  {
-    "bullets": [
-      "Every view toggle now works for every player, on phone and desktop: guests in an online game get the same View menu, and the phone now has the links overlay and the minimum-garrison label too.",
-      "The phone Buy screen now asks what you are buying first, then where it goes — just like the desktop version — instead of one long list of every combination.",
-      "Tapping a province now offers only the \"Attack here from …\" option; the long per-origin attack rows are gone (the minimum-garrison detail still shows once you pick where to attack from).",
-      "Assassin! no longer appears as an option on provinces — play the card from your hand instead, then pick the target.",
-      "Ruled: losing an ally to a rival bribe costs no Prestige, since none was ever gained by adding the ally. The rules now credit the ruling to the right date."
-    ],
-    "date": "2026-11-15",
-    "title": "Toggles for everyone, a tidier phone Buy & province sheet",
-    "version": "31.31"
-  },
-  {
-    "bullets": [
-      "New: when you are attacked, you can now Flee instead of fighting — after seeing the attacker's battle cards. You lose half the troops in the province, and the survivors (and your general, if he is there) pull back to a province of yours next door. The attacker takes the province, keeps their battle cards, and gets the battle-won Game Card.",
-      "The Game deck holds back 3 Elephants! and both Sneak Attack from the Sea! cards until it has gone through once — then a popup tells you they have joined the deck and the full deck is in play.",
-      "Walls now defend a province from every side — no more picking which neighbour the Wall faces when you build it.",
-      "An allied province below its minimum garrison now shows the same red '!' warning as a conquered one.",
-      "New toggle 'Show Prov Numbers' next to 'show links': it overlays each province's Game Roll number on the map."
-    ],
-    "date": "2026-11-14",
-    "title": "Flee from battle, withheld cards & all-sides Walls",
-    "version": "31.30"
-  },
-  {
-    "bullets": [
-      "Chat now shows only the last 4 messages, with older ones a scroll away — so the chat input and emoji row stay reachable even on a short or scaled-down screen.",
-      "Fixed: the player panel's saved-resources line could overlap the action buttons in 3-player games, even on a very wide monitor. Nothing in the panel overlaps now.",
-      "Fixed: when you are attacked, you now always get the \"You are attacked!\" screen — with the chance to summon your general — even if you hold no Horn of Titus Pullus. The battle-cards screen also has a summon button now.",
-      "Fixed: placing survivors after a conquest now shows the true minimum garrison for both provinces everywhere on the screen. Conquering from an allied province used to show a minimum of 1 for it (its real minimum is its native count + 1), and wrongly claimed both provinces were fine when the origin was actually short."
-    ],
-    "date": "2026-11-14",
-    "title": "Summon when attacked, chat that fits & true survivor minimums",
-    "version": "31.29"
-  },
-  {
-    "bullets": [
-      "In online games, you now see a short summary after the AI's turn, just like offline — it closes itself after a few seconds, so it can never hold up the room.",
-      "Carthage is now worth 2 Prestige: conquer it and gain 2, lose it (in battle or by revolt) and lose 2.",
-      "Neutral Carthage is now labelled \"Under Roma's control\" on the map and in its province panel.",
-      "When Roma falls, a neutral Carthage comes back at 10 troops with its Walls (was 5). If a player holds Carthage when Roma falls, nothing changes."
-    ],
-    "date": "2026-11-14",
-    "title": "Carthage is worth 2 Prestige & online AI summaries",
-    "version": "31.28"
-  },
-  {
-    "bullets": [
-      "New: a chat window where the \"Which die?\" box was — send messages to the other players, or tap an emoji (⚔️ 😂 🎉 🏛️ 🍇 👑 💀). On your phone it is under Menu → 💬 Chat.",
-      "Player panels: the player whose turn it is keeps the white panel, and everyone else's panel is now light grey, so it is obvious at a glance whose turn it is.",
-      "Bribe the Ally!: after bribing a rival's allied province, you can now move troops into it from any one of your own provinces — so it does not sit there with just 1 troop. The AI does it too.",
-      "Fixed: in online games, a Game Card you earn on another player's turn now draws itself right away instead of waiting behind the Game Roll popup."
-    ],
-    "date": "2026-11-14",
-    "title": "Player chat, clearer turn panels & Bribe reinforcements",
-    "version": "31.27"
-  },
-  {
-    "bullets": [
-      "Assassin! kills on natives are now permanent: natives it kills never come back, and the province stays weakened for good (a lower native count also means a lower garrison minimum, less to borrow and a cheaper Bribe).",
-      "The rules book now matches the game on Germanicus (Fight to the Death: +1 to EACH die at 2 troops, at most 1 troop lost per battle round, and dice that never roll below 2) and on Busy Little Bee! (a redirected troop steal waits until the victim's next turn)."
-    ],
-    "date": "2026-11-14",
-    "title": "Assassin kills stay dead & the rules book catches up",
-    "version": "31.26"
-  },
-  {
-    "bullets": [
-      "Germanicus's dice can never roll below 2 now: any die showing 1 counts as 2 — in attack and defence, at any army size.",
-      "Fight to the Death, last stand: when his force is down to 2 troops, it loses at most 1 troop per battle round, so the last man always survives to fight at +2.",
-      "The battle screen lists the die floor up front, marks floored dice in the battle table, and notes when the last stand saves a troop."
-    ],
-    "date": "2026-11-13",
-    "title": "Germanicus: last stand & steadier dice",
-    "version": "31.25"
-  },
-  {
-    "bullets": [
-      "Germanicus is stronger: Fight to the Death now gives +1 to EACH die when he is down to exactly 2 troops (was +1 to just the highest die). At 1 troop it is still +2 to the die roll.",
-      "Target-first attacks: click a province and choose \"Attack here from ...\", then pick one of your provinces that can legally attack it — the battle then plays exactly as if you had attacked from the Actions panel.",
-      "No more double popup for a drawn card: when you draw a card you now see it once, not twice.",
-      "Busy Little Bee! now waits: played on a \"Rome is Displeased\" roll, the penalty lands at the start of the targeted player's next turn instead of vanishing because it isn't their turn.",
-      "\"You are attacked!\" now shows the full battle details: who is attacking, which province is under attack, how many troops you have there, where your general is, and the cards played against you.",
-      "Mobile startup choices are now popup buttons: the AI skill choice and the General choice open a popup instead of cramped dropdowns.",
-      "New: this changelog — a \"What's New\" view on the startup page with the version history, newest first."
-    ],
-    "date": "2026-11-13",
-    "title": "Germanicus buff, target-first attacks & more",
-    "version": "31.24"
-  },
-  {
-    "bullets": [
-      "Revolt! and a rival's Bribe the Ally! can no longer target a player with only 1 or 2 provinces.",
-      "Converting your own allied province with Bribe the Ally! is unchanged, and the Revolt Roll (the dice roll at the start of a turn) is unchanged."
-    ],
-    "date": "2026-11-12",
-    "title": "Small-empire protection",
-    "version": "31.23"
-  },
-  {
-    "bullets": [
-      "The move counter (0/2, 1/2, 2/2) now sits right next to the \"4. Actions\" header.",
-      "Losing an allied province in battle no longer costs you prestige (the attacker still gains 1 for the conquest).",
-      "Placing survivors after a conquest is now one popup with a slider between the two provinces, showing each province's minimum garrison; whether the general goes back is a simple checkbox.",
-      "When it isn't your turn and you earn a Game Card, it is drawn automatically and shown to you — no Draw click needed."
-    ],
-    "date": "2026-11-11",
-    "title": "Survivors slider, allied losses & auto-drawn cards",
-    "version": "31.22"
-  },
-  {
-    "bullets": [
-      "Online games now connect through Cloudflare relays, so joining from another network is more reliable."
-    ],
-    "date": "2026-11-11",
-    "note": "Sourced from the v31.21.1 commit message on main, not from MUSE_CHANGES.md (which has no section for this patch version).",
-    "title": "Online play: more reliable connections",
-    "version": "31.21.1"
-  },
-  {
-    "bullets": [
-      "Joining an online game is simpler: one Join screen covers a first join, joining mid-game, and coming back after dropping out — and the host picks your seat.",
-      "Rejoining a saved online game works more smoothly: the host keeps its connection across Resume.",
-      "The rules book is now the official rules file, rewritten and clarified — including that rolls of 2 and 9 are never Rome Rolls, and the five-general roster (Caesar, Scipio, Pompey, Germanicus and Augustus)."
-    ],
-    "date": "2026-11-11",
-    "title": "Simpler online joining & the official rules book",
-    "version": "31.21"
-  },
-  {
-    "bullets": [
-      "Connection relays for online play were restored, so a guest on another network can reach the host again."
-    ],
-    "date": "2026-11-11",
-    "note": "Sourced from the v31.20.1 commit message on main, not from MUSE_CHANGES.md (which has no section for this patch version).",
-    "title": "Online play: guests on another network can connect again",
-    "version": "31.20.1"
-  },
-  {
-    "bullets": [
-      "A Merchant ship must touch one of your own coastal provinces: you can't buy or move a ship on a sea link that doesn't touch your coast.",
-      "The rules text now matches how the game already plays, including the five-general roster and generals moving as many times as they want in a turn."
-    ],
-    "date": "2026-11-11",
-    "title": "Merchant ships must touch your own coast",
-    "version": "31.20"
-  },
-  {
-    "bullets": [
-      "The Sneak Attack from the Sea! card now uses its own artwork instead of the generic card back.",
-      "Augustus's card and map token, and the merchant ship picture, now use their proper art instead of placeholders."
-    ],
-    "date": "2026-11-11",
-    "title": "New artwork",
-    "version": "31.19.1"
-  },
-  {
-    "bullets": [
-      "A general leaving Roma can now go straight to any province you control — Roma escorts him, no link needed.",
-      "If your general wasn't on the board when he is recalled, he stays off the board instead of appearing in Roma.",
-      "The AI can now play Sneak Attack from the Sea! when the odds are good (it never could before).",
-      "Buying a ship is now a two-step pick: first your coastal province, then the sea-linked partner.",
-      "Rules wording: only a player-controlled Carthage satisfies the Senate on rolls of 2 and 9."
-    ],
-    "date": "2026-11-11",
-    "title": "Roma escort, Sneak Attack AI & a two-step ship picker",
-    "version": "31.19"
-  },
-  {
-    "bullets": [
-      "Game Rolls of 2 and 9 now follow who controls Carthage: only a player currently holding Carthage satisfies the Senate — neutral or unowned Carthage still raises a Senate Decree.",
-      "Rolls of 1 and 10 are still Rome Rolls."
-    ],
-    "date": "2026-11-10",
-    "title": "Game Rolls 2 and 9 follow who controls Carthage",
-    "version": "31.18"
-  },
-  {
-    "bullets": [
-      "A recalled general's token goes to Roma, all his perks switch off while he is recalled, and he can't move or join attacks until the recall ends — house arrest in Rome.",
-      "Your general can now move as many times as you want in a turn — still free, still not an action."
-    ],
-    "date": "2026-11-09",
-    "title": "Recalled generals go to Roma & unlimited general moves",
-    "version": "31.17"
-  },
-  {
-    "bullets": [
-      "Merchant Bonus now starts at 2 Roads and pays Roads minus 1 (2 Roads = +1 Gold, 3 Roads = +2, and so on, with no cap).",
-      "A Merchant ship now costs 5 Gold (was 8).",
-      "The Bribe the Ally! text now correctly says converting your own ally gives +1 Prestige (the game already did)."
-    ],
-    "date": "2026-11-09",
-    "title": "Merchant Bonus starts at 2 Roads & cheaper ships",
-    "version": "31.16"
-  },
-  {
-    "bullets": [
-      "The AI now only fights on to burn your Elephants and Moral Boosts when it has enough troops elsewhere to afford the losses — with thin reserves it retreats as before."
-    ],
-    "date": "2026-11-09",
-    "title": "Smarter AI elephant logic",
-    "version": "31.15"
-  },
-  {
-    "bullets": [
-      "New purchase: buy 1 Prestige for 20 Gold. Unlike standing Gold Prestige, bought prestige is banked permanently — it can't vanish if the gold is spent or taken.",
-      "The AI values allies more: it allies more often and holds on to Bribe the Ally! instead of selling it first.",
-      "The AI now sometimes fights on to burn your Elephants and Moral Boosts instead of retreating and handing them back.",
-      "The rules book now matches the game on Bribe the Ally! (+1 Prestige for converting your own ally) and the Merchant Bonus (Roads minus 2, no cap).",
-      "Fixed: playing Sneak Attack with no actions left could lock the game — the card now stays in your hand."
-    ],
-    "date": "2026-11-09",
-    "title": "Buy Prestige for Gold & a smarter AI",
-    "version": "31.14"
-  },
-  {
-    "bullets": [
-      "Germanicus's perks are now described correctly in the rules (Fight to the Death: +1 to the highest die at 2 troops, +2 at 1).",
-      "The battle screen lists Fight to the Death up front, and no longer claims the Wall is ignored when there is no Wall.",
-      "Dice that a perk adjusted are now marked with a +N badge in the battle table.",
-      "The General button stays visible until End Turn (greyed with the reason when you can't move him).",
-      "Your general's token on the map is clickable — tap it to pick where he moves."
-    ],
-    "date": "2026-11-08",
-    "title": "Germanicus battle display & a clickable general",
-    "version": "31.13"
-  },
-  {
-    "bullets": [
-      "New AI difficulty: the current AI is now \"Normal\", and there's a gentler \"Easy\" you can pick per AI seat at setup.",
-      "Easy AI never plays Revolt! or Assassin! against you in the first 10 rounds, then only half as often — and it attacks your provinces at most once per turn."
-    ],
-    "date": "2026-11-08",
-    "title": "AI difficulty: Normal & Easy",
-    "version": "31.12"
-  },
-  {
-    "bullets": [
-      "New dice button next to the Seed field, and every new game now starts with a fresh random seed.",
-      "A played Sneak Attack card now goes to a throwaway pile for good — so it can happen at most twice per game.",
-      "Cards added to old saves (like Sneak Attack) now shuffle into the deck instead of landing at the bottom where you'd never draw them.",
-      "Revolt! and Bribe the Ally! now name the general when he is the reason a card can't be played."
-    ],
-    "date": "2026-11-07",
-    "title": "Fresh seeds, a throwaway pile & clearer card messages",
-    "version": "31.11"
-  },
-  {
-    "bullets": [
-      "Revolt! now tells you when the general is the reason it can't be played, instead of only citing the troop rule.",
-      "Sneak Attack can now target coastal provinces whose natives haven't been rolled yet — their natives are rolled when you pick them.",
-      "The desktop Sneak Attack flow now has a \"Review attack\" button on the troop step, so it no longer dead-ends."
-    ],
-    "date": "2026-11-07",
-    "title": "Sneak Attack fixes",
-    "version": "31.10"
-  },
-  {
-    "bullets": [
-      "Your general now protects the province he stands on: it can't Revolt or be bribed away by a rival (converting your own ally still works).",
-      "New Game Card: \"Sneak Attack from the Sea!\" (×2) — attack any coastal province from one of your coastal provinces with a Road."
-    ],
-    "date": "2026-11-07",
-    "title": "Your general protects his province & Sneak Attack!",
-    "version": "31.9"
-  }
+ {
+  "version": "32.14",
+  "date": "2026-11-29",
+  "title": "Gold stops counting toward the win, a borrowing toggle, and the new Treason! card",
+  "bullets": [
+   "Held gold no longer counts toward the win — the only way gold becomes Prestige is buying it at 20 Gold and 1 action a point. The AI still counts your gold as points you could buy when it judges who the leader is.",
+   "A new toggle on the start screen turns borrowing troops from natives on or off. It is off by default, so battles are simpler unless you switch it back on.",
+   "New Game Card: Treason! — force the game leader to draw a Rome Is Displeased card, and Busy Little Bee! cannot redirect it. It only enters the deck after two full runs through the Game Cards, so it shows up late in long games.",
+   "A starting province that has fallen is now an ordinary province forever — retaking it never brings back its never-revolts loyalty or its starting income."
+  ]
+ },
+ {
+  "version": "32.13",
+  "date": "2026-11-29",
+  "title": "Everyone starts with 1 Prestige, and a losing AI gambles when the leader is about to win",
+  "bullets": [
+   "Every player now starts with 1 Prestige for their starting province — lose it and you lose the point, retake it and it comes back. The win target is unchanged, so games are effectively one point shorter.",
+   "Old saves gain the starting point on load for each starting province their owner still holds.",
+   "A losing AI now gambles on Roma, Carthage and the leader's provinces at 40% odds when the leader is a turn or two from winning — and fights those battles on instead of retreating. Easy never gambles."
+  ]
+ },
+ {
+  "version": "32.12",
+  "date": "2026-11-29",
+  "title": "New card art, no Sneak Attack on Roma, and Forced March! can play any card",
+  "bullets": [
+   "17 cards have new faces with shorter, clearer rules text: Elephants!, Moral boost!, Revolt!, Assassin!, Garrison Requirement -1!, Bribe the Ally!, Battlefield Imperator!, Busy Little Bee!, Horn of Titus Pullus!, Sneak Attack from the Sea!, Elephant Panic!, Forced March!, General is Recalled to Rome!, Emperor removes you from a Province!, Emperor taxes you!, the Senate Decree and the Catapult.",
+   "Sneak Attack from the Sea! can no longer target Roma. Roma is attacked by its normal land and sea links with a Battlefield Imperator.",
+   "Forced March!'s extra card play can now be any card you could play normally, Sneak Attack from the Sea! and a Battlefield Imperator attack on Roma included.",
+   "Selling the Coin Master (Selling a Card) itself now pays 3 Gold, and then its bonus ends.",
+   "The card text shown next to each card now matches the rules: Elephants! are limited to 2 per side, Revolt! only hits a rival's conquered province, Assassin! never hits Roma, and Busy Little Bee! pays Roma's pile or whoever holds Roma."
+  ]
+ },
+ {
+  "version": "32.11",
+  "date": "2026-11-28",
+  "title": "Forced March is free, the Roads popup totals your Merchant Bonus, and the AI badge changes skill mid-game",
+  "bullets": [
+   "Forced March! no longer counts as a game-card play: a normal turn is 2 actions and 1 game card, and playing March gives you 3 actions and 2 game cards — March itself is free, in either order.",
+   "The Roads popup now shows how much Merchant Bonus Gold you have collected all game, on top of the expected bonus per turn — and the same total is in the player sheet on mobile.",
+   "For AI players, the “AI · Normal” badge on their panel is now a button: tap it to cycle the AI skill Easy → Normal → Hard mid-game, and it takes effect on the AI's next move."
+  ]
+ },
+ {
+  "version": "32.10",
+  "date": "2026-11-28",
+  "title": "Battlefield Imperator waits for the reshuffle, Roma must be held to win, and the Emperor's tax takes half",
+  "bullets": [
+   "Battlefield Imperator! copies now join the deck only at the first reshuffle — the card that lets you attack Roma can't appear in the opening rounds, so Roma builds up while the game gets going.",
+   "With “Requires Roma to be Conquered” on, you must actually hold Roma at the moment you win — taking it once and losing it no longer counts — and a Gold Prestige win blocked this way is now announced instead of silently stalling.",
+   "The Emperor's tax is steeper for big hands: with 8 or more cards (hand, saved and in play) the Emperor takes half of them at random, no compensation. 1–4 cards still lose 1, 5–7 still lose 2.",
+   "A saved Bonus Road no longer tells you it's “not in your hand” while you're waiting for a Revolt Roll — the popup now says what's actually stopping you."
+  ]
+ },
+ {
+  "version": "32.9",
+  "date": "2026-11-27",
+  "title": "The Emperor's removal costs Prestige, the sea link curves around Iberia, and Egypt sails to Roma",
+  "bullets": [
+   "Emperor removes you from a Province! now costs 1 Prestige — 2 if it is Carthage, and 1 for an allied province too. The troops still move elsewhere, unlike a revolt, so the card still has its upside.",
+   "The sea link from Caledonia to Mauretania now curves around Iberia, following the coast instead of cutting through the land.",
+   "Egypt and Roma are now joined by sea in both directions, like the other sea links — one of the busiest routes of the ancient Romans, and now a real way to reach Roma by sea.",
+   "Roma no longer counts as a shortcut when measuring how far apart starting provinces are — it is a wall, so distances are measured around it. That leaves 60 of the 63 possible West–East starting pairs legal in a 2-player game."
+  ]
+ },
+ {
+  "version": "32.8",
+  "date": "2026-11-26",
+  "title": "Tax losses in the Cards list, a readable AI summary, better AI garrisons, and the badge swap",
+  "bullets": [
+   "The Cards button now also shows cards the Emperor's tax took from a player — \"taken by the Emperor's tax · turn N\" next to the Spy thefts — and the −N badge counts them too.",
+   "In online games the AI turn summary now stays up for a fixed 10 seconds instead of flashing by at instant speed.",
+   "The AI leaves its provinces garrisoned far better: it now prefers to leave the full minimum garrison behind when it attacks, and it tops under-garrisoned provinces back up. Measured in test games, the worst case fell from about 3 under-garrisoned provinces per player to about 1.",
+   "The map badge now shows troops over the minimum garrison (\"4/4\") instead of troops over natives, and the small label under a province reads \"Natives: 5\".",
+   "Spy in the Tent! can no longer hand you a second Battlefield Imperator (or Garrison Requirement, or Horn): it skips a card you may hold at most one of if you already hold one.",
+   "A general summoned into a battle now brings his battle perks with him: Caesar makes one enemy troop flee when he joins, even mid-battle, and Germanicus ignores the defender's Wall."
+  ]
+ },
+ {
+  "version": "32.7",
+  "date": "2026-11-26",
+  "title": "One Battlefield Imperator per player",
+  "bullets": [
+   "Battlefield Imperator! now comes one per player: 2 copies in a 2-player game, 3 in a 3-player game — so no one can be locked out of Roma because rivals are holding the only copies. You can still hold at most one each.",
+   "A 3-player game already in progress gains the third copy when you reload it: it is shuffled into the Game Card draw pile.",
+   "Fixed: playing Forced March! no longer blocks attacking Roma with a Battlefield Imperator! — the attack counts as the extra card play."
+  ]
+ },
+ {
+  "version": "32.6",
+  "date": "2026-11-25",
+  "title": "Elapsed time, a Roma hard mode, a stolen-cards list, and a Roads popup",
+  "bullets": [
+   "The top bar now shows how long the game has been running, in minutes — it keeps counting across reloads and rejoins.",
+   "New hard mode on the setup screen: \"Requires Roma to be Conquered\". When it is on, reaching the Prestige target is not enough — you must also have conquered Roma at least once. The game goes on until someone does, and the AI knows it: it treats Roma as the key to winning.",
+   "The Cards stat is now a button: it opens the full list of cards Spy in the Tent! stole from that player, with who took each one and on which turn. The hand popup lists your stolen cards too.",
+   "The Roads stat is now a button: it opens your expected Merchant Bonus (roads reaching Roma, in Gold a turn, Augustus +1 included) and the history of Gold Bandits on the Road! stole from you — including whether you lost Gold to Bandits this turn, and that you get no Merchant Bonus next turn."
+  ]
+ },
+ {
+  "version": "32.5",
+  "date": "2026-11-24",
+  "title": "Hard AI, a garrison fix after conquests, and updated Coin Master art",
+  "bullets": [
+   "After the AI conquers a province it now keeps at least that province's minimum garrison there, instead of often leaving only 1 troop. It sends survivors home only if the home province is threatened, or if it still has an action left and needs the troops for another attack at decent odds.",
+   "A new Hard AI difficulty sits beside Easy and Normal on the setup screen (one choice per AI seat, including online). Hard plays fairly with public information only. It focuses on whoever is closest to winning, holds Revolt! and Spy in the Tent! for that leader or for a thinly held province, attacks only at better odds, always calls its general when adjacent, stacks battle cards in big fights, saves Gold Prestige when close to a win, and prefers border troops and early Roads toward Roma.",
+   "The Coin Master (Unused Actions) card face now reads \"+1 Extra Gold per Unused Action\", matching the bonus that already shipped in v32.4."
+  ]
+ },
+ {
+  "version": "32.4",
+  "date": "2026-11-24",
+  "title": "AI will not flee a close win, and Coin Master pays +1 Gold per unused action",
+  "bullets": [
+   "An AI defender will no longer flee when the attacker is within 3 Prestige of winning (board Prestige plus Gold Prestige). That stops the AI handing a close rival a free province and the Prestige that goes with it.",
+   "Coin Master (Unused Actions): you now get +1 bonus Gold for each unused action, on top of the normal unused-action Gold. 1 unused action pays 2 Gold in all, 2 unused pay 4, and 3 unused after Forced March! pay 6. (It used to be a flat +1 if you had any unused action.)"
+  ]
+ },
+ {
+  "version": "32.3",
+  "date": "2026-11-24",
+  "title": "Forced March! always lets you play 2 cards, and clearer rules",
+  "bullets": [
+   "Forced March! (18.ad): in the turn you play it you may play 2 Game Cards instead of 1 — Forced March! and one other non-battle card, in either order. New: if you already played a card this turn, you can still play Forced March! as your 2nd card (it gives the 3rd action; no 3rd card). The hand shows a note when this is possible.",
+   "The written rules now also say: Spy in the Tent! takes only cards in the hand, and a stolen card can be played right away; no battle-won card for the defender when the attacker withdraws or loses everything to Ingrained loyalty; how many survivors may go back after a conquest; Prestige never drops below 0; when you can summon your general, and that a Caesar summoned mid-battle brings no fled troop."
+  ]
+ },
+ {
+  "version": "32.2",
+  "date": "2026-11-24",
+  "title": "Rules brought up to date with the game (no gameplay change)",
+  "bullets": [
+   "Nothing changes in how the game plays. The written rules were checked against the game and now also say: after a Senate Decree destroys Carthage, 2 and 9 give no decrees until Roma falls; losing an allied province (in battle or by fleeing) costs no Prestige; when you are attacked you can summon your general on the same screen where you choose to flee or fight; an under-garrisoned province's roll gives no reward and no Game Card; and Bandits on the Road! takes away your next Merchant Bonus.",
+   "The README of the public game repository now always says the Prestige target depends on the map (8 on the small map, 11 on the large map), so an update can no longer turn it back to a fixed 8."
+  ]
+ },
+ {
+  "version": "32.1",
+  "date": "2026-11-23",
+  "title": "Forced March! now also gives an extra card play, and clearer help for new players",
+  "bullets": [
+   "Forced March! (18.ad): besides the third action, the turn you play it you may play 1 extra non-battle Game Card (Revolt!, Assassin!, Bribe the Ally!, Bandits on the Road!, Spy in the Tent! or Busy Little Bee!). It costs no action, battle cards never count (nor Battlefield Imperator or Sneak Attack from the Sea!), and it does not carry over to the next turn.",
+   "Game Roll: when your province rolls but is under its minimum garrison, the popup now says why — how many troops it needs and how many it has (17.q). Under-garrisoned provinces get a ⚠ marker and a tooltip on the map.",
+   "Buying a Game Card now reads \"Cost: 2 Gold + 1 troop (pick a province)\".",
+   "Attacks say \"Send up to N (1 must stay)\" and warn when sending more would leave the province under its minimum.",
+   "Summon General is highlighted in battle and shows the bonus your general really gives there.",
+   "The Card… button is always there on your turn and opens your whole hand, with a reason next to each card you cannot play now.",
+   "Online: after you roll, the bar shows \"Syncing…\" with a spinner while the host catches up.",
+   "Map tooltips mark provinces where rivals can play Revolt!",
+   "Online: a player who drops and rejoins with the same name gets their seat back at once, and the chat so far is restored."
+  ]
+ },
+ {
+  "version": "32.0",
+  "date": "2026-11-22",
+  "title": "The large map is now Large Map 2: Illyrium and a Caledonia–Mauretania sea link",
+  "bullets": [
+   "Large Map 2 (21.a): the large map has a 20th province, Illyrium, land-bordered with Germanica, Dalmacia and Parthia — and the same back the other way. The map id stays large1, so saves from Large Map 1 keep loading (Illyrium starts native and unowned in them).",
+   "Caledonia and Mauretania are now joined by sea, so the far northwest and the far southwest connect — Caledonia is coastal now, not landlocked, which changes Sneak Attack targets and sea attacks there.",
+   "Province numbers (21.c): the numbers 3 to 8 still cover the provinces besides Roma, but with 19 of them now, one number — chosen at random each game — covers four provinces instead of three.",
+   "The large map art is the new LargeMap2_approved.jpg."
+  ]
+ },
+ {
+  "version": "31.43",
+  "date": "2026-11-22",
+  "title": "Elephants! now cover only half the battle rounds",
+  "bullets": [
+   "Elephants! (18.b): one card now gives +1 to all of your dice on the odd battle rounds only (1, 3, 5, ...). A second Elephants! in the same battle covers the even rounds (2, 4, 6, ...), so two cards together match what one card used to do — and the old +2 double is gone.",
+   "At most two Elephants! can join one battle per side. The deck still has 5 copies; a third copy just can't join the same battle.",
+   "Elephant Panic! (18.ac): it throws away the first Elephants! played — the odd-rounds card — and the survivor keeps its own rounds.",
+   "The battle display now says which rounds your Elephants! cover: odd rounds, even rounds, or odd + even rounds."
+  ]
+ },
+ {
+  "version": "31.42",
+  "date": "2026-11-22",
+  "title": "The Generals box on the start screen no longer jumps around",
+  "bullets": [
+   "The Generals box on the start screen now stays the same width no matter which general you hover: the description text wraps inside the box instead of stretching it (Germanicus's long description used to make the whole box wider than Augustus's short one)."
+  ]
+ },
+ {
+  "version": "31.41",
+  "date": "2026-11-22",
+  "title": "Spy in the Tent! now says what it stole",
+  "bullets": [
+   "Spy in the Tent! (18.af): when the card is played, the popup and the game log now name the card that was stolen — and who lost it. All players see it.",
+   "The steal itself is unchanged: the card is still picked at random without looking, and the victim's other cards stay hidden."
+  ]
+ },
+ {
+  "version": "31.40",
+  "date": "2026-11-21",
+  "title": "Four new Game Cards: Elephant Panic!, Forced March!, Bandits on the Road! and Spy in the Tent!",
+  "bullets": [
+   "Four new Game Cards, 2 of each, so the Game Card deck now has 43 cards (the first cycle still starts with 38: 3 Elephants! and both Sneak Attacks are held back as before).",
+   "Elephant Panic! (18.ac): when another player uses Elephants! in a battle, play it before the first die is rolled and one of their Elephants! is thrown away into the discard pile and doesn't help them in that fight. Either side in the battle may play it, attacker first, then defender.",
+   "Forced March! (18.ad): play it on your turn, at any point in the turn, to take 3 actions instead of the usual 2. Playing the card itself is not an action. With 3 actions, taking 2 still leaves 1 unused and pays +1 Gold at the end of the turn.",
+   "Bandits on the Road! (18.ae): pick another player and take Gold equal to their Merchant Bonus right away — and they get no Merchant Bonus on their next turn. It can't be played on a player whose bonus is 0.",
+   "Spy in the Tent! (18.af): pick another player and take 1 card from their hand without looking. It's now yours. Any Game card can be taken, including a held Coin Master; Resource cards are never taken."
+  ]
+ },
+ {
+  "bullets": [
+   "The start screen now lets you choose how much Prestige wins the game — anything from 8 to 20 (the usual 8 on the small map, 11 on the large map, is still the default).",
+   "The chosen target applies to everyone — human, AI and online seats — and a saved game keeps the target it was started with, so old saves play exactly as before."
+  ],
+  "date": "2026-11-21",
+  "title": "Choose how much Prestige wins",
+  "version": "31.39"
+ },
+ {
+  "version": "31.38",
+  "date": "2026-11-20",
+  "title": "What's New during play & placing your general after a recall",
+  "bullets": [
+   "The What's New button is now in the top bar during a game on desktop, so you can read the changelog mid-game. On your phone it's under Menu — Game.",
+   "When a recall ends, you can now place your general in any of your provinces before the Game Roll — free, and it does not use an action. If you roll first, or leave him in Roma, he moves the usual way in your Actions step.",
+   "Rule 18.o now says so: the placement is free, not an action, and it does not use the Actions step."
+  ]
+ },
+ {
+  "bullets": [
+   "Two new Game Cards, the Coin Masters (rules 18.aa and 18.ab). There is 1 of each, so the Game Card deck now has 35 cards, and both are in the deck from the first cycle. You keep a Coin Master in your hand as a lasting bonus; it is never played and does not use your one card play per turn.",
+   "Coin Master (Selling a Card): while you hold it, every card you sell (other than this one) pays 3 Gold instead of 2. Selling the Coin Master itself pays the normal 2 Gold and ends the bonus. Gold from Resource cards is unchanged.",
+   "Coin Master (Unused Actions): while you hold it at the end of your Actions, you get 1 extra Gold if you left any action unused — 3 Gold for taking no actions, 2 Gold for taking one, nothing for taking both.",
+   "The Coin Master is shown when you take its extra Gold, then goes back to your hand. You can hold both; each works on its own.",
+   "Emperor taxes you! now takes your cards at random: you lose 1 random saved card (2 random cards if you have 5 or more). You can no longer choose, and no card can be protected — Coin Masters, saved Roads and Walls and a Garrison Requirement -1! in play all count. Busy Little Bee! can still pass it on, and the new victim is taxed at random too.",
+   "Fixed: an Assassin! strike on natives already worn down in battle now kills troops that are actually there. A Carthage at 5 of 10 natives drops to 3 of 8 (not 5 of 8), and it can only heal back up to 8."
+  ],
+  "date": "2026-11-20",
+  "title": "Coin Master cards, a random Emperor's tax, and an Assassin fix",
+  "version": "31.37"
+ },
+ {
+  "bullets": [
+   "New rule 16.o, Carthage is destroyed for good: once a Senate Decree battle destroys Carthage, Game Rolls 2 and 9 do nothing except show \"The Senate is satisfied with Carthage’s destruction! No decrees for now.\" — no Senate Decree, Rome Roll, tax, Rome Is Displeased card, reward or Game Card. Each player who sent a legion still gains +1 Prestige once, and Carthage still turns neutral with 5 troops. Only Roma's defeat resets this; if Carthage then comes back as a native province, Senate Decrees on 2 and 9 return. A Carthage a player conquers in a normal attack works as before."
+  ],
+  "date": "2026-11-19",
+  "title": "Carthage is destroyed for good (16.o)",
+  "version": "31.36"
+ },
+ {
+  "bullets": [
+   "On desktop, the game-over popup now fills the screen with the winning general's victory image, with the IMPERATOR! title, winner line, final standings and buttons laid over the top of it — the table sits on a dark panel (30% background) so it stays readable while the artwork shows through."
+  ],
+  "date": "2026-11-18",
+  "title": "Victory image fills the desktop game-over screen",
+  "version": "31.35"
+ },
+ {
+  "bullets": [
+   "When a player wins, the game-over popup now shows that general's own victory image above the final standings — the desktop image on desktop, the phone image on mobile.",
+   "When a recall ends, a popup on your next turn tells you your general is free to move again, with a button to move him (leaving Roma he may go to any owned province).",
+   "Generals sharing a province no longer hide under each other on the map: their tokens fan out, and each one can still be tapped to move.",
+   "The survivors popup now says when the defender fled rather than fought.",
+   "Test Mode standings now show eliminated players (marked eliminated), name who met the condition, and rank the takeover honestly among the players still in the game. You can also change your General at any time from the Test Setup panel.",
+   "When another player's Rome Roll pays you Gold as the holder of Roma, you hear a ding and see \"You earned 1 Gold from ... because you control Roma!\"",
+   "The withheld-cards popup now stays up for a full 10 seconds instead of flashing past at fast speeds.",
+   "Cards given through Test Setup now work at once: a test-given Busy Little Bee! will offer its redirect, and test-given cards can be played by hand. Cards given before this fix are repaired the next time you use any tweak."
+  ],
+  "date": "2026-11-17",
+  "title": "Victory images, recall popup, and Test Mode fixes",
+  "version": "31.34"
+ },
+ {
+  "bullets": [
+   "New: Test Mode. From the start screen, tap Test Mode and the AI plays a game by itself until a situation you pick is reached — like \"highest score reaches 7 Prestige\" — then hands you the seat of your choice (1st, 2nd or 3rd place). The seed is shown, so the same run can be repeated exactly.",
+   "The Test Setup panel lets you change the board before you start — or at any time mid-game from the Test Setup button in the top bar: give any province to you, another player, or make it neutral (with troop counts), set anyone's Prestige and Gold, or give yourself any card (if none is left in the deck it is quietly taken from a player holding it). Impossible values are clamped and a province below its minimum is topped up automatically.",
+   "Test games are clearly marked with a TEST badge and the seed in the top bar, and their saves are kept separate from your real games."
+  ],
+  "date": "2026-11-16",
+  "title": "Test Mode: AI sets up a situation, then you take over",
+  "version": "31.33"
+ },
+ {
+  "bullets": [
+   "Fixed: on the phone, the card you just drew flashed away before you could read it — the popup's timer was tied to your animation-speed setting, so on the fastest setting it only lasted a fifth of a second. It now stays up until you tap OK, or 16 seconds, just like on desktop — and only then does the follow-up choice (like \"Build now or save the card\") appear."
+  ],
+  "date": "2026-11-15",
+  "title": "Drawn cards stay visible on the phone",
+  "version": "31.32"
+ },
+ {
+  "bullets": [
+   "Every view toggle now works for every player, on phone and desktop: guests in an online game get the same View menu, and the phone now has the links overlay and the minimum-garrison label too.",
+   "The phone Buy screen now asks what you are buying first, then where it goes — just like the desktop version — instead of one long list of every combination.",
+   "Tapping a province now offers only the \"Attack here from …\" option; the long per-origin attack rows are gone (the minimum-garrison detail still shows once you pick where to attack from).",
+   "Assassin! no longer appears as an option on provinces — play the card from your hand instead, then pick the target.",
+   "Ruled: losing an ally to a rival bribe costs no Prestige, since none was ever gained by adding the ally. The rules now credit the ruling to the right date."
+  ],
+  "date": "2026-11-15",
+  "title": "Toggles for everyone, a tidier phone Buy & province sheet",
+  "version": "31.31"
+ },
+ {
+  "bullets": [
+   "New: when you are attacked, you can now Flee instead of fighting — after seeing the attacker's battle cards. You lose half the troops in the province, and the survivors (and your general, if he is there) pull back to a province of yours next door. The attacker takes the province, keeps their battle cards, and gets the battle-won Game Card.",
+   "The Game deck holds back 3 Elephants! and both Sneak Attack from the Sea! cards until it has gone through once — then a popup tells you they have joined the deck and the full deck is in play.",
+   "Walls now defend a province from every side — no more picking which neighbour the Wall faces when you build it.",
+   "An allied province below its minimum garrison now shows the same red '!' warning as a conquered one.",
+   "New toggle 'Show Prov Numbers' next to 'show links': it overlays each province's Game Roll number on the map."
+  ],
+  "date": "2026-11-14",
+  "title": "Flee from battle, withheld cards & all-sides Walls",
+  "version": "31.30"
+ },
+ {
+  "bullets": [
+   "Chat now shows only the last 4 messages, with older ones a scroll away — so the chat input and emoji row stay reachable even on a short or scaled-down screen.",
+   "Fixed: the player panel's saved-resources line could overlap the action buttons in 3-player games, even on a very wide monitor. Nothing in the panel overlaps now.",
+   "Fixed: when you are attacked, you now always get the \"You are attacked!\" screen — with the chance to summon your general — even if you hold no Horn of Titus Pullus. The battle-cards screen also has a summon button now.",
+   "Fixed: placing survivors after a conquest now shows the true minimum garrison for both provinces everywhere on the screen. Conquering from an allied province used to show a minimum of 1 for it (its real minimum is its native count + 1), and wrongly claimed both provinces were fine when the origin was actually short."
+  ],
+  "date": "2026-11-14",
+  "title": "Summon when attacked, chat that fits & true survivor minimums",
+  "version": "31.29"
+ },
+ {
+  "bullets": [
+   "In online games, you now see a short summary after the AI's turn, just like offline — it closes itself after a few seconds, so it can never hold up the room.",
+   "Carthage is now worth 2 Prestige: conquer it and gain 2, lose it (in battle or by revolt) and lose 2.",
+   "Neutral Carthage is now labelled \"Under Roma's control\" on the map and in its province panel.",
+   "When Roma falls, a neutral Carthage comes back at 10 troops with its Walls (was 5). If a player holds Carthage when Roma falls, nothing changes."
+  ],
+  "date": "2026-11-14",
+  "title": "Carthage is worth 2 Prestige & online AI summaries",
+  "version": "31.28"
+ },
+ {
+  "bullets": [
+   "New: a chat window where the \"Which die?\" box was — send messages to the other players, or tap an emoji (⚔️ 😂 🎉 🏛️ 🍇 👑 💀). On your phone it is under Menu → 💬 Chat.",
+   "Player panels: the player whose turn it is keeps the white panel, and everyone else's panel is now light grey, so it is obvious at a glance whose turn it is.",
+   "Bribe the Ally!: after bribing a rival's allied province, you can now move troops into it from any one of your own provinces — so it does not sit there with just 1 troop. The AI does it too.",
+   "Fixed: in online games, a Game Card you earn on another player's turn now draws itself right away instead of waiting behind the Game Roll popup."
+  ],
+  "date": "2026-11-14",
+  "title": "Player chat, clearer turn panels & Bribe reinforcements",
+  "version": "31.27"
+ },
+ {
+  "bullets": [
+   "Assassin! kills on natives are now permanent: natives it kills never come back, and the province stays weakened for good (a lower native count also means a lower garrison minimum, less to borrow and a cheaper Bribe).",
+   "The rules book now matches the game on Germanicus (Fight to the Death: +1 to EACH die at 2 troops, at most 1 troop lost per battle round, and dice that never roll below 2) and on Busy Little Bee! (a redirected troop steal waits until the victim's next turn)."
+  ],
+  "date": "2026-11-14",
+  "title": "Assassin kills stay dead & the rules book catches up",
+  "version": "31.26"
+ },
+ {
+  "bullets": [
+   "Germanicus's dice can never roll below 2 now: any die showing 1 counts as 2 — in attack and defence, at any army size.",
+   "Fight to the Death, last stand: when his force is down to 2 troops, it loses at most 1 troop per battle round, so the last man always survives to fight at +2.",
+   "The battle screen lists the die floor up front, marks floored dice in the battle table, and notes when the last stand saves a troop."
+  ],
+  "date": "2026-11-13",
+  "title": "Germanicus: last stand & steadier dice",
+  "version": "31.25"
+ },
+ {
+  "bullets": [
+   "Germanicus is stronger: Fight to the Death now gives +1 to EACH die when he is down to exactly 2 troops (was +1 to just the highest die). At 1 troop it is still +2 to the die roll.",
+   "Target-first attacks: click a province and choose \"Attack here from ...\", then pick one of your provinces that can legally attack it — the battle then plays exactly as if you had attacked from the Actions panel.",
+   "No more double popup for a drawn card: when you draw a card you now see it once, not twice.",
+   "Busy Little Bee! now waits: played on a \"Rome is Displeased\" roll, the penalty lands at the start of the targeted player's next turn instead of vanishing because it isn't their turn.",
+   "\"You are attacked!\" now shows the full battle details: who is attacking, which province is under attack, how many troops you have there, where your general is, and the cards played against you.",
+   "Mobile startup choices are now popup buttons: the AI skill choice and the General choice open a popup instead of cramped dropdowns.",
+   "New: this changelog — a \"What's New\" view on the startup page with the version history, newest first."
+  ],
+  "date": "2026-11-13",
+  "title": "Germanicus buff, target-first attacks & more",
+  "version": "31.24"
+ },
+ {
+  "bullets": [
+   "Revolt! and a rival's Bribe the Ally! can no longer target a player with only 1 or 2 provinces.",
+   "Converting your own allied province with Bribe the Ally! is unchanged, and the Revolt Roll (the dice roll at the start of a turn) is unchanged."
+  ],
+  "date": "2026-11-12",
+  "title": "Small-empire protection",
+  "version": "31.23"
+ },
+ {
+  "bullets": [
+   "The move counter (0/2, 1/2, 2/2) now sits right next to the \"4. Actions\" header.",
+   "Losing an allied province in battle no longer costs you prestige (the attacker still gains 1 for the conquest).",
+   "Placing survivors after a conquest is now one popup with a slider between the two provinces, showing each province's minimum garrison; whether the general goes back is a simple checkbox.",
+   "When it isn't your turn and you earn a Game Card, it is drawn automatically and shown to you — no Draw click needed."
+  ],
+  "date": "2026-11-11",
+  "title": "Survivors slider, allied losses & auto-drawn cards",
+  "version": "31.22"
+ },
+ {
+  "bullets": [
+   "Online games now connect through Cloudflare relays, so joining from another network is more reliable."
+  ],
+  "date": "2026-11-11",
+  "note": "Sourced from the v31.21.1 commit message on main, not from MUSE_CHANGES.md (which has no section for this patch version).",
+  "title": "Online play: more reliable connections",
+  "version": "31.21.1"
+ },
+ {
+  "bullets": [
+   "Joining an online game is simpler: one Join screen covers a first join, joining mid-game, and coming back after dropping out — and the host picks your seat.",
+   "Rejoining a saved online game works more smoothly: the host keeps its connection across Resume.",
+   "The rules book is now the official rules file, rewritten and clarified — including that rolls of 2 and 9 are never Rome Rolls, and the five-general roster (Caesar, Scipio, Pompey, Germanicus and Augustus)."
+  ],
+  "date": "2026-11-11",
+  "title": "Simpler online joining & the official rules book",
+  "version": "31.21"
+ },
+ {
+  "bullets": [
+   "Connection relays for online play were restored, so a guest on another network can reach the host again."
+  ],
+  "date": "2026-11-11",
+  "note": "Sourced from the v31.20.1 commit message on main, not from MUSE_CHANGES.md (which has no section for this patch version).",
+  "title": "Online play: guests on another network can connect again",
+  "version": "31.20.1"
+ },
+ {
+  "bullets": [
+   "A Merchant ship must touch one of your own coastal provinces: you can't buy or move a ship on a sea link that doesn't touch your coast.",
+   "The rules text now matches how the game already plays, including the five-general roster and generals moving as many times as they want in a turn."
+  ],
+  "date": "2026-11-11",
+  "title": "Merchant ships must touch your own coast",
+  "version": "31.20"
+ },
+ {
+  "bullets": [
+   "The Sneak Attack from the Sea! card now uses its own artwork instead of the generic card back.",
+   "Augustus's card and map token, and the merchant ship picture, now use their proper art instead of placeholders."
+  ],
+  "date": "2026-11-11",
+  "title": "New artwork",
+  "version": "31.19.1"
+ },
+ {
+  "bullets": [
+   "A general leaving Roma can now go straight to any province you control — Roma escorts him, no link needed.",
+   "If your general wasn't on the board when he is recalled, he stays off the board instead of appearing in Roma.",
+   "The AI can now play Sneak Attack from the Sea! when the odds are good (it never could before).",
+   "Buying a ship is now a two-step pick: first your coastal province, then the sea-linked partner.",
+   "Rules wording: only a player-controlled Carthage satisfies the Senate on rolls of 2 and 9."
+  ],
+  "date": "2026-11-11",
+  "title": "Roma escort, Sneak Attack AI & a two-step ship picker",
+  "version": "31.19"
+ },
+ {
+  "bullets": [
+   "Game Rolls of 2 and 9 now follow who controls Carthage: only a player currently holding Carthage satisfies the Senate — neutral or unowned Carthage still raises a Senate Decree.",
+   "Rolls of 1 and 10 are still Rome Rolls."
+  ],
+  "date": "2026-11-10",
+  "title": "Game Rolls 2 and 9 follow who controls Carthage",
+  "version": "31.18"
+ },
+ {
+  "bullets": [
+   "A recalled general's token goes to Roma, all his perks switch off while he is recalled, and he can't move or join attacks until the recall ends — house arrest in Rome.",
+   "Your general can now move as many times as you want in a turn — still free, still not an action."
+  ],
+  "date": "2026-11-09",
+  "title": "Recalled generals go to Roma & unlimited general moves",
+  "version": "31.17"
+ },
+ {
+  "bullets": [
+   "Merchant Bonus now starts at 2 Roads and pays Roads minus 1 (2 Roads = +1 Gold, 3 Roads = +2, and so on, with no cap).",
+   "A Merchant ship now costs 5 Gold (was 8).",
+   "The Bribe the Ally! text now correctly says converting your own ally gives +1 Prestige (the game already did)."
+  ],
+  "date": "2026-11-09",
+  "title": "Merchant Bonus starts at 2 Roads & cheaper ships",
+  "version": "31.16"
+ },
+ {
+  "bullets": [
+   "The AI now only fights on to burn your Elephants and Moral Boosts when it has enough troops elsewhere to afford the losses — with thin reserves it retreats as before."
+  ],
+  "date": "2026-11-09",
+  "title": "Smarter AI elephant logic",
+  "version": "31.15"
+ },
+ {
+  "bullets": [
+   "New purchase: buy 1 Prestige for 20 Gold. Unlike standing Gold Prestige, bought prestige is banked permanently — it can't vanish if the gold is spent or taken.",
+   "The AI values allies more: it allies more often and holds on to Bribe the Ally! instead of selling it first.",
+   "The AI now sometimes fights on to burn your Elephants and Moral Boosts instead of retreating and handing them back.",
+   "The rules book now matches the game on Bribe the Ally! (+1 Prestige for converting your own ally) and the Merchant Bonus (Roads minus 2, no cap).",
+   "Fixed: playing Sneak Attack with no actions left could lock the game — the card now stays in your hand."
+  ],
+  "date": "2026-11-09",
+  "title": "Buy Prestige for Gold & a smarter AI",
+  "version": "31.14"
+ },
+ {
+  "bullets": [
+   "Germanicus's perks are now described correctly in the rules (Fight to the Death: +1 to the highest die at 2 troops, +2 at 1).",
+   "The battle screen lists Fight to the Death up front, and no longer claims the Wall is ignored when there is no Wall.",
+   "Dice that a perk adjusted are now marked with a +N badge in the battle table.",
+   "The General button stays visible until End Turn (greyed with the reason when you can't move him).",
+   "Your general's token on the map is clickable — tap it to pick where he moves."
+  ],
+  "date": "2026-11-08",
+  "title": "Germanicus battle display & a clickable general",
+  "version": "31.13"
+ },
+ {
+  "bullets": [
+   "New AI difficulty: the current AI is now \"Normal\", and there's a gentler \"Easy\" you can pick per AI seat at setup.",
+   "Easy AI never plays Revolt! or Assassin! against you in the first 10 rounds, then only half as often — and it attacks your provinces at most once per turn."
+  ],
+  "date": "2026-11-08",
+  "title": "AI difficulty: Normal & Easy",
+  "version": "31.12"
+ },
+ {
+  "bullets": [
+   "New dice button next to the Seed field, and every new game now starts with a fresh random seed.",
+   "A played Sneak Attack card now goes to a throwaway pile for good — so it can happen at most twice per game.",
+   "Cards added to old saves (like Sneak Attack) now shuffle into the deck instead of landing at the bottom where you'd never draw them.",
+   "Revolt! and Bribe the Ally! now name the general when he is the reason a card can't be played."
+  ],
+  "date": "2026-11-07",
+  "title": "Fresh seeds, a throwaway pile & clearer card messages",
+  "version": "31.11"
+ },
+ {
+  "bullets": [
+   "Revolt! now tells you when the general is the reason it can't be played, instead of only citing the troop rule.",
+   "Sneak Attack can now target coastal provinces whose natives haven't been rolled yet — their natives are rolled when you pick them.",
+   "The desktop Sneak Attack flow now has a \"Review attack\" button on the troop step, so it no longer dead-ends."
+  ],
+  "date": "2026-11-07",
+  "title": "Sneak Attack fixes",
+  "version": "31.10"
+ },
+ {
+  "bullets": [
+   "Your general now protects the province he stands on: it can't Revolt or be bribed away by a rival (converting your own ally still works).",
+   "New Game Card: \"Sneak Attack from the Sea!\" (×2) — attack any coastal province from one of your coastal provinces with a Road."
+  ],
+  "date": "2026-11-07",
+  "title": "Your general protects his province & Sneak Attack!",
+  "version": "31.9"
+ }
 ]

@@ -2066,7 +2066,10 @@ function renderShips(s) {
   const svg = $('#ships'); if (!svg) return;
   const sp = data.map.map.tokenSpace;
   svg.setAttribute('viewBox', `0 0 ${sp.w} ${sp.h}`);
-  svg.innerHTML = shipSegments(s, data).map(g => `<line x1="${g.x1}" y1="${g.y1}" x2="${g.x2}" y2="${g.y2}" stroke="var(--${col(g.player)})" stroke-width="5" stroke-linecap="round"/><circle cx="${g.mx}" cy="${g.my}" r="7" fill="var(--${col(g.player)})" stroke="#fff" stroke-width="1.5"/>`).join('');
+  // v32.15: a ship on a curved link is a cubic path (g.path), not a straight line — the Caledonia–Mauretania
+  // ship line follows the v32.9 curve around Iberia. The marker circle rides g.mx/g.my either way.
+  const seg = g => `${g.path ? `<path d="${g.path}" fill="none" stroke="var(--${col(g.player)})" stroke-width="5" stroke-linecap="round"/>` : `<line x1="${g.x1}" y1="${g.y1}" x2="${g.x2}" y2="${g.y2}" stroke="var(--${col(g.player)})" stroke-width="5" stroke-linecap="round"/>`}<circle cx="${g.mx}" cy="${g.my}" r="7" fill="var(--${col(g.player)})" stroke="#fff" stroke-width="1.5"/>`;
+  svg.innerHTML = shipSegments(s, data).map(seg).join('');
 }
 /** v31.13: the general's token on the map is a second way to move him (15.j), alongside the ⚑ General button. Only the active
  *  player's own token opens the move picker; any other tap explains why, and never offers an illegal move. */

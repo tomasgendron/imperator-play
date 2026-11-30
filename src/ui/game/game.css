@@ -105,6 +105,7 @@ h1,h2,h3,h4{margin:0}
 .pstats{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;font-size:.95em;overflow:hidden}
 .prest .lbl{display:flex;justify-content:space-between;font-weight:700}
 .prest .romaneed{font-size:11px;font-weight:700;color:#8a6d1b;background:#fff3c4;border:1px solid #d9b64a;border-radius:3px;padding:1px 4px;margin:2px 0;text-align:center}
+.satban{display:inline-block;font-size:11px;font-weight:700;color:#8a6d1b;background:#fff3c4;border:1px solid #d9b64a;border-radius:3px;padding:1px 4px}   /* v32.16 (18.ah): the Saturnalia! banner on the prompt line */
 .pips{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}
 .pip{height:.9em;border-radius:3px;background:#e6dec7;border:1px solid #cfc4a6;position:relative}
 .pip.on{background:var(--pc);border-color:rgba(0,0,0,.25)}
@@ -477,6 +478,15 @@ a.btn{text-decoration:none;display:inline-block}
 body.screen-setup .setup{display:flex}
 body.screen-setup .phasebar,body.screen-setup .main{display:none}
 .setupcard{background:rgba(251,246,232,.96);border:3px solid var(--gold);border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.5);padding:16px 22px;display:flex;flex-direction:column;gap:10px;min-width:min(720px,96vw)}
+/* v32.16: the setup options in their own collapsible section, one per row, expanded by default */
+.optsec{border:1px solid var(--gold);border-radius:8px;background:rgba(255,250,235,.55)}
+.optsec-head{display:block;width:100%;text-align:left;background:none;border:0;padding:8px 12px;font:inherit;font-weight:700;cursor:pointer;color:var(--deep)}
+.optsec-body{padding:2px 12px 8px}
+.optrow{padding:6px 0;border-top:1px solid var(--line)}
+.optrow:first-child{border-top:0}
+.optrow select,.optrow input{font:inherit;padding:2px 4px}
+.opthint{color:var(--muted);margin-left:6px}
+.optsec.closed .optsec-body{display:none}
 .setupcard h1{font-family:Georgia,serif;letter-spacing:.2em;color:var(--deep);font-size:2em}
 table.seats{border-collapse:collapse}
 table.seats td{padding:3px 6px}
@@ -609,6 +619,8 @@ table.seats .pickbtn.on{outline:2px solid var(--gold);background:#fff4cf}
 #ovBattle .b-head .t{font-size:1.2em}
 #ovBattle .b-body{grid-template-columns:minmax(170px,1fr) minmax(0,2.4fr) minmax(170px,1fr)}
 #ovBattle #bCtl .btn{font-size:1em;padding:5px 14px}
+#ovBattle #bCtl .autobattle{display:inline-flex;align-items:center;gap:6px;margin-left:8px;white-space:nowrap}   /* v32.16: auto-battle limit row */
+#ovBattle #bCtl .autobattle input{width:54px;padding:3px 4px;font:inherit;text-align:center}
 .bpres{flex:none;padding:0 12px}
 .bpres:not(:empty){padding:6px 12px 10px;border-top:2px solid var(--gold);background:#fff6d8;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
 .bpres h3{margin:0;font-size:1.25em;color:#7a1d12}

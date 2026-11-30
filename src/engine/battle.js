@@ -32,6 +32,11 @@ export function attackRoute(state, data, pid, from, target, opts = {}) {
   if (!data.provincesById[target]) return { ok: false, code: 'UNKNOWN_PROVINCE', reason: `Unknown province "${target}".` };
   if (target === from || state.provinces[target].owner === pid) return { ok: false, code: 'OWN_TARGET', reason: `${nm(data, target)} is yours.` };
   if (target === 'carthage' && state.carthage.neutral) return { ok: false, code: 'CARTHAGE_NEUTRAL', reason: 'Neutral Carthage belongs to Roma: it cannot be attacked (16.n).', rule: '16.n' };
+  const ban = S.saturnaliaActive(state);   // v32.16 (18.ah): Saturnalia! — no Roman may attack another Roman for one complete round.
+  if (ban) {   // Carthage itself is the exception (player-held Carthage may still be attacked); unowned Roma counts as a neutral.
+    const owner = state.provinces[target].owner;
+    if (owner && owner !== pid && target !== 'carthage') return { ok: false, code: 'SATURNALIA', reason: `Saturnalia! (18.ah): no Roman may attack another Roman until the start of ${playerOf(state, ban.by)?.name ?? 'the drawer'}'s next turn.`, rule: '18.ah' };
+  }
   if (opts.sneak) {   // 18.z: a Sneak Attack sails from any coastal province to any coastal province, by sea
     if (target === 'roma') return { ok: false, code: 'NO_SNEAK_ON_ROMA', reason: 'Sneak Attack from the Sea! can never target Roma (18.z, 12.h; Vidi 2026-11-29): attack Roma by its normal land and sea links with a Battlefield Imperator (18.w).', rule: '18.z' };   // v32.12
     if (!S.isCoastal(data, from)) return { ok: false, code: 'ORIGIN_NOT_COASTAL', reason: `${nm(data, from)} has no sea link: a Sneak Attack must sail from a coastal province (18.z).`, rule: '18.z' };
@@ -370,6 +375,27 @@ define('BATTLE_RETREAT', {
     popFrame(ctx); emit(ctx, 'retreated', { rule: '17.k', pub: { battleId: ctx.state.battle.id, player: ctx.state.battle.att.player, to: ctx.state.battle.att.from, own: ctx.state.battle.att.own, beforeRound1: f.kind === 'roll' } }); finish(ctx, 'retreat');
   },
 });
+// v32.16: auto-battle — at the continue/retreat prompt after any rolled round the attacker may set the battle to roll
+// round after round with no further prompts until his force is AT or BELOW the chosen limit (0 = fight to the bitter
+// end; no retreat during auto-battle). It is NOT offered at a roll prompt: the roll prompts are pinned (m13 Q142 —
+// round 1 offers retreat + roll, later rounds roll alone), and the continue prompt is the decision point after every
+// roll. Battle cards were already committed once before round 1 and play automatically (18.i, 18.c), and the
+// defender's flee was decided before the battle started (17.aa), so the auto-battle skips no decision. The stop
+// itself is checked in advance() (roll and continue stages). The action stays applicable at a roll frame (the frame
+// gate below) so an auto set from the continue prompt keeps working and direct engine tests can exercise it; the UI
+// only ever offers it where legalActions does.
+define('BATTLE_AUTO', {
+  frame: [CONT, 'roll'],
+  run(ctx, a) {
+    const f = topFrame(ctx.state); const b = ctx.state.battle;
+    if (f.kind === 'roll') check(f.purpose === 'battleRound' && b?.mode === 'attack', 'WRONG_FRAME', 'Auto-battle is only offered at a battle roll prompt (17.e).', '17.e');
+    check(b?.mode === 'attack' && a.playerId === b.att.player, 'NOT_ATTACKER', 'Only the attacker may set a battle to auto-roll (17.e).', '17.e');
+    const force = attForce(b);
+    check(isInt(a.limit) && a.limit >= 0 && a.limit <= force, 'BAD_LIMIT', `Auto-battle until 0 to ${force} troops remain (17.e).`, '17.e');
+    popFrame(ctx); b.auto = { limit: a.limit };
+    emit(ctx, 'autoBattleStarted', { actor: a.playerId, rule: '17.e', pub: { battleId: b.id, player: a.playerId, limit: a.limit, troops: force } });
+  },
+});
 define('PLACE_SURVIVORS', {
   frame: [SURV],
   run(ctx, a) {
@@ -489,6 +515,11 @@ function hornWindow(state, data, b) {
   return { card: card.uid, sources, skip: sources.length ? null : (b.target === 'roma' && S.romaRoom(state, data) < 1 ? 'romaFull' : 'noSource') };
 }
 
+/** v32.16: auto-battle reached its stop limit — clear it and say so; the normal continue/retreat prompt follows. */
+function stopAutoBattle(ctx, b) {
+  const limit = b.auto.limit; b.auto = null;
+  emit(ctx, 'autoBattleStopped', { actor: b.att.player, rule: '17.e', pub: { battleId: b.id, round: b.round, limit, troops: attForce(b) } });
+}
 function advance(ctx) {
   const { state, data } = ctx; const b = state.battle;
   switch (b.stage) {
@@ -567,10 +598,18 @@ function advance(ctx) {
       b.stage = 'roll'; return;
     case 'roll':
       if (defForce(state, b) === 0) { finish(ctx, 'conquered'); return; }
+      if (b.mode === 'attack' && b.auto) {           // v32.16: auto-battle rolls with no prompt while above the limit
+        if (attForce(b) <= b.auto.limit) stopAutoBattle(ctx, b);
+        else { resolveBattleRound(ctx, false); return; }
+      }
       pushFrame(ctx, { kind: 'roll', die: 'd' + data.rules.dice.battle, purpose: 'battleRound', player: b.att.player, battleId: b.id, round: b.round, dice: diceCounts(state, data, b) });
       return;
     case 'continue':
       if (b.mode === 'decree') { b.round += 1; b.stage = 'roundCards'; return; }        // legions cannot withdraw (16.n)
+      if (b.auto) {                                   // v32.16: auto-battle continues on its own while above the limit
+        if (attForce(b) <= b.auto.limit) stopAutoBattle(ctx, b);
+        else { b.round += 1; b.stage = 'roundCards'; return; }
+      }
       pushFrame(ctx, { kind: CONT, player: b.att.player, battleId: b.id, round: b.round, attacker: attForce(b), defender: defForce(state, b), options: ['BATTLE_CONTINUE', 'BATTLE_RETREAT'] });
       return;
     default: throw new Error('battle: unknown stage ' + b.stage);
@@ -668,14 +707,15 @@ function loseBorrowed(ctx, b, k, why) {
   if (p.native.rolled !== null) p.native.rolled = Math.min(p.native.rolled, p.native.count);
   emit(ctx, 'nativesReduced', { rule: '17.u', pub: { battleId: b.id, province: b.att.from, from, to: p.native.count, reason: why } });
 }
-defineRoll('battleRound', (ctx, f) => {
+// v32.16: the round resolution, extracted so advance() can run it directly during an auto-battle (no roll frame to pop then).
+function resolveBattleRound(ctx, pop = true) {
   const { state, data } = ctx; const b = state.battle;
   if (b.att.started == null) { b.att.started = attForce(b); b.def.started = defForce(state, b); }
   const dc = diceCounts(state, data, b);
   const raw = { att: [], def: [] };
   for (let i = 0; i < dc.attacker; i++) raw.att.push(roll(ctx, data.rules.dice.battle, 'battleAttack', b.att.player));
   for (let i = 0; i < dc.defender; i++) raw.def.push(roll(ctx, data.rules.dice.battle, 'battleDefence', b.def.player));
-  popFrame(ctx);
+  if (pop) popFrame(ctx);
   emit(ctx, 'battleRoundRolled', { actor: b.att.player, rule: '17.e', pub: { battleId: b.id, round: b.round, target: b.target, attPlayer: b.att.player, defPlayer: b.def.player ?? null, attacker: { player: b.att.player, dice: [...raw.att], reasons: dc.attackerReasons }, defender: { player: b.def.player, dice: [...raw.def], reasons: dc.defenderReasons } } });
   const adj = []; const fin = { att: [...raw.att], def: [...raw.def] };
   if (b.mode === 'attack') {
@@ -753,7 +793,8 @@ defineRoll('battleRound', (ctx, f) => {
   if (df === 0) finish(ctx, 'conquered');
   else if (af === 0) finish(ctx, 'defended');
   else b.stage = 'continue';
-});
+}
+defineRoll('battleRound', (ctx, f) => resolveBattleRound(ctx));
 
 // ------------------------------------------------------------------ end of a battle (PLAN 4.4 conquest, Q28, Q29)
 const healAt = state => state.turn.number + state.players.filter(p => !p.out).length;   // one full round (17.v)

@@ -328,7 +328,7 @@
    "value": {
     "game": 45,
     "resource": 21,
-    "displeased": 10,
+    "displeased": 12,
     "decree": 1
    },
    "rule": "18.a, 20.h, 18.s, 16.n"

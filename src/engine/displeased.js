@@ -46,7 +46,7 @@ export function recallThrough(state, pid, data = null) {
 // ------------------------------------------------------------------ the draw
 turnHooks.displeased = (ctx, pid, defId, opts = {}) => {
   const { state, data } = ctx;
-  if (opts.noRedirect) { applyDispleased(ctx, pid, defId); return; }   // v32.14 (18.ag): Treason! — Busy Little Bee! cannot redirect this draw, so the window never opens
+  if (opts.noRedirect) { applyDispleased(ctx, pid, defId, { noRedirect: true }); return; }   // v32.14 (18.ag): Treason! — Busy Little Bee! cannot redirect this draw, so the window never opens
   const bee = beeFor(state, data, pid);
   if (bee) { pushFrame(ctx, { kind: 'responseWindow', window: 'displeasedResponse', player: pid, def: defId, card: bee.uid, targets: rivals(state, pid), options: ['PLAY_CARD', 'PASS'] }); return; }
   applyDispleased(ctx, pid, defId);
@@ -83,6 +83,27 @@ export function applyDispleased(ctx, pid, defId, extra = {}) {
   fx(ctx, pid, extra);
 }
 const none = (ctx, pid, def, reason, rule) => emit(ctx, 'displeasedNoEffect', { actor: pid, rule, pub: { player: pid, def, reason } });
+
+/** v32.16 (18.ah): the turn number at which the drawer's next own turn starts — a full cycle of turns from now. */
+const nextOwnTurn = (state, pid) => {
+  const order = state.turnOrder.filter(id => !playerOf(state, id).out || id === pid);
+  const n = order.length; const a = order.indexOf(state.turn.activePlayerId); const v = order.indexOf(pid);
+  const ahead = (v - a + n) % n;
+  return state.turn.number + (ahead === 0 ? n : ahead);
+};
+
+// 18.ah Saturnalia! (v32.16): no Roman may attack another Roman for one complete round — until the start of the drawer's
+// next turn — and the drawer immediately draws another Rome Is Displeased card (it can chain: a second Saturnalia! means
+// back-to-back peace rounds). The ban is enforced in attackRoute (battle.js), so the AI complies automatically. A Bee
+// redirect moves the whole card (the new player draws the extra card too); a Treason!-forced Saturnalia! cannot be
+// redirected, and neither can the extra draw it forces (noRedirect rides along in `extra`).
+EFFECTS.saturnalia = (ctx, pid, extra = {}) => {
+  const { state } = ctx;
+  const untilTurn = nextOwnTurn(state, pid);
+  state.saturnalia = { untilTurn, by: pid };
+  emit(ctx, 'saturnaliaBegan', { actor: pid, rule: '18.ah', pub: { player: pid, untilTurn } });
+  pushFrame(ctx, { kind: 'draw', deck: 'displeased', reason: 'saturnalia', player: pid, ...(extra.noRedirect ? { noRedirect: true } : {}) });
+};
 
 // 18.o General is Recalled to Rome! (Q42, v31.17): the token goes to Roma with him — a recalled general protects no
 // province (his old province can revolt / be bribed again) and cannot leave Rome until the recall ends (see the lock in
@@ -229,4 +250,5 @@ registerEffect('confiscateGold', EFFECTS.confiscates_gold);
 registerEffect('removeFromProvince', EFFECTS.removed_from_province);
 registerEffect('stealTroopsToRoma', EFFECTS.steals_troops);
 registerEffect('taxSavedCards', EFFECTS.taxes_you);
+registerEffect('saturnalia', EFFECTS.saturnalia);   // v32.16 (18.ah)
 registerEffect('redirectDispleased', responseWindows.displeasedResponse);

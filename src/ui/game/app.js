@@ -4,7 +4,7 @@
 import { loadGameData, datasetFor } from '../loadData.js';
 import { resolveAsset } from '../assets.js';
 import { setupChoices, checkSetup, current } from '../consoleModel.js';
-import { topFrame, whoActs, minGarrison, totalTroops, provincesOf as ownedBy, viewFor, eventsFor, shipSegments, mapLinkSvg, roadNetwork, merchantBonusFor, shipBuyProvinces, sellGold, attackSendNote, aiDifficultyLabel } from '../../engine/index.js';
+import { topFrame, whoActs, saturnaliaActive, minGarrison, totalTroops, provincesOf as ownedBy, viewFor, eventsFor, shipSegments, mapLinkSvg, roadNetwork, merchantBonusFor, shipBuyProvinces, sellGold, attackSendNote, aiDifficultyLabel } from '../../engine/index.js';
 import * as G from './model.js';
 import { createSound } from './sound.js';
 import { HostRoom, PING_MS } from '../../net/host.js';
@@ -1440,7 +1440,10 @@ function renderPhase(legal) {
     else html = `<span class="small phhint">◂ ${esc(G.frameTitle(s, data))}: in ${esc(pn(w))}'s panel</span>`;
     prompt = `<b class="you">${esc(pn(w))}</b>: ${esc(G.frameTitle(s, data))} · ${esc(G.describePrompt(s, data).replace(/^.*?: /, ''))}`;
   }
-  $('#phActions').innerHTML = html; $('#phPrompt').innerHTML = prompt;
+  $('#phActions').innerHTML = html;
+  const ban = saturnaliaActive(s);   // v32.16 (18.ah): the banner tells a human why Roman-on-Roman attacks are refused
+  if (ban) prompt += ` <span class="satban" title="Saturnalia! (18.ah): no Roman may attack another Roman until the start of ${esc(pn(ban.by))}'s next turn (turn ${ban.untilTurn}). Only neutrals and Carthage can be attacked.">🎉 Saturnalia! — no Roman attacks another Roman until ${esc(pn(ban.by))}'s next turn</span>`;
+  $('#phPrompt').innerHTML = prompt;
   const pz = $('#bPause'); if (pz) pz.onclick = () => { C.aiPaused = !C.aiPaused; render(); schedule(); };
   const bo = $('#bOver'); if (bo) bo.onclick = () => { overShown = false; showGameOver(); };
 }
@@ -2398,7 +2401,9 @@ function wireCardChecks(root, legal, after) {
 function renderBattleCtl(legal) {
   const f = topFrame(st()); let h = '';
   if (!C.busy && st().battle && f && ((f.kind === 'roll' && (f.purpose === 'battleRound' || f.purpose === 'loyalty')) || f.kind === 'battleContinue')) {
-    h = legal.map(d => `<button class="btn sm ${d.type === 'BATTLE_RETREAT' ? '' : 'gold'}" data-key="${attr(G.descKey(d))}">${esc(d.label)}</button>`).join('');
+    const auto = legal.find(d => d.type === 'BATTLE_AUTO');   // v32.16: the auto-battle row is a number input + button, not a plain choice
+    h = legal.filter(d => d.type !== 'BATTLE_AUTO').map(d => `<button class="btn sm ${d.type === 'BATTLE_RETREAT' ? '' : 'gold'}" data-key="${attr(G.descKey(d))}">${esc(d.label)}</button>`).join('');
+    if (auto) h += `<span class="autobattle"><label>Auto-battle until <input type="number" id="autoLimit" min="0" max="${auto.range.max}" value="0" aria-label="Troops remaining to stop auto-battle"> troops remain</label> <button class="btn sm gold" id="autoGo">Auto-battle ▶</button></span>`;
     if (legal.length && st().battle && !G.skipBattleUi(st(), st().battle.att.player, st().battle.def.player)) openBattlePop();
   }
   if (st().battle && !bv && !G.skipBattleUi(st(), st().battle.att.player, st().battle.def.player)) { const b = st().battle; const gn = pid => { const g = G.playerById(st(), pid)?.general; return g ? data.generalsById[g.id]?.name : null; }; bv = { title: `BATTLE for ${prov(b.target)}`, att: pn(b.att.player), attCls: col(b.att.player), def: b.def.player ? pn(b.def.player) : 'natives', defCls: b.def.player ? col(b.def.player) : 'nat', rounds: [], aCount: b.att.own + b.att.borrowed, dCount: null, borrowed: b.att.borrowed, attId: b.att.player, defId: b.def.player, aGen: b.att.general ? `General ${gn(b.att.player) ?? ''} leads the army` : 'no general', dGen: b.def.general ? `General ${gn(b.def.player) ?? ''} defends` : b.def.player ? 'no general here' : 'natives: no general', perks: { a: new Map(), d: new Map() } }; renderBattleHead(true); }
@@ -2412,6 +2417,8 @@ function renderBattleCtl(legal) {
     }
     human(d);
   });
+  const ag = $('#autoGo');   // v32.16: the chosen limit rides on the descriptor (controller.js clamps it to the range)
+  if (ag) ag.onclick = () => { const d = legal.find(x => x.type === 'BATTLE_AUTO'); if (!d) return; d._v = +($('#autoLimit')?.value ?? 0); human(d); };
 }
 
 // ------------------------------------------------------------------ the decision prompt (every other pending frame a human answers)
@@ -2573,6 +2580,7 @@ function wireStatic() {
   const ws = $('#winPickSel'); if (ws) ws.onchange = () => { winPick = +ws.value; SND.play('button_click'); renderSetup(); };   // v31.39: adjustable Prestige to win (8–20)
   const rq = $('#romaReqChk'); if (rq) rq.onchange = () => { romaReq = rq.checked; SND.play('button_click'); };   // v32.6 (12.o): "Requires Roma to be Conquered" — no re-render needed, the checkbox keeps its own state
   const bq = $('#borrowChk'); if (bq) bq.onchange = () => { borrowAllowed = bq.checked; SND.play('button_click'); };   // v32.14 (19.c): "Allow borrowing troops from natives" — no re-render needed, the checkbox keeps its own state
+  const oh = $('#optSecHead'); if (oh) oh.onclick = () => { const sec = $('#optSec'); const closed = sec.classList.toggle('closed'); oh.textContent = (closed ? '▸' : '▾') + ' Options'; oh.setAttribute('aria-expanded', String(!closed)); SND.play('button_click'); };   // v32.16: the Options section collapses to one slim row (expanded by default)
   $('#startMode').onchange = renderSetup;
   $('#seed').addEventListener('input', () => { if (rollOff) { resetRollOff(); renderSetup(); } });
   $('#seedDice').addEventListener('click', () => { SND.play('button_click'); $('#seed').value = freshSeed(); if (rollOff) resetRollOff(); renderSetup(); });   // v31.11: roll a fresh seed on demand   // Q110: a new seed means a new roll-off

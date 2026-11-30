@@ -52,6 +52,13 @@ export const generalPerksActive = (state, pid) => {
   const p = state.players.find(x => x.id === pid);
   return !!p?.general && !generalRecalled(state, pid);   // 18.o
 };
+/** v32.16 (18.ah): is Saturnalia! in force right now? The ban runs until the start of the drawer's next turn — a full
+ * cycle of turns (turn.number advances once per player-turn). Returns the ban ({untilTurn, by}) or null. */
+export const saturnaliaActive = state => {
+  const b = state.saturnalia;
+  if (!b || state.turn.number >= b.untilTurn) return null;
+  return b;
+};
 /** Route for the general's free move (15.j). Leaving Roma, after a recall or whenever he is there, is an escort:
  * Roma takes him to any province his owner controls, linked or not (18.o, Vidi's ruling t641u). */
 export function generalMoveRoute(state, data, pid, from, to) {

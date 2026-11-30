@@ -227,6 +227,11 @@
    "path": "cards/backs/game_back.png",
    "kind": "card"
   },
+  "card.saturnalia": {
+   "path": "cards/backs/game_back.png",
+   "kind": "card",
+   "fallback": "cards/displeased/front_generic.png"
+  },
   "card.gold_2": {
    "path": "cards/resource/gold_2.png",
    "kind": "card"

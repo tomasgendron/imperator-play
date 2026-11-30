@@ -134,7 +134,7 @@ function drawCard(ctx, f) {
     return;
   }
   if (f.deck === 'displeased') {
-    emit(ctx, 'displeasedDrawn', { actor: pid, rule: f.reason === 'treason' ? '18.ag' : '16.m', pub: { player: pid, def: defId, uid, reason: f.reason, ...(f.noRedirect ? { noRedirect: true } : {}) } });
+    emit(ctx, 'displeasedDrawn', { actor: pid, rule: f.reason === 'treason' ? '18.ag' : f.reason === 'saturnalia' ? '18.ah' : '16.m', pub: { player: pid, def: defId, uid, reason: f.reason, ...(f.noRedirect ? { noRedirect: true } : {}) } });
     toDiscard(state, uid);
     turnHooks.displeased(ctx, pid, defId, { noRedirect: !!f.noRedirect });   // displeased.js: the Busy Little Bee! window, then the effect (18.o-18.u, 18.x) — skipped for Treason! (18.ag)
     return;
@@ -344,17 +344,19 @@ defineRoll('gameRoll', (ctx, f) => {
   pl.gameRollsTaken += 1;
   popFrame(ctx);
   // Rolls 2 and 9 follow who controls Carthage now. carthage.defeated is history and does not decide this.
-  // A player who controls it gets only the satisfied message. v31.36 (16.o, Vidi 2026-11-18): after a Senate Decree
-  // destroys Carthage (carthage.destroyedForGood, set in battle.js finishDecree, cleared only when Roma falls, 12.g)
-  // 2 and 9 are also only the satisfied message: no Decree, Rome Roll, tax, Rome Is Displeased card, reward or Game Card.
-  // Otherwise neutral or unowned Carthage (fresh, after a revolt, or back after Roma) raises a Senate Decree. 1 and 10 stay Rome Rolls.
+  // v32.16 (16.n/16.o): when a player controls Carthage, or Carthage is destroyed for good (carthage.destroyedForGood,
+  // set in battle.js finishDecree, cleared only when Roma falls, 12.g), a 2 or 9 is no longer a dead turn — the Game Roll
+  // is made again until it is not 2 or 9, mirroring the early-game re-roll guard (16.d). The new value then resolves
+  // normally (a Rome Roll or a province number). Otherwise neutral or unowned Carthage (fresh, after a revolt, or back
+  // after Roma) raises a Senate Decree. 1 and 10 stay Rome Rolls.
   const playerControlsCarthage = state.players.some(p => S.controls(state, p.id, 'carthage'));
   const closed = !!state.carthage.destroyedForGood;
   if (data.rules.decreeNumbers.includes(v) && (playerControlsCarthage || closed)) {
     const rule = closed && !playerControlsCarthage ? '16.o' : '16.n';
-    emit(ctx, 'gameRollResolved', { actor: pid, rule, pub: { value: v, kind: 'satisfied', destroyedForGood: closed } });
-    emit(ctx, 'senateSatisfied', { actor: pid, rule, pub: { player: pid, value: v, destroyedForGood: closed, message: 'The Senate is satisfied with Carthage’s destruction! No decrees for now.' } });
-    return;
+    for (let guard = 0; data.rules.decreeNumbers.includes(v) && guard < 100; guard++) {
+      emit(ctx, 'gameRollRerolled', { actor: pid, rule, pub: { value: v, rollNo: pl.gameRollsTaken, reason: 'senateSatisfied' } });
+      v = roll(ctx, data.rules.dice.gameRoll, 'gameRoll', pid);
+    }
   }
   if (data.rules.romeRollNumbers.includes(v)) { emit(ctx, 'gameRollResolved', { actor: pid, rule: '16.d', pub: { value: v, kind: 'rome' } }); romeRoll(ctx, pid, v); return; }
   if (data.rules.decreeNumbers.includes(v)) {

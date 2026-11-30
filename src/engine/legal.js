@@ -7,7 +7,7 @@ import { applyAction } from './apply.js';
 import { sideLabel } from './setup.js';
 import { topFrame } from './core.js';
 import * as S from './selectors.js';
-import { attackTargets, summonGeneralTarget, fleeOptions } from './battle.js';
+import { attackTargets, attForce, summonGeneralTarget, fleeOptions } from './battle.js';
 import { generalMoveTargets, recallMoveTargets, sellableCards } from './turn.js';
 import { TURN_PLAYS, heldLongEnough, revoltTargets, bribeTargets, bribeOwnTargets, maxBribeReinforce, assassinTargets, assassinKills, strikeTroops, sneakAttacks, banditTargets, spyTargets, treasonTargets } from './cards.js';
 
@@ -96,6 +96,10 @@ export function legalActions(state, data) {
         // Q142: the attacker may retreat once the cards are committed, before round 1 is rolled (the defender takes its cards back, 18.i)
         if (f.purpose === 'battleRound' && f.round === 1 && state.battle?.mode === 'attack' && !state.battle.rounds?.length && data.rules.earlyRetreatCardsBack?.retreatBeforeRound1 !== false)
           add({ type: 'BATTLE_RETREAT' }, `Retreat before rolling (survivors go home${keepsCards(state, data) ? '; the defender keeps its battle cards' : ''})`);
+        // v32.16 (CI fix): auto-battle is offered ONLY at the battleContinue prompt, never at a roll prompt — the roll
+        // prompts are pinned (m13 Q142): round 1 offers retreat + roll, later rounds offer roll alone, and the
+        // retreat-flag-off round-1 prompt offers roll alone. The continue prompt after every rolled round is where
+        // the attacker picks auto-battle, so nothing is lost: the first chance comes right after round 1 is rolled.
         maybeSummon(state, data, who, add);
         break;
       case 'setupGeneral': {
@@ -183,6 +187,8 @@ export function legalActions(state, data) {
       case 'battleContinue':
         add({ type: 'BATTLE_CONTINUE' }, `Continue the battle (${f.attacker} vs ${f.defender})`);
         add({ type: 'BATTLE_RETREAT' }, `Retreat (survivors go home${keepsCards(state, data) ? '; the defender keeps its unused battle cards' : ''})`);
+        if (state.battle?.mode === 'attack' && who === state.battle.att.player && state.players.find(p => p.id === who)?.controller !== 'ai')   // v32.16: auto-battle
+          add({ type: 'BATTLE_AUTO', limit: attForce(state.battle) }, 'Auto-battle: roll every round until only N of your troops remain (0 = fight to the bitter end)', { field: 'limit', min: 0, max: attForce(state.battle) });
         maybeSummon(state, data, who, add);
         break;
       case 'discardCards':   // v31.37 (18.u): random tax — only a legacy frame from an older save reaches here; no card choice is offered

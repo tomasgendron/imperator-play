@@ -103,7 +103,7 @@
    "rule": [
     "18.u"
    ],
-   "text": "Lose 1 random card (2 if you have 5–7, half rounded down if 8 or more). ALL cards at risk: your hand (Coin Masters too), saved Resource cards and a Garrison Requirement -1! in play all count.",
+   "text": "Lose 1 random card (2 if you have 5\u20137, half rounded down if 8 or more). ALL cards at risk: your hand (Coin Masters too), saved Resource cards and a Garrison Requirement -1! in play all count.",
    "art": {
     "front": "cards/displeased/taxes_you.png"
    },
@@ -116,6 +116,24 @@
      "loseHalfAtOrAbove": 8,
      "random": true
     }
+   }
+  },
+  {
+   "id": "saturnalia",
+   "deck": "displeased",
+   "copies": 2,
+   "name": "Saturnalia!",
+   "kind": "auto",
+   "type": "other",
+   "rule": [
+    "18.ah"
+   ],
+   "text": "No roman may attack another roman for one complete round (only neutrals and Carthage can be attacked). Player must draw another Rome is Displeased Card",
+   "art": {
+    "front": "cards/backs/game_back.png"
+   },
+   "effect": {
+    "handler": "saturnalia"
    }
   }
  ]

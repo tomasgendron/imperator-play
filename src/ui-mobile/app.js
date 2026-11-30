@@ -8,7 +8,7 @@
 import { loadGameData, datasetFor } from '../ui/loadData.js';
 import { resolveAsset } from '../ui/assets.js';
 import { setupChoices, checkSetup, current } from '../ui/consoleModel.js';
-import { topFrame, whoActs, totalTroops, provincesOf as ownedBy, shipSegments, mapLinkSvg, roadNetwork, merchantBonusFor, shipBuyProvinces, sellGold, aiDifficultyLabel } from '../engine/index.js';
+import { topFrame, whoActs, saturnaliaActive, totalTroops, provincesOf as ownedBy, shipSegments, mapLinkSvg, roadNetwork, merchantBonusFor, shipBuyProvinces, sellGold, aiDifficultyLabel } from '../engine/index.js';
 import * as G from '../ui/game/model.js';
 import { createSound } from '../ui/game/sound.js';
 import { createController } from '../ui/core/controller.js';
@@ -220,19 +220,20 @@ function mapGrpHtml() {
   return `<div class="grp" id="mapGrp"><h3>Map</h3><div class="seg" id="mapSeg" role="group" aria-label="Map">${Object.values(datasets ?? {}).map(d => `<button data-map="${d.mapId}" class="${data.mapId === d.mapId ? 'on' : ''}" aria-pressed="${data.mapId === d.mapId}">${esc(d.mapName)} <small>· ${d.provinces.length} provinces · ${d.rules.winPrestige}⭐</small></button>`).join('')}</div>
     <p class="note" id="mapNote" style="margin:6px 2px 0">${mapPick ? 'Your choice' : `Default for ${seats.length} players`} · win with ${winTarget()} Prestige${fx ? ` · <span id="fixedNote">${seats.length} players on ${esc(data.mapName)}: the starts are ${fx.map(id => esc(data.provincesById[id]?.name ?? id)).join(', ')}; after the roll-off the highest roller picks first (21.f)</span>` : ''}</p></div>`;
 }
-/** v31.39: the Prestige-to-win picker (8–20) on the start screen. */
+/** v31.39: the Prestige-to-win picker (8–20) on the start screen; v32.16: the three options live in their own collapsible section, expanded by default. */
 function winGrpHtml() {
   const opts = Array.from({ length: 13 }, (_, k) => k + 8).map(n => `<option value="${n}" ${winTarget() === n ? 'selected' : ''}>${n}</option>`).join('');
-  return `<div class="grp" id="winGrp"><h3>Prestige to win</h3><label class="fld">First to <select id="mWin" aria-label="Prestige needed to win">${opts}</select> Prestige wins</label>
+  return `<div class="grp" id="winGrp"><button class="adv" id="mWinToggle" aria-expanded="${winOpen}">Options <span>${winOpen ? '▾' : '▸'}</span></button>
+    ${winOpen ? `<label class="fld">First to <select id="mWin" aria-label="Prestige needed to win">${opts}</select> Prestige wins</label>
     <label class="fld" title="Hard mode: nobody can win without conquering Roma first (12.o)"><input type="checkbox" id="mRomaReq" ${romaReq ? 'checked' : ''}> Requires Roma to be Conquered</label>
     <label class="fld" title="Borrowing native troops in battle (19.c): off by default — battles are simpler with no borrowing to decide"><input type="checkbox" id="mBorrowChk" ${borrowAllowed ? 'checked' : ''}> Allow borrowing troops from natives</label>
-    <p class="note" style="margin:6px 2px 0">Applies to everyone in the game — human, AI and online seats.${winPick === null ? ` Default for this map is ${mapDefaultWin(data.mapId)}.` : ' Your pick is kept when you change maps.'}</p></div>`;
+    <p class="note" style="margin:6px 2px 0">Applies to everyone in the game — human, AI and online seats.${winPick === null ? ` Default for this map is ${mapDefaultWin(data.mapId)}.` : ' Your pick is kept when you change maps.'}</p>` : ''}</div>`;
 }
 
 // ------------------------------------------------------------------ start screen (This phone / Host / Join, players, starts, decks, advanced)
 const SEAT_NAMES = ['Vidi', 'Marcus (AI)', 'Livia (AI)'];
 let seats = [{ name: 'Vidi', controller: 'human', general: 'random' }, { name: 'Marcus (AI)', controller: 'ai', difficulty: 'normal', general: 'random' }];
-let startMode = 'random', playWhere = 'local', advOpen = false;
+let startMode = 'random', playWhere = 'local', advOpen = false, winOpen = true;   // v32.16: the Options section starts expanded
 let seed = 'g' + Math.floor(Math.random() * 1e6);
 /** v31.11: a fresh random seed for a new game ('g' + a number up to 6 digits, as before). crypto.getRandomValues when available,
  * Math.random as the fallback — the seed is UI input only, the engine stays seeded and deterministic. */
@@ -305,6 +306,7 @@ function renderStart() {
   const mb = $('#mBorrowChk'); if (mb) mb.onchange = () => { borrowAllowed = mb.checked; SND.play('button_click'); };   // v32.14 (19.c): "Allow borrowing troops from natives" — no re-render needed, the checkbox keeps its own state
   $$('[data-deck]', el).forEach(b => b.onclick = () => openDeck(b.dataset.deck));
   if ($('#mAdv')) $('#mAdv').onclick = () => { advOpen = !advOpen; renderStart(); };
+  if ($('#mWinToggle')) $('#mWinToggle').onclick = () => { winOpen = !winOpen; renderStart(); };   // v32.16: the Options section collapses to one slim row (expanded by default)
   const sd = $('#mSeed'); if (sd) sd.oninput = () => { seed = sd.value; };
   const sdb = $('#mSeedDice'); if (sdb) sdb.onclick = () => { seed = freshSeed(); SND.play('button_click'); renderStart(); };   // v31.11: roll a fresh seed on demand
   const spx = $('#mSpeed'); if (spx) spx.onchange = () => { C.speed = Number(spx.value) || 1; try { localStorage.setItem('imperator.speed', String(C.speed)); } catch { /* */ } };
@@ -773,6 +775,8 @@ function renderSteps(s, legal) {
   else if (!legal.length) p = G.isHuman(s, w) ? `Waiting for <b>${esc(pn(w))}</b>…` : `<b>${esc(pn(w))}</b> (AI) is thinking…${C.aiPaused ? ' (AI paused: Menu → Resume AI)' : ''}`;
   else if (!f) p = `<b>Your turn, ${esc(pn(w))}.</b> <b class="actcount">${esc(G.actionsUsedLabel(s, data) ?? '')}</b> actions. Attack, Ally or Move, buy or build, play a card, or tap a province.`;
   else p = `<b>${esc(pn(w))}: ${esc(G.frameTitle(s, data))}.</b> ${esc(G.describePrompt(s, data).replace(/^.*?: /, ''))}`;
+  const ban = saturnaliaActive(s);   // v32.16 (18.ah): the banner tells a human why Roman-on-Roman attacks are refused
+  if (ban) p += ` <span class="satban">🎉 Saturnalia! — no Roman attacks another Roman until ${esc(pn(ban.by))}'s next turn. Only neutrals and Carthage can be attacked.</span>`;
   setHTML($('#prompt'), p);
   const h = G.handFor(s, data, C.viewer);
   if (setHTML($('#handmini'), h.owner && h.cards.length ? `<span>Hand</span>${h.cards.slice(0, 4).map(c => `<button data-card="${c.uid}" style="background-image:url('${attr(img(c.art))}')" aria-label="${attr(c.name)}"></button>`).join('')}` : '')) $$('#handmini [data-card]').forEach(b => b.onclick = () => {
@@ -1920,9 +1924,12 @@ function renderBattleCtl() {
   const dis = g.live ? '' : ' disabled';
   if (f.kind === 'roll' || f.kind === 'battleContinue') {
     ask.innerHTML = title + gateNote(g);
-    ctl.innerHTML = legal.map((d, i) => `<button class="btn ${d.type === 'BATTLE_RETREAT' ? '' : 'gold'} wide" data-bi="${i}" id="${d.type === 'BATTLE_RETREAT' ? 'bRetreat' : d.type === 'BATTLE_CONTINUE' ? 'bContinue' : 'bRoll'}"${dis}>${d.type === 'ROLL' ? '🎲 ' : ''}${esc(d.type === 'BATTLE_CONTINUE' ? 'Continue' : d.type === 'BATTLE_RETREAT' ? 'Retreat' : d.label)}</button>`).join('');
+    const auto = legal.find(d => d.type === 'BATTLE_AUTO');   // v32.16: the auto-battle row is a number input + button, not a plain choice
+    const rest = legal.filter(d => d.type !== 'BATTLE_AUTO');
+    ctl.innerHTML = rest.map((d, i) => `<button class="btn ${d.type === 'BATTLE_RETREAT' ? '' : 'gold'} wide" data-bi="${i}" id="${d.type === 'BATTLE_RETREAT' ? 'bRetreat' : d.type === 'BATTLE_CONTINUE' ? 'bContinue' : 'bRoll'}"${dis}>${d.type === 'ROLL' ? '🎲 ' : ''}${esc(d.type === 'BATTLE_CONTINUE' ? 'Continue' : d.type === 'BATTLE_RETREAT' ? 'Retreat' : d.label)}</button>`).join('')
+      + (auto ? `<div class="autorow"><label>Auto-battle until <input type="number" id="autoLimit" min="0" max="${auto.range.max}" value="0" aria-label="Troops remaining to stop auto-battle"> troops remain</label><button class="btn gold wide" id="autoGo"${dis}>Auto-battle ▶</button></div>` : '');
     $$('[data-bi]', ctl).forEach(b => b.onclick = () => {
-      const d = legal[+b.dataset.bi];
+      const d = rest[+b.dataset.bi];
       if (d?.type === 'BATTLE_RETREAT' && b.dataset.confirm !== 'yes') {
         b.dataset.confirm = 'yes'; b.textContent = 'Confirm retreat?';
         SND.play('error_denied'); toast('Retreat sends your survivors home. Tap Confirm retreat to go ahead.');
@@ -1930,6 +1937,7 @@ function renderBattleCtl() {
       }
       act(d);
     });
+    const ag = $('#autoGo'); if (ag) ag.onclick = () => { auto._v = +($('#autoLimit')?.value ?? 0); act(auto); };   // v32.16: the chosen limit rides on the descriptor (act() clamps it to the range)
     return;
   }
   if (f.kind === 'chooseBattleCards') {

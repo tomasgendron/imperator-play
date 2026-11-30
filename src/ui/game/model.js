@@ -477,7 +477,7 @@ export function gameRollPopup(events, i, state, data) {
   const e = events[i]; const v = e.pub.value; const roller = e.actor; const nm = id => nameOf(state, id);
   const rest = after(events, i, x => x.type === 'gameRollResolved' || x.type === 'turnStarted');
   const before = []; for (let k = i - 1; k >= 0 && events[k].type !== 'gameRollResolved'; k--) if (events[k].type === 'gameRollRerolled') before.unshift(events[k]);
-  const lines = before.map(r => `Early-game protection: the ${r.pub.value} was rolled again (16.d).`);
+  const lines = before.map(r => r.pub.reason === 'senateSatisfied' ? `The Senate is satisfied with Carthage: the ${r.pub.value} was rolled again (16.n).` : `Early-game protection: the ${r.pub.value} was rolled again (16.d).`);
   let title, art = 'dice.d10'; const players = new Set([roller]);
   if (e.pub.kind === 'rome') {
     title = `Game Roll ${v}: Rome Roll!`; art = 'card.confiscates_gold';
@@ -490,9 +490,6 @@ export function gameRollPopup(events, i, state, data) {
     const f = topFrame(state);
     if (f?.kind === 'chooseProvince' && f.purpose === 'taxTroop') lines.push(`${nm(f.player)} has no Gold: choose the province that sends 1 troop to Roma (16.j).`);
     if (f?.kind === 'draw' && f.deck === 'displeased') lines.push(`${nm(f.player)} has 4+ Prestige or 20+ troops: must draw a Rome Is Displeased card (16.m).`);
-  } else if (e.pub.kind === 'satisfied') {
-    title = `Game Roll ${v}`;
-    lines.push('The Senate is satisfied with Carthage’s destruction! No decrees for now.');
   } else if (e.pub.kind === 'decree') {
     title = `Game Roll ${v}: Senate Decree!`; art = 'card.carthage_must_be_destroyed';
     lines.push(`${nm(roller)} rolled ${v}: Carthage must be destroyed! No province rewards this turn (16.n).`);
@@ -1404,7 +1401,7 @@ export function aiTurnSummary(events, state, data, playerId) {
       case 'coinMasterBonus': if (p.player === playerId) gained.push(`+${p.gold} Gold from ${card(p.def)}${p.reason === 'sale' ? ` (sold ${card(p.sold)})` : ''}.`); break;   // v31.37 (18.aa, 18.ab)
       case 'prestigeChanged': if (p.player === playerId && p.to !== p.from) gained.push(`Prestige ${p.from} → ${p.to}.`); break;
       case 'gameRollResolved': if (mine(e)) rolls.push(p.kind === 'rome' ? `Game Roll ${p.value}: Rome Roll.` : p.kind === 'decree' ? `Game Roll ${p.value}: Senate Decree.` : `Game Roll ${p.value}.`); break;
-      case 'gameRollRerolled': if (mine(e)) rolls.push(`Early-game protection: ${p.value} was rolled again.`); break;
+      case 'gameRollRerolled': if (mine(e)) rolls.push(p.reason === 'senateSatisfied' ? `Senate satisfied with Carthage: ${p.value} was rolled again (16.n).` : `Early-game protection: ${p.value} was rolled again.`); break;
       case 'romeRoll': if (mine(e) || p.roller === playerId) rolls.push(`Rome Roll${p.number != null ? ' ' + p.number : ''}.`); break;
       case 'romeTaxPaid': if (p.player === playerId) rolls.push(p.nothing ? 'Rome Roll: paid nothing.' : p.troop ? 'Rome Roll: paid a troop.' : `Rome Roll: paid ${p.gold} Gold.`); break;
       case 'senateDecree': if (e.actor === playerId || p.player === playerId) rolls.push(`Senate Decree ${p.number}: legions against Carthage.`); break;

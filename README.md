@@ -15,6 +15,6 @@ If the page looks broken right after an update, reload it with Ctrl+Shift+R (Cmd
 ## Credits
 The art and sounds were made by Vidi and Grok Bot (the sounds are synthesised, no samples).
 
-Build: v32.15 · Nov 29 2026 10:45 PM MT (M20.15).
+Build: v32.16 · Nov 30 2026 4:06 PM MT (M20.16).
 
 See LICENSE: free to play and to share the link; all other rights reserved.

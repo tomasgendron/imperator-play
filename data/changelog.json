@@ -1,5 +1,17 @@
 [
  {
+  "version": "32.17",
+  "date": "2026-11-30",
+  "title": "Two Game Cards per turn, Treason! names the leader, and two fixes",
+  "bullets": [
+   "You can now play two non-battle Game Cards every turn instead of one — Forced March! no longer hands out an extra card play, it just gives the third action as before, and it still never counts as a card play itself.",
+   "Treason! now says on the card that it is only for the Prestige leader: the leader draws a Rome Is Displeased card, and Busy Little Bee! cannot redirect it.",
+   "Fixed: summoning Germanicus into a battle mid-fight no longer leaves the battle panel saying there are no perks — his Fight to the Death, the die floor, and the ignored Wall bonus now show up at once.",
+   "Fixed: typing your name while hosting an online game no longer loses focus after every keystroke.",
+   "The Hard vs Normal self-play check is back to 24 games for speed."
+  ]
+ },
+ {
   "version": "32.16",
   "date": "2026-11-30",
   "title": "Auto-battle, a tidier setup screen, Saturnalia!, and no more dead 2/9 rolls",

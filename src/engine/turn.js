@@ -702,7 +702,7 @@ export function nextTurn(ctx) {
   let i = order.indexOf(prev);
   do i = (i + 1) % order.length; while (playerOf(state, order[i]).out && order[i] !== prev);   // eliminated players are skipped (12.m)
   const next = order[i];
-  state.turn = { number: t.number + 1, round: Math.ceil((t.number + 1) / order.length), activePlayerId: next, step: 'resources', actionsUsed: 0, forcedMarch: false, forcedMarchExtra: false, extraCardPlayed: false, nonBattleCardPlayed: false, gameCardBought: false, bonusTroopsGained: [], revoltRollsExtra: 0, generalMoved: false, aiHumanAttacks: {}, sub: {} };
+  state.turn = { number: t.number + 1, round: Math.ceil((t.number + 1) / order.length), activePlayerId: next, step: 'resources', actionsUsed: 0, forcedMarch: false, cardPlays: 0, nonBattleCardPlayed: false, gameCardBought: false, bonusTroopsGained: [], revoltRollsExtra: 0, generalMoved: false, aiHumanAttacks: {}, sub: {} };
   emit(ctx, 'turnStarted', { actor: next, rule: '17.a', pub: { number: state.turn.number, round: state.turn.round, player: next } });
   // v31.34 (Update 3, 18.o): the recall is over on the recalled player's first turn after its through-turn — tell them, once,
   // so they know the general is free to move again. Clearing here is safe: the recalled label (app.js) and the move lock

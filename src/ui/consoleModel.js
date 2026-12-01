@@ -221,7 +221,7 @@ const T = {
   winBlockedByRoma: (e, st) => `${pn(st, e.pub.player)} has ${e.pub.prestige} Prestige — the win target — but "Requires Roma to be Conquered" is on and they do not hold Roma, so the game goes on (12.o).`,
   merchantBonus: (e, st) => `${pn(st, e.pub.player)}: Merchant Bonus, ${e.pub.roads} Roads reaching Roma, +${e.pub.gold} Gold (22.b).`,
   merchantBonusBlocked: (e, st) => `${pn(st, e.pub.player)} gets no Merchant Bonus this turn: Bandits on the Road! (18.ae).`,
-  forcedMarchPlayed: (e, st) => `${pn(st, e.pub.player)} plays Forced March!: 3 actions this turn instead of 2, and 1 extra non-battle card play (18.ad).`,
+  forcedMarchPlayed: (e, st) => `${pn(st, e.pub.player)} plays Forced March!: 3 actions this turn instead of 2 (18.ad).`,
   banditsPlayed: (e, st) => `${pn(st, e.pub.player)} plays Bandits on the Road! on ${pn(st, e.pub.victim)}: steals their ${G(e.pub.gold)} Merchant Bonus, and ${pn(st, e.pub.victim)} gets none on their next turn (18.ae).`,
   spyPlayed: (e, st, d) => { const def = e.pub.def ?? e.priv?.def; return `${pn(st, e.pub.player)} plays Spy in the Tent! on ${pn(st, e.pub.victim)} and steals ${def ? (d?.cardDefsById[def]?.name ?? def) : 'a card, unseen'} (18.af).`; },
   treasonPlayed: (e, st) => `${pn(st, e.pub.player)} plays Treason! on ${pn(st, e.pub.leader)}: the leader draws a Rome Is Displeased card, and Busy Little Bee! cannot redirect it (18.ag).`,

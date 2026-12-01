@@ -2005,6 +2005,9 @@ async function playEvents(events, before = null) {
           const line = `General ${name} summoned to the battle`;
           if (e.pub.side === 'defender') bv.dGen = line; else bv.aGen = line;
           if (popKind === 'battle') { const el = e.pub.side === 'defender' ? $('#dGen') : $('#aGen'); if (el) el.textContent = line; }
+          refreshFightToDeath();   // v32.17 (#30): a summoned Germanicus brings his perks — list them at once, not at the next resolved round
+          const b = st().battle;   // v32.17 (#30): same for the Wall line — a summoned Germanicus ignores it from the summon (15.h), and addPerk is a no-op when it is already listed
+          if (b?.wallRollsIgnored) addPerk('a', b.wallRollsIgnored >= 99 ? 'Wall bonus ignored for the whole battle (15.h)' : `Wall bonus ignored for the first ${b.wallRollsIgnored} roll(s)`, 'wallIgnored');
         }
         break;
       }

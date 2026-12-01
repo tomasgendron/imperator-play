@@ -1,8 +1,8 @@
 {
- "milestone": "M20.16",
- "stamp": "2026-11-30 4:06 PM MT",
- "base": "791d4db9",
- "label": "build M20.16 · 2026-11-30 4:06 PM MT",
- "uiVersion": "32.16",
- "uiLabel": "v32.16 · Nov 30 2026 4:06 PM MT"
+  "milestone": "M20.17",
+  "stamp": "2026-11-30 8:32 PM MT",
+  "base": "8391ec71",
+  "label": "build M20.17 \u00b7 2026-11-30 8:32 PM MT",
+  "uiVersion": "32.17",
+  "uiLabel": "v32.17 \u00b7 Nov 30 2026 8:32 PM MT"
 }

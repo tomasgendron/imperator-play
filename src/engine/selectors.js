@@ -3,25 +3,25 @@ import { OWNED_STATUSES, effectiveActionsPerTurn } from './state.js';   // v31.4
 export { effectiveActionsPerTurn };
 
 /**
- * v32.11 (18.ad, ruled by Vidi 2026-11-28): Forced March! never counts as a card play — it only gives a 3rd action and opens
- * ONE extra non-battle card play that same turn. The normal one-card slot (18.h) stays free when March is played, so a March
- * turn plays March + 2 other non-battle cards (the usual one, plus the extra). `state.turn.forcedMarchExtra` is true while that
- * extra play is open (set by TURN_PLAYS.forced_march, cleared when it is used and at every turn start; undefined in an old save
- * = closed). The extra play costs no action (18.h), like any card play. v32.12 (Vidi 2026-11-29): it takes any card that uses the
- * 18.h slot (Sneak Attack from the Sea! and a Battlefield Imperator attack on Roma included); never Forced March! itself, and
- * battle cards / Horn / Kill Revolt! / Elephant Panic! never use the slot at all.
+ * v32.17 (18.h, Vidi 2026-11-30): TWO non-battle Game Cards may be played per turn. Forced March! never counts as a card
+ * play (v32.11) — it only gives a 3rd action now; the extra card play it used to open (v32.1, v32.12) is gone, so a March
+ * turn plays March + up to 2 other non-battle cards, the same 2 any turn allows. `state.turn.cardPlays` counts the slot
+ * uses this turn (0 at turn start; old saves have no such field, so `nonBattleCardPlayed` — kept in sync by useCardSlot,
+ * true once at least one slot card was played — stands in for 1). The extra play costs no action (18.h), like any card
+ * play. Battle cards, Horn, Kill Revolt!, Elephant Panic!, Prestige, Garrison and both Coin Masters never use the slot,
+ * so they never ask. Forced March! itself is always open while it has not been played yet this turn (once per turn,
+ * ALREADY_MARCHING): it never uses a card slot (v32.11), so used slots never block it. `def` is kept for callers
+ * (null = "any card").
  */
-/** Is the turn's card slot open for `def` right now: the normal one-card slot (18.h), or Forced March!'s extra play (18.ad)?
- * v32.12 (Vidi 2026-11-29): the extra play takes ANY card that uses the 18.h slot (whose wait has expired, like any other card
- * use): Revolt!, Assassin!, Bribe the Ally!, Bandits, Spy, Busy Little Bee!, Sneak Attack from the Sea! (never on Roma) and a
- * Battlefield Imperator attack on Roma. The old whitelist (FORCED_MARCH_EXTRA_CARDS) is gone. Battle cards, Horn, Kill Revolt!,
- * Elephant Panic!, Prestige, Garrison and both Coin Masters never use the slot, so they never ask. Forced March! itself is
- * always open while it has not been played yet this turn (once per turn, ALREADY_MARCHING): it never uses a card slot (v32.11),
- * so the normal slot being used never blocks it. `def` is kept for callers (null = "any card"). */
-export const cardSlotOpen = (state, def) => !state.turn?.nonBattleCardPlayed || !!state.turn?.forcedMarchExtra
-  || (def === 'forced_march' && !state.turn?.forcedMarch);
-/** Only Forced March!'s extra play is left (the normal slot is used): true when the next card play would take the extra. */
-export const onlyExtraSlotLeft = state => !!state.turn?.nonBattleCardPlayed && !!state.turn?.forcedMarchExtra;
+export const CARDS_PER_TURN = 2;   // v32.17 (18.h): two non-battle Game Cards per turn
+/** Is the turn's card slot open for `def` right now: fewer than two non-battle cards played this turn (18.h)? Forced
+ * March! has its own branch — it is open exactly while it has not been played yet this turn (once per turn,
+ * ALREADY_MARCHING), whatever the count says, so a 2nd copy in hand is never listed as playable. */
+export const cardSlotOpen = (state, def) => def === 'forced_march'
+  ? !state.turn?.forcedMarch
+  : ((state.turn?.cardPlays ?? (state.turn?.nonBattleCardPlayed ? 1 : 0)) < CARDS_PER_TURN);
+/** Non-battle card plays still open this turn (0, 1 or 2). */
+export const cardPlaysLeft = state => CARDS_PER_TURN - (state.turn?.cardPlays ?? (state.turn?.nonBattleCardPlayed ? 1 : 0));
 
 export const neighbours = (data, id) => [...data.provincesById[id].land, ...data.provincesById[id].sea];
 export const isNeighbour = (data, a, b) => neighbours(data, a).includes(b);

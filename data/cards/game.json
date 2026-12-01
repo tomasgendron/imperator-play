@@ -501,7 +501,7 @@
     "delayTurns": 1,
     "usesTurnCardSlot": false
    },
-   "text": "Free: not your card play. This turn take 3 actions instead of the usual 2 and play 1 extra Game Card (any card that uses the one-card-per-turn play, Sneak Attack included). Once per turn.",
+   "text": "Free: not your card play. This turn take 3 actions instead of the usual 2. Once per turn.",
    "art": {
     "front": "cards/game/forced_march.png"
    },
@@ -583,7 +583,7 @@
     "delayTurns": 1,
     "usesTurnCardSlot": true
    },
-   "text": "Draw a Rome is Displeased Card. Cannot redirect punishment!",
+   "text": "The Prestige leader draws a Rome is Displeased Card. Cannot redirect punishment!",
    "subtitle": "You have been accused of treason!",
    "art": {
     "front": "cards/backs/game_back.png"

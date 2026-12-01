@@ -200,6 +200,12 @@ function startWhy(i, id) {
   return e ? e.message : null;
 }
 function renderSetup() {
+  // v32.17 (#31): the seats table is rebuilt wholesale below, which destroys the focused field — remember it so focus
+  // (and the caret) can be put back afterwards. Without this, typing a name while hosting loses focus every keystroke
+  // (validate → syncRoom → room.configure → onSeat → renderSetup).
+  const ae = document.activeElement;
+  const focusBack = ae?.closest?.('#seats') && (ae.tagName === 'INPUT' || ae.tagName === 'SELECT')
+    ? { name: ae.name, start: ae.selectionStart ?? null, end: ae.selectionEnd ?? null } : null;
   document.body.className = 'screen-setup'; document.body.dataset.screen = 'setup'; applyTabsHidden(); renderNetBanner();
   if (setMap(mapWanted())) { rollOff = null; seats.forEach(x => { x.start = ''; x.skip = false; x.side = ''; }); }
   renderMapChoice();
@@ -255,6 +261,13 @@ function renderSetup() {
   $('#resumeOnline').hidden = !on || playWhere === 'join';
   if (on) $('#resumeOnline').textContent = `🌐 Resume online game (room ${on.online.code}, turn ${on.snapshot?.turn?.number ?? 0})`;
   validate();
+  if (focusBack) {   // v32.17 (#31): put focus (and the caret) back in the field the rebuild destroyed
+    const el = document.querySelector(`#seats [name="${focusBack.name}"]`);
+    if (el) {
+      el.focus();
+      if (focusBack.start !== null && el.setSelectionRange) { try { el.setSelectionRange(focusBack.start, focusBack.end); } catch { /* a select has no caret */ } }
+    }
+  }
 }
 /** M8.1 (Vidi 2026-10-22): the four General cards on the setup screen. A click gives the general to the seat marked "🂠 cards" (any seat,
  * Human or AI); ⓘ opens the full card and every perk in detail (text from data/generals.json via G.generalView). */
@@ -938,6 +951,9 @@ async function playEvents(events, before = null) {
           const line = `General ${name} summoned to the battle`;
           if (e.pub.side === 'defender') bv.dGen = line; else bv.aGen = line;
           renderPerks();
+          refreshFightToDeath();   // v32.17 (#30): a summoned Germanicus brings his perks — list them at once, not at the next resolved round
+          const b = st().battle;   // v32.17 (#30): same for the Wall line — a summoned Germanicus ignores it from the summon (15.h), and addPerk is a no-op when it is already listed
+          if (b?.wallRollsIgnored) addPerk('a', b.wallRollsIgnored >= 99 ? 'Wall bonus ignored for the whole battle (15.h)' : `Wall bonus ignored for the first ${b.wallRollsIgnored} roll(s)`, 'wallIgnored');
         }
         break;
       }
@@ -1638,7 +1654,7 @@ function openCardMenu(legal) {
   const slot = G.cardSlotNote(s);
   const stolen = (s.players.find(p => p.id === me)?.stolenCards ?? []);   // v32.6: the hand popup also lists the cards lost from you, so the loss is noticed where you look at cards (v32.8: thefts and tax losses)
   const lostLine = r => r.source === 'tax' ? `taken by the Emperor's tax · turn ${r.turn}` : `stolen by ${esc(pn(r.thief))} · turn ${r.turn}`;
-  openModal(`<div class="ask menu" id="handMenu" style="display:flex;flex-direction:column;gap:8px;min-width:380px"><h2>Your hand (${hand.length} card${hand.length === 1 ? '' : 's'})</h2>${slot ? `<p class="small" id="extraPlayNote"><b>${esc(slot)}</b></p>` : ''}<div class="opts">${rows || '<p class="small">No card in your hand.</p>'}</div>${stolen.length ? `<div class="stolen-sec"><h3>Cards lost from your hand</h3><div class="stolenlist">${stolen.map(r => `<div class="stolenrow">${face(r.def)}<span><b>${esc(data.cardDefsById[r.def]?.name ?? r.def)}</b> — ${lostLine(r)}</span></div>`).join('')}</div></div>` : ''}<div class="foot"><span class="small">Playing a card is not an action; one non-battle card per turn (18.h). Forced March! does not count as a card play: it gives a 3rd action and one more non-battle card play (18.ad).</span><button class="btn" data-close>Close</button></div></div>`);
+  openModal(`<div class="ask menu" id="handMenu" style="display:flex;flex-direction:column;gap:8px;min-width:380px"><h2>Your hand (${hand.length} card${hand.length === 1 ? '' : 's'})</h2>${slot ? `<p class="small" id="extraPlayNote"><b>${esc(slot)}</b></p>` : ''}<div class="opts">${rows || '<p class="small">No card in your hand.</p>'}</div>${stolen.length ? `<div class="stolen-sec"><h3>Cards lost from your hand</h3><div class="stolenlist">${stolen.map(r => `<div class="stolenrow">${face(r.def)}<span><b>${esc(data.cardDefsById[r.def]?.name ?? r.def)}</b> — ${lostLine(r)}</span></div>`).join('')}</div></div>` : ''}<div class="foot"><span class="small">Playing a card is not an action; two non-battle cards per turn (18.h). Forced March! does not count as a card play: it gives a 3rd action (18.ad).</span><button class="btn" data-close>Close</button></div></div>`);
   $$('#modalBox [data-card]').forEach(b => b.onclick = () => { SND.play('card_flip'); openCardTargets(b.dataset.card); });
   $$('#modalBox [data-off]').forEach(b => b.onclick = () => { SND.play('error_denied'); toast(b.querySelector('.whynot')?.textContent || "Can't play that card now."); });
 }

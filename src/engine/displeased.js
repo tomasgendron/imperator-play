@@ -21,7 +21,7 @@ const defOf = (state, uid) => state.cards[uid].def;
 /** The Busy Little Bee! the drawer could play now, or null (18.x, 18.h). */
 export function beeFor(state, data, pid) {
   const pl = playerOf(state, pid);
-  if (state.turn.activePlayerId !== pid || !S.cardSlotOpen(state, 'busy_little_bee')) return null;   // v32.1: Forced March!'s extra play counts (18.ad)
+  if (state.turn.activePlayerId !== pid || !S.cardSlotOpen(state, 'busy_little_bee')) return null;   // v32.17: the Bee needs one of the two open slots (18.h)
   if (pl.gold < (data.cardDefsById.busy_little_bee.play?.costGold ?? 1) || !rivals(state, pid).length) return null;
   return pl.hand.find(c => defOf(state, c.uid) === 'busy_little_bee' && heldLongEnough(state, data, c)) ?? null;
 }

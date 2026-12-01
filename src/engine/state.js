@@ -128,7 +128,7 @@ export function createBlankState(data, { seed, players = [], gameId = 'g-' + see
       merchantBonusCollected: 0,   // v32.11 (22.b): total Merchant Bonus Gold this player has actually collected, all game (a Bandits-blocked turn pays 0 and adds nothing). Old saves start at 0. Shown in the Roads popup.
       items: { catapult: 0 }, out: false, gameRollsTaken: 0, startIncome: true })),
     turnOrder: [],
-    turn: { number: 0, round: 0, activePlayerId: null, step: 'resources', actionsUsed: 0, forcedMarch: false, forcedMarchExtra: false, extraCardPlayed: false, nonBattleCardPlayed: false, gameCardBought: false, bonusTroopsGained: [], revoltRollsExtra: 0, generalMoved: false, aiHumanAttacks: {}, sub: {} },
+    turn: { number: 0, round: 0, activePlayerId: null, step: 'resources', actionsUsed: 0, forcedMarch: false, cardPlays: 0, nonBattleCardPlayed: false, gameCardBought: false, bonusTroopsGained: [], revoltRollsExtra: 0, generalMoved: false, aiHumanAttacks: {}, sub: {} },
     provinces, roma: { goldPile: 0, holder: null, heldSinceTurn: null }, carthage: { defeated: false, neutral: false, decreeLegionsLost: 0, destroyedForGood: false },
     cards, decks, discards: { game: [], resource: [], displeased: [] }, throwaway: { game: [], resource: [], displeased: [] }, withheld, ships: [], pending: [], winner: null, eventSeq: 0, frameSeq: 0, setup: null, log: [],
   };

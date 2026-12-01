@@ -1,7 +1,7 @@
 // Pure model of the M5 game page: no DOM, so `node --test` drives exactly what the page shows and clicks.
 // The page keeps a console session (src/ui/consoleModel.js) and asks this module who looks at the screen, what a human may do
 // now (grouped for the phase bar, the map and the builder), what a card looks like, which sounds an event plays, and how a save file reads.
-import { legalActions, whoActs, topFrame, validateState, SCHEMA_VERSION, battlefieldImperatorCopies, redactEvents, minGarrison, cardBlock, attackBlock, attackOriginBlock, roadNetwork, shipSegments, alliedRewardNeed, roadCost, shuffleIn, attForce, defForce, generalPerksActive, generalRecalled, generalMoveTargets, recallMoveTargets, fleeOptions, effectiveActionsPerTurn, canRevolt, isSmallEmpire, rewardNeed, cardSlotOpen, AI_DIFFICULTIES } from '../../engine/index.js';
+import { legalActions, whoActs, topFrame, validateState, SCHEMA_VERSION, battlefieldImperatorCopies, redactEvents, minGarrison, cardBlock, attackBlock, attackOriginBlock, roadNetwork, shipSegments, alliedRewardNeed, roadCost, shuffleIn, attForce, defForce, generalPerksActive, generalRecalled, generalMoveTargets, recallMoveTargets, fleeOptions, effectiveActionsPerTurn, canRevolt, isSmallEmpire, rewardNeed, cardSlotOpen, cardPlaysLeft, AI_DIFFICULTIES } from '../../engine/index.js';
 import { newSession, play, aiToMove, aiMove, stateOf, current, formatEvent, describePrompt } from '../consoleModel.js';
 
 export { newSession, play, aiToMove, aiMove, stateOf, describePrompt };
@@ -1213,19 +1213,18 @@ export function revoltRiskTip(state, data, id) {
   if (!canRevolt(state, data, id) || isSmallEmpire(state, p.owner)) return '';
   return 'Rivals can play Revolt! here.';
 }
-/** v32.11 (18.ad, ruled by Vidi 2026-11-28): Forced March! never counts as a card play — it gives a 3rd action and opens one
- * extra non-battle card play, so a March turn can play March + 2 other cards. The note counts the card plays still open: the
- * usual one (18.h) plus the extra while it is open. A held March is also named while it is still playable. '' otherwise
- * (both UIs show it). */
+/** v32.11 (18.ad, ruled by Vidi 2026-11-28): Forced March! never counts as a card play — it gives a 3rd action only now
+ * (v32.17: the extra card play it used to open is gone; any turn allows two non-battle cards, 18.h). The note counts the
+ * card plays still open. A held March is also named while it is still playable. '' otherwise (both UIs show it). */
 export function cardSlotNote(state) {
   if (!state?.turn || state.phase !== 'turn') return '';
   const me = state.players?.find(p => p.id === state.turn.activePlayerId);
   if (state.turn.forcedMarch) {
-    const left = (state.turn.nonBattleCardPlayed ? 0 : 1) + (state.turn.forcedMarchExtra ? 1 : 0);
-    if (left > 0) return `Forced March!: you may play ${left} more non-battle card${left === 1 ? '' : 's'} this turn (no action; not a battle card, 18.ad).`;
+    const left = cardPlaysLeft(state);
+    if (left > 0) return `Forced March!: you may play ${left} more non-battle card${left === 1 ? '' : 's'} this turn (no action; not a battle card, 18.h).`;
     return '';
   }
-  if (me?.hand?.some(c => state.cards[c.uid]?.def === 'forced_march')) return 'You can still play Forced March! this turn: it gives a 3rd action and 1 more non-battle card play, and does not count as a card play (18.ad).';
+  if (me?.hand?.some(c => state.cards[c.uid]?.def === 'forced_march')) return 'You can still play Forced March! this turn: it gives a 3rd action and does not count as a card play (18.ad).';
   return '';
 }
 export const SHOW_PROV_NUMBERS_KEY = 'imperator.showProvNumbers';

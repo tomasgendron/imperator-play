@@ -1,5 +1,15 @@
 [
  {
+  "version": "32.25",
+  "date": "2026-12-02",
+  "title": "Elephant Panic! hides the panicked elephant on the battle screen",
+  "bullets": [
+   "After Elephant Panic! throws an Elephants! out of a fight, the animated battle screen no longer draws that elephant, and its Elephants! tag is marked panicked. If a second Elephants! is still in the fight, it still shows.",
+   "The rounds, losses and result were already correct — this is a display fix only. With Use animations = No the classic badge is marked the same way.",
+   "Private build on branch elephant-panic-display; not published yet."
+  ]
+ },
+ {
   "version": "32.24",
   "date": "2026-12-02",
   "title": "Senate-decree Carthage battle uses the animated battle screen",

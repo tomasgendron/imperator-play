@@ -409,6 +409,8 @@ table.rt td small{display:block;font-size:.72em;color:var(--muted);font-weight:4
 .cbadges{display:flex;gap:3px;flex-wrap:wrap}
 .cbadge{background:#7a1d12;color:#fff;border-radius:10px;padding:0 7px;font-size:.78em;font-weight:700}
 .cbadge.moral{background:#1d5a7a}
+.cbadge.panicked{opacity:.55;text-decoration:line-through}
+.cbadge .panicnote{font-weight:600;opacity:.95}
 .d.boost{outline:2px solid #e3a008}
 .bcprompt{min-width:340px;max-width:470px;display:flex;flex-direction:column;gap:6px}
 .bcprompt h2{margin:0}
@@ -1012,6 +1014,7 @@ body.screen-test .phasebar,body.screen-test .main{display:none}
 .bs-note,.bs-gen{font-size:.85em;color:#d6c9a3;min-height:1em}
 .bs-cards{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
 .bs-chip{background:#7a1d12;border:1px solid #e0b44f;border-radius:10px;padding:1px 8px;font-size:.85em;color:#fff4cf}
+.bs-chip.panicked{opacity:.55;text-decoration:line-through;border-style:dashed}
 .bs-perks{margin:4px 0 0;padding-left:16px;font-size:.85em;color:#d6c9a3}
 .bs-perks .none{list-style:none;margin-left:-16px;opacity:.7}
 .bs-stage{width:min(100%,calc((100vh - 250px)*16/9));margin:0 auto;aspect-ratio:16/9;background:#100c08;border-radius:14px;overflow:hidden;box-shadow:0 0 0 2px #c4922a,0 10px 30px rgba(0,0,0,.6)}

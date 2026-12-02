@@ -6,7 +6,7 @@ import { resolveAsset } from '../assets.js';
 import { setupChoices, checkSetup, current } from '../consoleModel.js';
 import { topFrame, whoActs, saturnaliaActive, minGarrison, totalTroops, provincesOf as ownedBy, viewFor, eventsFor, shipSegments, mapLinkSvg, roadNetwork, merchantBonusFor, shipBuyProvinces, sellGold, attackSendNote, aiDifficultyLabel } from '../../engine/index.js';
 import * as G from './model.js';
-import { createBattleScreen, BATCH_FULL_ROUNDS, wantedForBattle } from './battle-screen.js';   // v32.20 (CDER-13): the alternate battle screen (Use animations = Yes) — presentation only
+import { createBattleScreen, BATCH_FULL_ROUNDS, wantedForBattle, panicOneElephant } from './battle-screen.js';   // v32.20 (CDER-13): the alternate battle screen (Use animations = Yes) — presentation only
 import { createSound } from './sound.js';
 import { createAnimator, animationsOn, setAnimationsOn, DECREE_VARIANTS, ANIM_ROOT, BATTLE_MIN_SPEED } from './anim.js';   // v32.19 (CDER-12): card / decree / victory animations — presentation only
 import { HostRoom, PING_MS } from '../../net/host.js';
@@ -1017,6 +1017,7 @@ async function playEvents(events, before = null) {
       case 'generalPerkTriggered': if (bv) addPerk(e.actor === bv.defId && bv.defId ? 'd' : 'a', `${data.generalsById[e.pub.general]?.name ?? e.pub.general}: ${e.pub.reason ?? e.pub.effect} (${e.rule})`); break;
       case 'lossCapped': if (bv) addPerk(e.pub.side === 'defender' ? 'd' : 'a', `Germanicus, Fight to the Death: last stand — at 2 troops, at most 1 troop lost this round (${e.pub.saved} saved) (15.h)`); break;
       case 'cardPlayed': if (bv && data.cardDefsById[e.pub.def]?.type === 'battle') addBattleCard(e); showCardPlay(G.cardPlayPopup(events, i, s, data)); break;
+      case 'elephantPanicked': panicBattleElephant(e); break;   // v32.25: hide a panicked Elephants! (figure, tag and classic badge)
       case 'resourceApplied': case 'resourceCardUsed': case 'coinMasterBonus': showCardPlay(G.cardPlayPopup(events, i, s, data)); break;   // v31.37: + the Coin Master shown (18.aa, 18.ab)
       case 'battleRoundRolled': if (BS.isOpen()) bsRoundRolled(e); else await animRoundRolled(e); break;
       case 'loyaltyDefected': if (BS.isOpen()) BS.caption(`Ingrained Loyalty (d6 ${e.pub.d6}): ${e.pub.defected} troop(s) defect to Roma`); break;   // v32.20: the screen's caption; the classic popup shows nothing here
@@ -1285,6 +1286,25 @@ function renderBattleHead(tokens = false) {
     $('#dTok').innerHTML = mk(bv.defCls === 'nat' ? 'bt nat' : 'bt', bv.dCount ?? 0);
     $$('#aTok .bt:not(.borrowed)').forEach(t => { t.style.background = `var(--${bv.attCls})`; });
     if (bv.defCls !== 'nat') $$('#dTok .bt').forEach(t => { t.style.background = `var(--${bv.defCls})`; });
+  }
+  bsInfo();
+}
+
+/** v32.25 (18.ac): Elephant Panic! threw one Elephants! out of the fight — drop it from the figure count and mark its tag. */
+function panicBattleElephant(e) {
+  if (!bv) return;
+  const k = e.pub.opponent && e.pub.opponent === bv.defId ? 'D'
+    : e.pub.opponent && e.pub.opponent === bv.attId ? 'A'
+    : e.pub.side === 'att' ? 'D' : 'A';   // pub.side is the Panic! player; the Elephants! belong to the other side
+  const side = k === 'D' ? '#dCards' : '#aCards';
+  bv['ele' + k] = Math.max(0, (bv['ele' + k] ?? 0) - 1);
+  bv['cards' + k] = panicOneElephant(bv['cards' + k] ?? []);
+  const badge = $$(`${side} .cbadge`).find(el => /Elephants!?/.test(el.textContent) && !el.classList.contains('panicked'));
+  if (badge) {
+    badge.classList.add('panicked');
+    const label = badge.querySelector('.bclabel');
+    const note = document.createElement('span'); note.className = 'panicnote'; note.textContent = ' (panicked)';
+    badge.insertBefore(note, label);
   }
   bsInfo();
 }

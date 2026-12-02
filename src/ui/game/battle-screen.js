@@ -68,6 +68,18 @@ export function trackRemaining(start, rounds) {
 /** 0, 1 or 2 war elephants for a side (the card allows 2 per side). */
 export const elephantCount = n => Math.max(0, Math.min(2, n | 0));
 
+/** Elephants still helping in the fight: committed minus those Elephant Panic! threw away (18.ac). Capped 0–2. */
+export function activeElephants(committed, panicked = 0) {
+  return elephantCount((committed | 0) - (panicked | 0));
+}
+/** Mark the first still-active "Elephants!" as panicked (18.ac). Any later Elephants! stay in the fight. */
+export function panicOneElephant(cards) {
+  const out = [...(cards ?? [])];
+  const i = out.findIndex(c => c === 'Elephants!' || c === 'Elephants');
+  if (i >= 0) out[i] = 'Elephants! (panicked)';
+  return out;
+}
+
 /** Whether this battle view should use the animated screen. v32.24: a Senate-decree (Carthage) battle is included —
  *  `view.decree` is not a reason to fall back to the classic popup. Instant speed, Use animations = No, and a hidden
  *  tab still go through `wants() === false`. */
@@ -163,7 +175,7 @@ export function createBattleScreen({ doc = document, root = 'assets/animations/'
       q(`bs${k}Count`).textContent = side.count ?? '–';
       q(`bs${k}Note`).textContent = side.note ?? '';
       q(`bs${k}Gen`).textContent = side.gen ?? '';
-      q(`bs${k}Cards`).innerHTML = (side.cards ?? []).map(c => `<span class="bs-chip">${esc(c)}</span>`).join('');
+      q(`bs${k}Cards`).innerHTML = (side.cards ?? []).map(c => `<span class="bs-chip${/panicked/i.test(c) ? ' panicked' : ''}">${esc(c)}</span>`).join('');
       q(`bs${k}Perks`).innerHTML = list(side.perks, 'no perks or modifiers');
     }
     st.field = { ...(st.field ?? {}), aColor: snap.att?.color, dColor: snap.def?.color, aLabel: (snap.att?.name ?? 'ATTACKERS').toUpperCase(), dLabel: (snap.def?.name ?? 'DEFENDERS').toUpperCase(), aEle: elephantCount(snap.att?.elephants), dEle: elephantCount(snap.def?.elephants), a: st.rounds === 0 ? (snap.att?.count ?? st.field?.a) : st.field?.a, d: st.rounds === 0 ? (snap.def?.count ?? st.field?.d) : st.field?.d };

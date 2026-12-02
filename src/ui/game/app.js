@@ -45,7 +45,7 @@ const img = (id, o = {}) => { const r = resolveAsset(assets, id, o); return r.pa
 // v32.19 (CDER-12): the animator reads the Use animations option, the sound switch and the game speed when it is called; it never touches C.S.
 const ANIM = createAnimator({ enabled: () => animationsOn(), soundOn: () => !SND || SND.isOn(), speed: () => C.speed, hidden: () => hostHidden() });
 // v32.20 (CDER-13): the alternate battle screen. A second view of the same battle (never a second engine): the engine's events still drive bv,
-// the Battle tab's record and the buttons; the screen only shows them. With Use animations = No, at fast / instant speed, in a hidden tab
+// the Battle tab's record and the buttons; the screen only shows them. With Use animations = No, at instant speed, in a hidden tab
 // or before battle.js has loaded, wants() is false and the classic popup (openBattlePop below) runs exactly as before.
 const BS = createBattleScreen({ root: ANIM_ROOT, enabled: () => animationsOn(), soundOn: () => !SND || SND.isOn(), speed: () => C.speed, hidden: () => hostHidden(), minSpeed: BATTLE_MIN_SPEED });
 const bsWanted = () => BS.wants() && !bv?.decree;   // the Senate's Carthage battle keeps the classic popup (it has its own decree animation)

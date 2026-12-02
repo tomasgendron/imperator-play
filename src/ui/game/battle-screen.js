@@ -3,7 +3,7 @@
 // decides a casualty and never touches the engine, the controller, the net layer or a save. The page feeds it what the engine
 // reported (the troop counts, the battle cards, each resolved round's FINAL dice and real losses) and it plays those through
 // Cardista's battle.js (ImperatorBattle: live mode, playRound). The classic popup (openBattlePop & co. in app.js) is untouched and
-// is what runs when the option is No, at fast/instant speed, in a hidden tab, or when battle.js has not loaded.
+// is what runs when the option is No, at instant speed, in a hidden tab, or when battle.js has not loaded.
 // Every public call resolves — on the end of the round, on a skip / fast-forward, on a hard timeout — so an AI turn, an online
 // guest or the host can never stall behind it.
 
@@ -14,6 +14,39 @@ export const FONT_FILE = 'battle/fonts/Cinzel-VariableFont_wght.ttf';
 export const ROUND_MAX_MS = 9000;
 /** An auto-battle / an AI's battle resolves many rounds in one batch: after this many in a batch the rest fast-forward. */
 export const BATCH_FULL_ROUNDS = 2;
+
+/** v32.21: the screen plays at slow, normal and fast. battle.js has no speed setting, so the screen scales the component's clock:
+ *  slow and normal play at 1x, faster speeds play up to MAX_TIME_SCALE x (fast = 0.35 -> 2.2x: a 2.3 s round takes about 1 s, the 2.4 s intro about 1.1 s).
+ *  Only the pace changes: the same frames, dice and sounds, in the same order, with the same final state. */
+export const MAX_TIME_SCALE = 2.2;
+export const timeScale = speed => { const s = Number(speed); return Number.isFinite(s) && s > 0 ? Math.min(MAX_TIME_SCALE, Math.max(1, 1 / s)) : 1; };
+
+/** Run the component's play clock `scale()` times faster. This is ImperatorBattle's own _playSpan with one change (the elapsed time is
+ *  multiplied); if a future battle.js no longer has these members nothing is replaced and the round simply plays at 1x. */
+export function scaleClock(inst, scale, win = window) {
+  if (!inst || ['_playSpan', 'render', '_cues', 'stop', '_result'].some(k => typeof inst[k] !== 'function')) return false;
+  const raf = win.requestAnimationFrame?.bind(win), now = () => (win.performance ?? performance).now();
+  if (!raf) return false;
+  inst._playSpan = function (from, to) {
+    const self = this;
+    this.stop(); this._playing = true; this._lastT = from - 1;
+    this.render(from);
+    const t0 = now() - from / Math.max(1, Number(scale()) || 1);
+    return new Promise(resolve => {
+      const tick = ts => {
+        if (!self._playing) { resolve(self._result()); return; }
+        const k = Math.max(1, Number(scale()) || 1);
+        const t = (ts - t0) * k;
+        self._cues(self._lastT, t); self._lastT = t;
+        self.render(Math.min(t, to));
+        if (t >= to) { self._playing = false; self.render(to); resolve(self._result()); return; }
+        self._raf = raf(tick);
+      };
+      self._raf = raf(tick);
+    });
+  };
+  return true;
+}
 
 /** What the engine resolved in one round, in the shape ImperatorBattle.playRound takes: the final (paired) dice and the REAL losses. */
 export function roundSpec(p) {
@@ -37,7 +70,7 @@ export const elephantCount = n => Math.max(0, Math.min(2, n | 0));
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-export function createBattleScreen({ doc = document, root = 'assets/animations/', enabled = () => true, soundOn = () => true, speed = () => 1, hidden = () => false, minSpeed = 0.9 } = {}) {
+export function createBattleScreen({ doc = document, root = 'assets/animations/', enabled = () => true, soundOn = () => true, speed = () => 1, hidden = () => false, minSpeed = 0.2 } = {}) {
   const win = doc.defaultView ?? window;
   let loadP = null, ready = false;
   let ui = null;     // the DOM of the open screen
@@ -102,7 +135,7 @@ export function createBattleScreen({ doc = document, root = 'assets/animations/'
 
   function close() {
     if (!ui) return;
-    lastStats = { rounds: st.rounds, mismatches: st.mismatches, ff: st.ff, mounted: !!st.inst, log: st.log };
+    lastStats = { rounds: st.rounds, mismatches: st.mismatches, ff: st.ff, mounted: !!st.inst, scaled: !!st.scaled, log: st.log };
     st.closed = true; wake();
     try { st.inst?.destroy(); } catch { /* */ }
     try { win.ImperatorBattle?.setMuted(true); } catch { /* */ }
@@ -146,6 +179,7 @@ export function createBattleScreen({ doc = document, root = 'assets/animations/'
     mutedSync();
     st.inst = B.mount(ui.stage, { ...cfg, live: true, autoplay: false, cap: 20, soundBase: root + BATTLE_SOUNDS, sound: true });
     st.mountKey = key; st.mounted = { a: +a, d: +d };
+    st.scaled = scaleClock(st.inst, () => timeScale(speed()), win);
     try { st.inst.seek(Math.round((st.inst.T?.line ?? 980) * 1.15)); } catch { /* the armies drawn in their lines while waiting for the first roll */ }
   }
 
@@ -212,6 +246,6 @@ export function createBattleScreen({ doc = document, root = 'assets/animations/'
   return {
     preload, wants, isOpen, open, close, info, caption, round, ensureStage,
     setFf, skip: skipRound,
-    stats: () => (st ? { rounds: st.rounds, mismatches: st.mismatches, ff: st.ff, mounted: !!st.inst, log: st.log } : lastStats),
+    stats: () => (st ? { rounds: st.rounds, mismatches: st.mismatches, ff: st.ff, mounted: !!st.inst, scaled: !!st.scaled, scale: timeScale(speed()), log: st.log } : lastStats),
   };
 }

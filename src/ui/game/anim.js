@@ -31,8 +31,9 @@ export const EFFECT_FILES = ['card_play/imperator-cards.js', 'card_play/imperato
 export const EFFECT_CSS = 'card_play/imperator-cards.css';
 /** The original effect for a card with no scene, or null. */
 export function effectFor(deck, id) { const b = EFFECTS[deck]?.[id]; return b ? { deck, id, effect: id, banner: b } : null; }
-/** The alternate battle screen only plays at normal or slow speed ("fast" and "instant" keep the classic popup). */
-export const BATTLE_MIN_SPEED = 0.9;
+/** The alternate battle screen plays at slow, normal and fast (v32.21: Vidi 2026-12-01 10:36 PM MT, "play it on Fast too"); only "instant" (0.05)
+ *  keeps the classic popup. Same threshold as the card scenes (MIN_SPEED), so both agree on what "instant" means. */
+export const BATTLE_MIN_SPEED = MIN_SPEED;
 const DIRS = { game: 'card_play/scenes/', displeased: 'card_play/displeased/scenes/' };
 
 /** The scene for a card, or null when it has none (an unknown deck or id is simply "no scene"). */

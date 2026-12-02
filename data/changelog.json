@@ -1,5 +1,15 @@
 [
  {
+  "version": "32.23",
+  "date": "2026-12-01",
+  "title": "Animated battle screen also plays at Fast speed",
+  "bullets": [
+   "With Use animations = Yes, the animated battle screen now plays at Fast speed too, and runs faster there (about twice the pace of Normal). Only Instant keeps the classic battle popup.",
+   "The dice, rounds, casualties and results are exactly the same at every speed. With Use animations = No nothing changes.",
+   "This is the change that was built as v32.21; it is numbered v32.23 because v32.22 (new card sounds) had already gone live."
+  ]
+ },
+ {
   "version": "32.22",
   "date": "2026-12-01",
   "title": "New sounds for Moral Boost!, Battlefield Imperator! and Horn of Titus Pullus!",
@@ -7,6 +17,16 @@
    "Moral Boost! now plays a short crowd cheer, Battlefield Imperator! plays a different cheer, and Horn of Titus Pullus! plays a longer two-note battle horn.",
    "The Kill Revolt Leader! animation now has the sword chop down onto the card instead of swinging up.",
    "Taxes You was already using its final scene (cards flying into the emperor's scale)."
+  ]
+ },
+ {
+  "version": "32.21",
+  "date": "2026-12-01",
+  "title": "Animated battle screen also plays at Fast speed; Kill Revolt Leader! sword chops down",
+  "bullets": [
+   "With Use animations = Yes, the animated battle screen now plays at Fast speed too, and runs faster there (about twice the pace of Normal). Only Instant keeps the classic battle popup.",
+   "The dice, rounds, casualties and results are exactly the same at every speed. With Use animations = No nothing changes.",
+   "The Kill Revolt Leader! card animation now has the sword chop down onto the card instead of swinging up."
   ]
  },
  {

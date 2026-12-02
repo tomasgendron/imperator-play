@@ -1,5 +1,15 @@
 [
  {
+  "version": "32.24",
+  "date": "2026-12-02",
+  "title": "Senate-decree Carthage battle uses the animated battle screen",
+  "bullets": [
+   "With Use animations = Yes, the Senate's attack on Carthage now plays on the same animated battle screen as a regular battle. Slow, Normal and Fast are animated; Instant keeps the classic popup.",
+   "The rounds, losses and result are exactly the same with the screen on or off, at every speed. With Use animations = No nothing changes.",
+   "Private build on branch carthage-anim; not published yet."
+  ]
+ },
+ {
   "version": "32.23",
   "date": "2026-12-01",
   "title": "Animated battle screen also plays at Fast speed",

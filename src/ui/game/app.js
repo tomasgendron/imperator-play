@@ -6,7 +6,7 @@ import { resolveAsset } from '../assets.js';
 import { setupChoices, checkSetup, current } from '../consoleModel.js';
 import { topFrame, whoActs, saturnaliaActive, minGarrison, totalTroops, provincesOf as ownedBy, viewFor, eventsFor, shipSegments, mapLinkSvg, roadNetwork, merchantBonusFor, shipBuyProvinces, sellGold, attackSendNote, aiDifficultyLabel } from '../../engine/index.js';
 import * as G from './model.js';
-import { createBattleScreen, BATCH_FULL_ROUNDS } from './battle-screen.js';   // v32.20 (CDER-13): the alternate battle screen (Use animations = Yes) — presentation only
+import { createBattleScreen, BATCH_FULL_ROUNDS, wantedForBattle } from './battle-screen.js';   // v32.20 (CDER-13): the alternate battle screen (Use animations = Yes) — presentation only
 import { createSound } from './sound.js';
 import { createAnimator, animationsOn, setAnimationsOn, DECREE_VARIANTS, ANIM_ROOT, BATTLE_MIN_SPEED } from './anim.js';   // v32.19 (CDER-12): card / decree / victory animations — presentation only
 import { HostRoom, PING_MS } from '../../net/host.js';
@@ -47,8 +47,9 @@ const ANIM = createAnimator({ enabled: () => animationsOn(), soundOn: () => !SND
 // v32.20 (CDER-13): the alternate battle screen. A second view of the same battle (never a second engine): the engine's events still drive bv,
 // the Battle tab's record and the buttons; the screen only shows them. With Use animations = No, at instant speed, in a hidden tab
 // or before battle.js has loaded, wants() is false and the classic popup (openBattlePop below) runs exactly as before.
+// v32.24: a Senate-decree (Carthage) battle uses the screen too, under the same rules (Instant / animations off still get the popup).
 const BS = createBattleScreen({ root: ANIM_ROOT, enabled: () => animationsOn(), soundOn: () => !SND || SND.isOn(), speed: () => C.speed, hidden: () => hostHidden(), minSpeed: BATTLE_MIN_SPEED });
-const bsWanted = () => BS.wants() && !bv?.decree;   // the Senate's Carthage battle keeps the classic popup (it has its own decree animation)
+const bsWanted = () => wantedForBattle(bv, BS.wants());
 /** The page's battle view as the screen's text: names, counts, perks and battle cards (read from bv, which the events fill). */
 function bsSnapshot() {
   if (!bv) return null;
@@ -59,6 +60,16 @@ function bsSnapshot() {
     def: { name: bv.def, color: css(bv.defCls === 'nat' ? 'native' : bv.defCls), count: bv.dCount, note: '', gen: bv.dGen, perks: [...(bv.perks?.d?.values() ?? [])], cards: bv.cardsD ?? [], elephants: bv.eleD ?? 0 } };
 }
 const bsInfo = () => { if (BS.isOpen()) BS.info(bsSnapshot()); };
+/** The battle view for a Senate-decree attack on Carthage (16.n): Senate legions, no general, no borrower, native Carthage. */
+function decreeBattleView({ legions, carthage }) {
+  return {
+    title: `SENATE DECREE · ${legions} legion(s) attack Carthage`,
+    att: 'Senate legions', attCls: 'p1', def: 'Carthage', defCls: 'nat',
+    rounds: [], aCount: legions, dCount: carthage, borrowed: 0, attId: null, defId: null,
+    aGen: 'no general (Senate legions, 16.n)', dGen: 'natives: no general',
+    perks: { a: new Map(), d: new Map() }, decree: true,
+  };
+}
 if (animationsOn()) BS.preload();
 /** Play the scene of a card that was just PLAYED (never one that was only drawn). A card without a scene is a no-op. Always resolves. */
 const cardAnim = def => { const d = data.cardDefsById[def]; return d ? ANIM.card(d.deck, def, img('card.' + def)) : Promise.resolve(false); };
@@ -994,7 +1005,7 @@ async function playEvents(events, before = null) {
         }
         break;
       }
-      case 'decreeBattle': clearBattle(); bv = { title: `SENATE DECREE · ${e.pub.legions} legion(s) attack Carthage`, att: 'Senate legions', attCls: 'p1', def: 'Carthage', defCls: 'nat', rounds: [], aCount: e.pub.legions, dCount: e.pub.carthage, borrowed: 0, attId: null, defId: null, aGen: 'no general (Senate legions, 16.n)', dGen: 'natives: no general', perks: { a: new Map(), d: new Map() }, decree: true }; renderBattleHead(); openBattlePop(); break;
+      case 'decreeBattle': clearBattle(); bv = decreeBattleView({ legions: e.pub.legions, carthage: e.pub.carthage }); renderBattleHead(); openBattlePop(); break;
       case 'decreeResolved': if (bv?.decree && $('#ovBattle').classList.contains('on')) { const r = e.pub; $('#bSum').className = 'b-sum on'; $('#bSum').innerHTML = `<b>${r.result === 'destroyed' ? 'CARTHAGE DESTROYED' : r.result === 'held' ? 'CARTHAGE HOLDS' : 'NO BATTLE'}</b>${r.result === 'destroyed' ? ` · ${r.survivors} legion(s) return to Roma` : r.result === 'held' ? ` · Carthage has ${r.carthage} troop(s) left` : ''}`; await battleResult(null, false); } break;
       case 'battleStarted': if (!bv) startBattleView({ pub: { player: s.battle?.att.player, from: s.battle?.att.from, target: e.pub.target, general: s.battle?.att.general } }, s, before);
         Object.assign(bv, { aCount: e.pub.attacker, dCount: e.pub.defender, borrowed: e.pub.borrowed });
@@ -2502,7 +2513,7 @@ function renderBattleCtl(legal) {
     if (auto) h += `<span class="autobattle"><label>Auto-battle until <input type="number" id="autoLimit" min="0" max="${auto.range.max}" value="0" aria-label="Troops remaining to stop auto-battle"> troops remain</label> <button class="btn sm gold" id="autoGo">Auto-battle ▶</button></span>`;
     if (legal.length && st().battle && !G.skipBattleUi(st(), st().battle.att.player, st().battle.def.player)) openBattlePop();
   }
-  if (st().battle && !bv && !G.skipBattleUi(st(), st().battle.att.player, st().battle.def.player)) { const b = st().battle; const gn = pid => { const g = G.playerById(st(), pid)?.general; return g ? data.generalsById[g.id]?.name : null; }; bv = { title: `BATTLE for ${prov(b.target)}`, att: pn(b.att.player), attCls: col(b.att.player), def: b.def.player ? pn(b.def.player) : 'natives', defCls: b.def.player ? col(b.def.player) : 'nat', rounds: [], aCount: b.att.own + b.att.borrowed, dCount: null, borrowed: b.att.borrowed, attId: b.att.player, defId: b.def.player, aGen: b.att.general ? `General ${gn(b.att.player) ?? ''} leads the army` : 'no general', dGen: b.def.general ? `General ${gn(b.def.player) ?? ''} defends` : b.def.player ? 'no general here' : 'natives: no general', perks: { a: new Map(), d: new Map() } }; renderBattleHead(true); }
+  if (st().battle && !bv && !G.skipBattleUi(st(), st().battle.att.player, st().battle.def.player)) { const b = st().battle; const gn = pid => { const g = G.playerById(st(), pid)?.general; return g ? data.generalsById[g.id]?.name : null; }; bv = b.mode === 'decree' ? decreeBattleView({ legions: b.att.own, carthage: b.def.startForce ?? st().provinces.carthage?.native?.present }) : { title: `BATTLE for ${prov(b.target)}`, att: pn(b.att.player), attCls: col(b.att.player), def: b.def.player ? pn(b.def.player) : 'natives', defCls: b.def.player ? col(b.def.player) : 'nat', rounds: [], aCount: b.att.own + b.att.borrowed, dCount: null, borrowed: b.att.borrowed, attId: b.att.player, defId: b.def.player, aGen: b.att.general ? `General ${gn(b.att.player) ?? ''} leads the army` : 'no general', dGen: b.def.general ? `General ${gn(b.def.player) ?? ''} defends` : b.def.player ? 'no general here' : 'natives: no general', perks: { a: new Map(), d: new Map() } }; renderBattleHead(true); }
   $('#bCtl').innerHTML = h;
   $$('#bCtl [data-key]').forEach(b => b.onclick = () => {
     const d = legal.find(x => G.descKey(x) === b.dataset.key); if (!d) return;

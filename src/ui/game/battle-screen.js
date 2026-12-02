@@ -3,7 +3,7 @@
 // decides a casualty and never touches the engine, the controller, the net layer or a save. The page feeds it what the engine
 // reported (the troop counts, the battle cards, each resolved round's FINAL dice and real losses) and it plays those through
 // Cardista's battle.js (ImperatorBattle: live mode, playRound). The classic popup (openBattlePop & co. in app.js) is untouched and
-// is what runs when the option is No, at instant speed, in a hidden tab, or when battle.js has not loaded.
+// is what runs when the option is No, at instant speed, in a hidden tab, or when battle.js has not loaded. v32.24: a Senate-decree (Carthage) battle uses this screen too, under the same rules.
 // Every public call resolves — on the end of the round, on a skip / fast-forward, on a hard timeout — so an AI turn, an online
 // guest or the host can never stall behind it.
 
@@ -67,6 +67,12 @@ export function trackRemaining(start, rounds) {
 }
 /** 0, 1 or 2 war elephants for a side (the card allows 2 per side). */
 export const elephantCount = n => Math.max(0, Math.min(2, n | 0));
+
+/** Whether this battle view should use the animated screen. v32.24: a Senate-decree (Carthage) battle is included —
+ *  `view.decree` is not a reason to fall back to the classic popup. Instant speed, Use animations = No, and a hidden
+ *  tab still go through `wants() === false`. */
+export function wantedForBattle(_view, wants) { return !!wants; }
+
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 

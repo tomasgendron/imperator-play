@@ -758,6 +758,8 @@ export function battleSummary(events, i, state, data) {
 
 const DISPLEASED_RESULT = { generalRecalled: 'recalled_to_rome', goldConfiscated: 'confiscates_gold', provinceRemoved: 'removed_from_province', troopsStolen: 'steals_troops', cardsTaxed: 'taxes_you', displeasedDeferred: 'steals_troops' };
 export const isDispleasedResult = e => e.type === 'displeasedNoEffect' || !!DISPLEASED_RESULT[e.type];
+/** v32.19: the Rome Is Displeased card id a result event belongs to (null when `e` is not a result event). */
+export const displeasedCardOf = e => e.type === 'displeasedNoEffect' ? (e.pub?.def ?? null) : (DISPLEASED_RESULT[e.type] ?? null);
 /**
  * Q100 (Vidi 2026-10-22): a Rome Is Displeased card that hits a human waits for OK. `events[i]` is the effect's result event
  * (generalRecalled, goldConfiscated, provinceRemoved, troopsStolen, cardsTaxed or displeasedNoEffect); it names the victim, who may

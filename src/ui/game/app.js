@@ -7,6 +7,7 @@ import { setupChoices, checkSetup, current } from '../consoleModel.js';
 import { topFrame, whoActs, saturnaliaActive, minGarrison, totalTroops, provincesOf as ownedBy, viewFor, eventsFor, shipSegments, mapLinkSvg, roadNetwork, merchantBonusFor, shipBuyProvinces, sellGold, attackSendNote, aiDifficultyLabel } from '../../engine/index.js';
 import * as G from './model.js';
 import { createSound } from './sound.js';
+import { createAnimator, animationsOn, setAnimationsOn, DECREE_VARIANTS } from './anim.js';   // v32.19 (CDER-12): card / decree / victory animations — presentation only
 import { HostRoom, PING_MS } from '../../net/host.js';
 import { GuestClient, HOST_AWAY_MS, JOIN_END_TEXT, whyText } from '../../net/guest.js';
 import { rememberSeat, forgetSeat, seatFor, tokensFor, parseJoin } from '../../net/seats.js';
@@ -40,6 +41,22 @@ let lastRoll = {};               // pid -> {die, value, purpose}
 let bv = null;                   // battle view built from events
 let overShown = false, askPeek = false;
 const img = (id, o = {}) => { const r = resolveAsset(assets, id, o); return r.path ?? r.fallback ?? r.placeholder; };
+// v32.19 (CDER-12): the animator reads the Use animations option, the sound switch and the game speed when it is called; it never touches C.S.
+const ANIM = createAnimator({ enabled: () => animationsOn(), soundOn: () => !SND || SND.isOn(), speed: () => C.speed, hidden: () => hostHidden() });
+/** Play the scene of a card that was just PLAYED (never one that was only drawn). A card without a scene is a no-op. Always resolves. */
+const cardAnim = def => { const d = data.cardDefsById[def]; return d ? ANIM.card(d.deck, def, img('card.' + def)) : Promise.resolve(false); };
+/** v32.19: the scene for the event that is about to be shown, played BEFORE its popup / log line / sound (never for a draw). Never throws, always resolves. */
+async function eventAnimation(e) {
+  try {
+    switch (e.type) {
+      case 'cardPlayed': if (e.pub.source !== 'queue') await cardAnim(e.pub.def); break;   // played / committed; a queued Moral Boost! of a later round repeats the committed play, so no second scene
+      case 'coinMasterBonus': await cardAnim(e.pub.def); break;   // Coin Master shown (sold / unused actions)
+      case 'senateDecree': await ANIM.decree(DECREE_VARIANTS.rolled, e.pub.number); break;   // Carthage Must Be Destroyed!: the scroll
+      case 'decreeResolved': if (e.pub.result === 'destroyed') await ANIM.decree(DECREE_VARIANTS.destroyed); break;   // Carthage burns
+      default: if (G.isDispleasedResult(e) && e.type !== 'displeasedNoEffect') { const rid = G.displeasedCardOf(e); if (rid) await ANIM.card('displeased', rid, img('card.' + rid)); }   // the Rome Is Displeased card RESOLVES (its draw was the flip)
+    }
+  } catch (err) { console.warn('animation', err); }
+}
 const prov = id => data.provincesById[id]?.name ?? id;
 const pn = id => G.nameOf(st(), id);
 const col = id => G.colorClass(st(), id);
@@ -386,6 +403,7 @@ function renderMapChoice() {
   const ws = $('#winPickSel'); if (ws) ws.value = String(winTarget());   // v31.39: the win target (map default 8/11, or the start-screen pick)
   const rq = $('#romaReqChk'); if (rq) rq.checked = romaReq;   // v32.6 (12.o)
   const bq = $('#borrowChk'); if (bq) bq.checked = borrowAllowed;   // v32.14 (19.c)
+  const an = $('#animSel'); if (an) an.value = animationsOn() ? '1' : '0';   // v32.19: Use animations (this browser's preference, default Yes)
   $$('#mapPick .segb').forEach(b => { const on = b.dataset.map === data.mapId; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
   const fx = data.rules.fixedStarts?.[String(seats.length)];
   const sm = $('#startMode');
@@ -927,6 +945,7 @@ async function playEvents(events, before = null) {
       if (G.battleChromeClear(e, s, true)) { $('#arrows').innerHTML = ''; if ($('#ovBattle')?.classList.contains('on')) closeBattlePop(); clearBattle(); }
       continue;
     }
+    await eventAnimation(e);
     for (const n of plan[i]) SND.play(n, { vol: e.type === 'diceRolled' ? 0.7 : 1 });
     switch (e.type) {
       case 'gameRollResolved': await rollPopup(G.gameRollPopup(events, i, s, data)); break;
@@ -2552,7 +2571,8 @@ function loadFrom(obj, { local = false } = {}) {
 function showGameOver() {
   const s = st(); if (s.phase !== 'finished' || overShown) return; overShown = true;
   const w = G.playerById(s, s.winner);
-  SND.play(G.soundsFor({ type: 'gameWon', pub: { player: s.winner } }, s)[0]);
+  const animWin = ANIM.canPlay();   // v32.19: with animations on, the victory animation brings its own fanfare
+  if (!animWin) SND.play(G.soundsFor({ type: 'gameWon', pub: { player: s.winner } }, s)[0]);
   const rows = [...s.players].sort((a, b) => b.prestige - a.prestige).map(p => `<tr><td style="color:var(--${col(p.id)});font-weight:800;background:#f3e7c4">${esc(p.name)}</td><td>${p.controller === 'ai' ? 'AI' : 'Human'}</td><td>${p.prestige}</td><td>${ownedBy(s, p.id).length}</td><td>${totalTroops(s, p.id)}</td><td>${p.gold}</td></tr>`).join('');
   const ov = $('#ovOver');
   const won = [...s.log].reverse().find(e => e.type === 'gameWon' && e.pub.player === s.winner);
@@ -2564,6 +2584,7 @@ function showGameOver() {
   ov.classList.add('on'); document.body.dataset.over = s.winner;
   $('#ovNew').onclick = () => { ov.classList.remove('on'); toSetup(); };
   $('#ovLook').onclick = () => ov.classList.remove('on');
+  if (animWin) ANIM.victory({ player: w.name, color: getComputedStyle(document.documentElement).getPropertyValue('--' + col(w.id)).trim() || undefined });   // v32.19: over the victory screen, then it fades out and leaves it; never awaited
   if ($('#ovExport')) $('#ovExport').onclick = () => download(G.saveFileName(s), JSON.stringify(G.makeSave(C.S, { appVersion: C.uiLabel, kind: 'final' })));
 }
 function toSetup() { elapsedStop(); if (elapsedTimer) { clearInterval(elapsedTimer); elapsedTimer = null; } unguard(); if (C.NET) { netLeave(); playWhere = 'local'; } clearTimeout(C.aiTimer); $('#toast').classList.remove('on'); C.S = null; document.body.dataset.over = ''; ['#ovOver', '#ovAsk', '#ovModal'].forEach(x => $(x).classList.remove('on')); // v31.11: every return to setup starts a fresh game, so roll a fresh seed — a leftover seed in the field silently replayed the same game. A seed typed afterwards still sticks (the field is only refreshed here, on entering setup).
@@ -2595,6 +2616,7 @@ function wireStatic() {
   $$('#mapPick .segb').forEach(b => b.onclick = () => { mapPick = b.dataset.map; SND.play('button_click'); renderSetup(); });
   const ws = $('#winPickSel'); if (ws) ws.onchange = () => { winPick = +ws.value; SND.play('button_click'); renderSetup(); };   // v31.39: adjustable Prestige to win (8–20)
   const rq = $('#romaReqChk'); if (rq) rq.onchange = () => { romaReq = rq.checked; SND.play('button_click'); };   // v32.6 (12.o): "Requires Roma to be Conquered" — no re-render needed, the checkbox keeps its own state
+  const an = $('#animSel'); if (an) an.onchange = () => { setAnimationsOn(an.value === '1'); if (an.value !== '1') ANIM.skip(); SND.play('button_click'); };   // v32.19: saved at once, like the sound switch; not part of any game or save
   const bq = $('#borrowChk'); if (bq) bq.onchange = () => { borrowAllowed = bq.checked; SND.play('button_click'); };   // v32.14 (19.c): "Allow borrowing troops from natives" — no re-render needed, the checkbox keeps its own state
   const oh = $('#optSecHead'); if (oh) oh.onclick = () => { const sec = $('#optSec'); const closed = sec.classList.toggle('closed'); oh.textContent = (closed ? '▸' : '▾') + ' Options'; oh.setAttribute('aria-expanded', String(!closed)); SND.play('button_click'); };   // v32.16: the Options section collapses to one slim row (expanded by default)
   $('#startMode').onchange = renderSetup;

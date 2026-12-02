@@ -980,3 +980,13 @@ body.screen-test .phasebar,body.screen-test .main{display:none}
 
 /* v32.1 (Q237): Card… has a gold edge when a card can be played now */
 .btn.gold-edge{box-shadow:inset 0 0 0 2px #d4a017}
+
+/* v32.19 (CDER-12): card / decree / victory animation overlay (src/ui/game/anim.js). Click anywhere skips it. Presentation only. */
+.animov{position:fixed;inset:0;z-index:5000;display:flex;align-items:center;justify-content:center;background:rgba(10,7,5,.84);opacity:0;transition:opacity .18s ease;cursor:pointer}
+.animov.on{opacity:1}
+.animov .animstage{position:relative;width:min(94vw,calc(88vh * 16 / 9));aspect-ratio:16 / 9;overflow:hidden;border-radius:6px;box-shadow:0 12px 60px rgba(0,0,0,.7)}
+.animov .animhint{position:absolute;bottom:14px;left:0;right:0;text-align:center;color:#d8c28a;font:600 .82em/1 var(--ui,system-ui,sans-serif);letter-spacing:.06em;opacity:.7;pointer-events:none;text-shadow:0 1px 3px #000}
+.animov.full{background:transparent}
+.animov.full .animstage{width:100vw;height:100vh;aspect-ratio:auto;border-radius:0;box-shadow:none}
+.animov.full .animhint{display:none}
+@media (prefers-reduced-motion:reduce){.animov{transition:none}}

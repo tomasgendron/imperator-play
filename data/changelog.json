@@ -1,5 +1,17 @@
 [
  {
+  "version": "32.19",
+  "date": "2026-12-01",
+  "title": "Card, decree and victory animations",
+  "bullets": [
+   "New start-screen option under Options: Use animations — Yes (the default) or No. It is remembered in this browser. No means no animations and no animation sounds.",
+   "When a card is played, a short painted scene plays over the board (click or tap anywhere to skip it) and then the card's normal effect carries on. This covers the Game cards that have a scene, battle cards when they are committed to a fight, Coin Master, and Rome Is Displeased cards when they take effect. Drawing a card does not play a scene.",
+   "The Senate Decree has its own scroll when it is rolled and a burning Carthage when Carthage is destroyed.",
+   "When someone wins, the victory animation plays over the victory screen and then fades away, leaving the results.",
+   "Scenes follow the Sound switch (sound off = silent scenes), and they are skipped at the Instant game speed so fast play stays fast."
+  ]
+ },
+ {
   "version": "32.17",
   "date": "2026-11-30",
   "title": "Two Game Cards per turn, Treason! names the leader, and two fixes",

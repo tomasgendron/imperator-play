@@ -1,0 +1,320 @@
+/* Imperator card-play animations — self-contained, no CDN */
+.ic-stage {
+  --ic-w: 200px;
+  --ic-h: 400px;
+  --ic-gold: #e0b44f;
+  --ic-gold-hi: #f3e0a6;
+  --ic-gold-lo: #c4922a;
+  --ic-ink: #1a140c;
+  --ic-red: #6e1c16;
+  --ic-cream: #f0e4c6;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 42%, #3a2a1c 0%, #1c1610 62%, #100c08 100%);
+  color: var(--ic-cream);
+  font-family: "Cinzel", "Cormorant Garamond", "Times New Roman", serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ic-world {
+  position: absolute;
+  inset: 0;
+  perspective: 1400px;
+  perspective-origin: 50% 45%;
+}
+
+.ic-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8;
+  background: radial-gradient(ellipse at 50% 45%, transparent 48%, rgba(0,0,0,.38) 100%);
+}
+
+/* Hand (bottom) and discard (top-right) slots */
+.ic-slot {
+  position: absolute;
+  width: calc(var(--ic-w) * 0.42);
+  height: calc(var(--ic-h) * 0.42);
+  background: rgba(0,0,0,.18);
+  border: 1px solid rgba(224,180,79,.28);
+  border-radius: 7px;
+  box-shadow: inset 0 0 12px rgba(0,0,0,.28);
+  pointer-events: none;
+  z-index: 1;
+}
+.ic-slot-hand {
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%) rotate(-8deg);
+}
+.ic-slot-discard {
+  right: 28px;
+  top: 22px;
+  transform: rotate(10deg);
+}
+.ic-slot-label {
+  position: absolute;
+  left: 50%;
+  top: -16px;
+  transform: translateX(-50%);
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(232,197,107,.55);
+  white-space: nowrap;
+}
+.ic-slot-back {
+  position: absolute;
+  inset: 3px;
+  border-radius: 5px;
+  overflow: hidden;
+  opacity: 0.55;
+}
+.ic-slot-back img,
+.ic-slot-back svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+/* The moving card */
+.ic-mover {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: var(--ic-w);
+  height: var(--ic-h);
+  margin-left: calc(var(--ic-w) / -2);
+  margin-top: calc(var(--ic-h) / -2);
+  transform-style: preserve-3d;
+  z-index: 5;
+  pointer-events: none;
+  will-change: transform;
+}
+.ic-scaler {
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.ic-glow {
+  position: absolute;
+  inset: -18%;
+  border-radius: 28px;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 50%, rgba(243,224,166,.7), rgba(224,180,79,.25) 42%, transparent 70%);
+  opacity: 0;
+  filter: blur(6px);
+}
+.ic-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  border-radius: 10px;
+  will-change: transform;
+}
+.ic-face,
+.ic-back {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-shadow:
+    0 18px 40px rgba(0,0,0,.55),
+    0 0 0 1px rgba(201,162,39,.35);
+}
+.ic-back {
+  background: #1a140c;
+}
+.ic-back img,
+.ic-back svg,
+.ic-face img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+.ic-face {
+  transform: rotateY(180deg);
+  background: #1a140c;
+}
+
+/* FX layer sits above the table, usually above or around the card */
+.ic-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Resolve gold ring */
+.ic-ring {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: calc(var(--ic-w) * 1.35);
+  height: calc(var(--ic-h) * 1.18);
+  margin-left: calc(var(--ic-w) * -0.675);
+  margin-top: calc(var(--ic-h) * -0.59);
+  border-radius: 18px;
+  border: 2px solid rgba(243,224,166,.0);
+  box-shadow: 0 0 0 0 rgba(224,180,79,0);
+  opacity: 0;
+  z-index: 4;
+}
+
+/* ---- Elephants ---- */
+.ic-ele {
+  position: absolute;
+  left: 0;
+  top: 54%;
+  width: 380px;
+  height: 230px;
+  transform: translate(-120%, 0);
+  opacity: 0;
+  z-index: 7;
+  filter: drop-shadow(0 10px 8px rgba(0,0,0,.4));
+}
+.ic-ele svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.ic-dust {
+  position: absolute;
+  width: 70px;
+  height: 48px;
+  margin-left: -35px;
+  margin-top: -24px;
+  opacity: 0;
+  z-index: 7;
+}
+.ic-dust i {
+  position: absolute;
+  border-radius: 50%;
+  background: #d4bf8a;
+  display: block;
+}
+
+/* ---- Assassin ---- */
+.ic-flash {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(190,20,20,.7), rgba(120,0,0,.4) 50%, rgba(80,0,0,.15) 100%);
+  opacity: 0;
+  z-index: 9;
+}
+.ic-flash-add {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 40, 30, 0.0);
+  opacity: 0;
+  z-index: 9;
+  mix-blend-mode: screen;
+}
+.ic-slash {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  overflow: visible;
+}
+.ic-slash svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.ic-slash .ic-slash-trail,
+.ic-slash .ic-slash-core,
+.ic-slash .ic-slash-trail2,
+.ic-slash .ic-slash-core2 {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---- Sea ---- */
+.ic-sea-wash {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(8,24,36,.15) 0%, rgba(12,42,58,.45) 55%, rgba(10,50,64,.7) 100%);
+  opacity: 0;
+  z-index: 6;
+}
+.ic-waves {
+  position: absolute;
+  left: -20%;
+  right: -20%;
+  bottom: -8%;
+  height: 58%;
+  z-index: 6;
+  opacity: 0;
+}
+.ic-wave {
+  position: absolute;
+  left: 0;
+  width: 200%;
+  height: 80%;
+  bottom: 0;
+}
+.ic-wave svg { width: 100%; height: 100%; display: block; }
+.ic-galley {
+  position: absolute;
+  left: 0;
+  bottom: 14%;
+  width: 340px;
+  height: 230px;
+  transform: translate(-110%, 8px);
+  opacity: 0;
+  z-index: 7;
+  filter: drop-shadow(0 8px 10px rgba(0,0,0,.45));
+}
+.ic-galley svg { width: 100%; height: 100%; display: block; overflow: visible; }
+
+/* Title badge that can flash the card name */
+.ic-banner {
+  position: absolute;
+  left: 50%;
+  top: 2.5%;
+  transform: translateX(-50%) translateY(-6px);
+  opacity: 0;
+  z-index: 11;
+  text-align: center;
+  pointer-events: none;
+  text-shadow: 0 2px 12px rgba(0,0,0,.65);
+}
+.ic-banner .ic-banner-kicker {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.28em;
+  color: var(--ic-gold);
+  text-transform: uppercase;
+}
+.ic-banner .ic-banner-title {
+  display: block;
+  font-family: "Cinzel Decorative", "Cinzel", serif;
+  font-size: 22px;
+  letter-spacing: 0.08em;
+  color: var(--ic-gold-hi);
+  line-height: 1.15;
+}
+
+.ic-stage.is-shaking .ic-world {
+  /* shake applied via WAAPI on .ic-world */
+}
+
+/* Extra game-card overlays */
+.ic-extra {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+  overflow: hidden;
+}
+.ic-extra svg { display: block; overflow: visible; }
+.ic-extra-wash {
+  position: absolute; inset: 0; opacity: 0;
+}

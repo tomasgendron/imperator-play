@@ -6,8 +6,9 @@ import { resolveAsset } from '../assets.js';
 import { setupChoices, checkSetup, current } from '../consoleModel.js';
 import { topFrame, whoActs, saturnaliaActive, minGarrison, totalTroops, provincesOf as ownedBy, viewFor, eventsFor, shipSegments, mapLinkSvg, roadNetwork, merchantBonusFor, shipBuyProvinces, sellGold, attackSendNote, aiDifficultyLabel } from '../../engine/index.js';
 import * as G from './model.js';
+import { createBattleScreen, BATCH_FULL_ROUNDS } from './battle-screen.js';   // v32.20 (CDER-13): the alternate battle screen (Use animations = Yes) — presentation only
 import { createSound } from './sound.js';
-import { createAnimator, animationsOn, setAnimationsOn, DECREE_VARIANTS } from './anim.js';   // v32.19 (CDER-12): card / decree / victory animations — presentation only
+import { createAnimator, animationsOn, setAnimationsOn, DECREE_VARIANTS, ANIM_ROOT, BATTLE_MIN_SPEED } from './anim.js';   // v32.19 (CDER-12): card / decree / victory animations — presentation only
 import { HostRoom, PING_MS } from '../../net/host.js';
 import { GuestClient, HOST_AWAY_MS, JOIN_END_TEXT, whyText } from '../../net/guest.js';
 import { rememberSeat, forgetSeat, seatFor, tokensFor, parseJoin } from '../../net/seats.js';
@@ -43,6 +44,22 @@ let overShown = false, askPeek = false;
 const img = (id, o = {}) => { const r = resolveAsset(assets, id, o); return r.path ?? r.fallback ?? r.placeholder; };
 // v32.19 (CDER-12): the animator reads the Use animations option, the sound switch and the game speed when it is called; it never touches C.S.
 const ANIM = createAnimator({ enabled: () => animationsOn(), soundOn: () => !SND || SND.isOn(), speed: () => C.speed, hidden: () => hostHidden() });
+// v32.20 (CDER-13): the alternate battle screen. A second view of the same battle (never a second engine): the engine's events still drive bv,
+// the Battle tab's record and the buttons; the screen only shows them. With Use animations = No, at fast / instant speed, in a hidden tab
+// or before battle.js has loaded, wants() is false and the classic popup (openBattlePop below) runs exactly as before.
+const BS = createBattleScreen({ root: ANIM_ROOT, enabled: () => animationsOn(), soundOn: () => !SND || SND.isOn(), speed: () => C.speed, hidden: () => hostHidden(), minSpeed: BATTLE_MIN_SPEED });
+const bsWanted = () => BS.wants() && !bv?.decree;   // the Senate's Carthage battle keeps the classic popup (it has its own decree animation)
+/** The page's battle view as the screen's text: names, counts, perks and battle cards (read from bv, which the events fill). */
+function bsSnapshot() {
+  if (!bv) return null;
+  const css = id => (getComputedStyle(document.documentElement).getPropertyValue('--' + id) || '').trim() || undefined;
+  const brief = (() => { try { return incomingHtml(bv.defId).replace(/ id="[^"]*"/g, ''); } catch { return ''; } })();
+  return { title: bv.title, brief,
+    att: { name: bv.att, color: css(bv.attCls), count: bv.aCount, note: bv.borrowed ? `${bv.aCount - bv.borrowed} own + ${bv.borrowed} borrowed (die first)` : '', gen: bv.aGen, perks: [...(bv.perks?.a?.values() ?? [])], cards: bv.cardsA ?? [], elephants: bv.eleA ?? 0 },
+    def: { name: bv.def, color: css(bv.defCls === 'nat' ? 'native' : bv.defCls), count: bv.dCount, note: '', gen: bv.dGen, perks: [...(bv.perks?.d?.values() ?? [])], cards: bv.cardsD ?? [], elephants: bv.eleD ?? 0 } };
+}
+const bsInfo = () => { if (BS.isOpen()) BS.info(bsSnapshot()); };
+if (animationsOn()) BS.preload();
 /** Play the scene of a card that was just PLAYED (never one that was only drawn). A card without a scene is a no-op. Always resolves. */
 const cardAnim = def => { const d = data.cardDefsById[def]; return d ? ANIM.card(d.deck, def, img('card.' + def)) : Promise.resolve(false); };
 /** v32.19: the scene for the event that is about to be shown, played BEFORE its popup / log line / sound (never for a draw). Never throws, always resolves. */
@@ -938,6 +955,7 @@ async function playEvents(events, before = null) {
   const s = st();
   const plan = G.soundPlan(events, s);              // item 4: one dice sound per roll
   const shownRevolts = new Set();
+  let bsRounds = 0; const bsBatch = events.filter(x => x.type === 'battleRoundResolved').length;   // v32.20: an auto-battle / AI battle resolves many rounds in one batch: after 2 the screen fast-forwards
   for (let i = 0; i < events.length; i++) {
     const e = events[i];
     if (G.battleEventHidden(s, e)) {
@@ -946,7 +964,7 @@ async function playEvents(events, before = null) {
       continue;
     }
     await eventAnimation(e);
-    for (const n of plan[i]) SND.play(n, { vol: e.type === 'diceRolled' ? 0.7 : 1 });
+    if (!(BS.isOpen() && e.type === 'diceRolled' && BATTLE_DICE.has(e.pub.purpose))) for (const n of plan[i]) SND.play(n, { vol: e.type === 'diceRolled' ? 0.7 : 1 });   // v32.20: the screen's own dice sound plays instead
     switch (e.type) {
       case 'gameRollResolved': await rollPopup(G.gameRollPopup(events, i, s, data)); break;
       case 'revoltRoll': {
@@ -989,9 +1007,10 @@ async function playEvents(events, before = null) {
       case 'lossCapped': if (bv) addPerk(e.pub.side === 'defender' ? 'd' : 'a', `Germanicus, Fight to the Death: last stand — at 2 troops, at most 1 troop lost this round (${e.pub.saved} saved) (15.h)`); break;
       case 'cardPlayed': if (bv && data.cardDefsById[e.pub.def]?.type === 'battle') addBattleCard(e); showCardPlay(G.cardPlayPopup(events, i, s, data)); break;
       case 'resourceApplied': case 'resourceCardUsed': case 'coinMasterBonus': showCardPlay(G.cardPlayPopup(events, i, s, data)); break;   // v31.37: + the Coin Master shown (18.aa, 18.ab)
-      case 'battleRoundRolled': await animRoundRolled(e); break;
+      case 'battleRoundRolled': if (BS.isOpen()) bsRoundRolled(e); else await animRoundRolled(e); break;
+      case 'loyaltyDefected': if (BS.isOpen()) BS.caption(`Ingrained Loyalty (d6 ${e.pub.d6}): ${e.pub.defected} troop(s) defect to Roma`); break;   // v32.20: the screen's caption; the classic popup shows nothing here
       case 'battleDiceAdjusted': for (const x of e.pub.adjustments ?? []) addPerk(x.side === 'defender' ? 'd' : 'a', G.adjustmentLabel(x, data), x.source, true); break;
-      case 'battleRoundResolved': await animRoundResolved(e); refreshFightToDeath(); break;   // v31.13: the perk's live state may have changed this round
+      case 'battleRoundResolved': if (BS.isOpen()) await bsRoundResolved(e, ++bsRounds > BATCH_FULL_ROUNDS && bsBatch > BATCH_FULL_ROUNDS); else await animRoundResolved(e); refreshFightToDeath(); break;   // v31.13: the perk's live state may have changed this round
       case 'battleEnded': {
         endBattleView(e); $('#arrows').innerHTML = ''; if (bv) { bv.title = `Battle over · ${prov(e.pub.target)}`; renderBattleHead(); }
         await sleep(spd(400));
@@ -1188,6 +1207,7 @@ function renderPerks() {
   const ul = m => (m?.size ? [...m.values()].map(x => `<li>${esc(x)}</li>`).join('') : '<li class="none">no perks or modifiers</li>');
   $('#aGen').textContent = bv.aGen ?? ''; $('#dGen').textContent = bv.dGen ?? '';
   $('#aPerks').innerHTML = ul(bv.perks?.a); $('#dPerks').innerHTML = ul(bv.perks?.d);
+  bsInfo();
 }
 /** v31.13: list Fight to the Death (15.h) in the battle panel from the start of the battle, with its live state — the engine only
  *  fires the perk through battleDiceAdjusted, after a roll. An adjustment label that already fired (e.g. "Fight to the Death +1
@@ -1213,11 +1233,13 @@ function refreshFightToDeath() {
 let bpDone = null;
 function openBattlePop() {
   const ov = $('#ovBattle'); if (ov.classList.contains('on')) return;
+  if (bsWanted()) { $('#bpRes').innerHTML = ''; ov.classList.add('on'); document.body.classList.add('battlepop'); BS.open({ ov, ctl: $('#bCtl') }); bsInfo(); return; }   // v32.20: the alternate screen (the classic box below is not touched)
   $('#bpBox').append($('#pane-battle .battle')); $('#bpRes').innerHTML = ''; ov.classList.add('on'); document.body.classList.add('battlepop');
 }
 function closeBattlePop() {
   const ov = $('#ovBattle'); if (!ov) return;
   const b = $('#bpBox .battle'); if (b) $('#pane-battle').append(b);
+  if (BS.isOpen()) BS.close();   // v32.20: puts #bCtl back in the Battle tab
   ov.classList.remove('on'); document.body.classList.remove('battlepop'); $('#bpRes').innerHTML = '';
   if (document.body.dataset.popup === 'battle' && bpDone) document.body.dataset.popup = '';
   const f = bpDone; bpDone = null; if (f) f();
@@ -1253,9 +1275,11 @@ function renderBattleHead(tokens = false) {
     $$('#aTok .bt:not(.borrowed)').forEach(t => { t.style.background = `var(--${bv.attCls})`; });
     if (bv.defCls !== 'nat') $$('#dTok .bt').forEach(t => { t.style.background = `var(--${bv.defCls})`; });
   }
+  bsInfo();
 }
 function addBattleCard(e) {
   const side = st().battle && st().battle.def.player === e.pub.player ? '#dCards' : '#aCards';
+  if (bv) { const nm = data.cardDefsById[e.pub.def].name; const k = side === '#dCards' ? 'D' : 'A'; (bv['cards' + k] ??= []).push(nm); if (e.pub.def === 'elephants') bv['ele' + k] = Math.min(2, (bv['ele' + k] ?? 0) + 1); bsInfo(); }   // v32.20: the screen's chips + war elephants (max 2 a side)
   $(side).insertAdjacentHTML('beforeend', `<span class="cbadge ${e.pub.def === 'moral_boost' ? 'moral' : ''}">${esc(data.cardDefsById[e.pub.def].name)}<span class="bclabel">${G.BATTLE_LABEL}</span></span>`);
 }
 const diceHtml = (arr, cls, roll) => `<span class="dice">${arr.map(v => `<span class="d ${cls}${roll ? ' rolling' : ''}">${v}</span>`).join('')}</span>`;
@@ -1303,6 +1327,43 @@ async function animRoundResolved(e) {
   if (p.defenderLoss) { dc.classList.remove('hit'); void dc.offsetWidth; dc.classList.add('hit'); }
   if (bv) { bv.aCount = p.attackerTroopsAfter; bv.dCount = p.defenderTroopsAfter; }
   await sleep(spd(650));
+}
+/** v32.20: the alternate screen's version of animRoundRolled: the SAME record in the Battle tab (the row, the perks), without the popup's
+ *  dice shuffle, sleeps or sounds — the screen plays the real round when it resolves. */
+function bsRoundRolled(e) {
+  if (!bv) bv = { title: 'Battle', att: pn(e.pub.attacker.player), attCls: col(e.pub.attacker.player), def: 'Defender', defCls: 'nat', rounds: [], borrowed: 0, attId: e.pub.attacker.player, defId: e.pub.defender.player };
+  openBattlePop();
+  const plain = /^(land attack: |defender: \d dice|only \d+ )/;
+  for (const r of e.pub.attacker.reasons ?? []) if (!plain.test(r)) addPerk('a', r);
+  for (const r of e.pub.defender.reasons ?? []) if (!plain.test(r)) addPerk('d', r);
+  const a = e.pub.attacker.dice, d = e.pub.defender.dice;
+  const tr = document.createElement('tr'); tr.dataset.r = e.pub.round; tr._rawA = [...a]; tr._rawD = [...d];
+  tr.innerHTML = `<td><b>${e.pub.round}</b><small>${a.length}d6 v ${d.length}d6</small></td><td class="ca">${diceHtml(a, 'a', 0)}</td><td class="cp">-</td><td class="cd">${diceHtml(d, 'n', 0)}</td><td class="cl"></td><td class="ct"></td>`;
+  $('#rt tbody').append(tr);
+}
+/** v32.20: ... and of animRoundResolved: the screen plays the engine's FINAL dice and REAL losses through battle.js, then the Battle tab's record
+ *  is completed exactly as the classic popup completes it (same row text, same fallen tokens, same counts). */
+async function bsRoundResolved(e, fast) {
+  const p = e.pub;
+  await BS.round(p, { fast });
+  const tr = $(`#rt tbody tr[data-r="${p.round}"]`);
+  if (tr) {
+    const dA = $$('.ca .d', tr), dD = $$('.cd .d', tr);
+    dA.forEach((x, i) => { x.textContent = p.attackerFinal[i] ?? x.textContent; }); dD.forEach((x, i) => { x.textContent = p.defenderFinal[i] ?? x.textContent; });
+    const badge = (cells, raw, fin) => { const ds = G.dieBadges(raw, fin); cells.forEach((x, i) => { if (ds[i] > 0) { x.classList.add('boost'); x.insertAdjacentHTML('beforeend', `<span class="adj">+${ds[i]}</span>`); } }); };
+    badge(dA, tr._rawA, p.attackerFinal); badge(dD, tr._rawD, p.defenderFinal);
+    p.pairs.forEach((q, i) => { const aw = q.winner === 'attacker'; dA[i]?.classList.add(aw ? 'win' : 'lose'); dD[i]?.classList.add(aw ? 'lose' : 'win'); });
+    dA.slice(p.pairs.length).forEach(x => x.classList.add('unused')); dD.slice(p.pairs.length).forEach(x => x.classList.add('unused'));
+    $('.cp', tr).innerHTML = '<span class="pairs">' + p.pairs.map(q => `<span class="${q.winner === 'attacker' ? 'A' : 'D'}">${q.a} v ${q.d}</span>`).join('') + '</span>';
+    $('.cl', tr).innerHTML = `<span class="loss">${p.attackerLoss ? '-' + p.attackerLoss : '0'}</span> / <span class="loss">${p.defenderLoss ? '-' + p.defenderLoss : '0'}</span>`;
+    $('.ct', tr).innerHTML = `<b>${p.attackerTroopsAfter}</b> / <b>${p.defenderTroopsAfter}</b>`;
+  }
+  const kill = (sel, n) => { const alive = $$(sel + ' .bt:not(.dead)'); const order = [...alive.filter(t => t.classList.contains('borrowed')), ...alive.filter(t => !t.classList.contains('borrowed')).reverse()]; order.slice(0, n).forEach(t => t.classList.add('dead')); };
+  kill('#aTok', p.attackerLoss); kill('#dTok', p.defenderLoss);   // borrowed troops die first, as in the popup
+  $('#aCount').textContent = p.attackerTroopsAfter; $('#dCount').textContent = p.defenderTroopsAfter;
+  if (bv) { bv.aCount = p.attackerTroopsAfter; bv.dCount = p.defenderTroopsAfter; }
+  bsInfo();
+  await sleep(spd(250));
 }
 function endBattleView(e) {
   const p = e.pub; const sum = $('#bSum'); sum.className = 'b-sum on';
@@ -2616,7 +2677,7 @@ function wireStatic() {
   $$('#mapPick .segb').forEach(b => b.onclick = () => { mapPick = b.dataset.map; SND.play('button_click'); renderSetup(); });
   const ws = $('#winPickSel'); if (ws) ws.onchange = () => { winPick = +ws.value; SND.play('button_click'); renderSetup(); };   // v31.39: adjustable Prestige to win (8–20)
   const rq = $('#romaReqChk'); if (rq) rq.onchange = () => { romaReq = rq.checked; SND.play('button_click'); };   // v32.6 (12.o): "Requires Roma to be Conquered" — no re-render needed, the checkbox keeps its own state
-  const an = $('#animSel'); if (an) an.onchange = () => { setAnimationsOn(an.value === '1'); if (an.value !== '1') ANIM.skip(); SND.play('button_click'); };   // v32.19: saved at once, like the sound switch; not part of any game or save
+  const an = $('#animSel'); if (an) an.onchange = () => { setAnimationsOn(an.value === '1'); if (an.value !== '1') ANIM.skip(); else BS.preload(); SND.play('button_click'); };   // v32.19: saved at once, like the sound switch; not part of any game or save
   const bq = $('#borrowChk'); if (bq) bq.onchange = () => { borrowAllowed = bq.checked; SND.play('button_click'); };   // v32.14 (19.c): "Allow borrowing troops from natives" — no re-render needed, the checkbox keeps its own state
   const oh = $('#optSecHead'); if (oh) oh.onclick = () => { const sec = $('#optSec'); const closed = sec.classList.toggle('closed'); oh.textContent = (closed ? '▸' : '▾') + ' Options'; oh.setAttribute('aria-expanded', String(!closed)); SND.play('button_click'); };   // v32.16: the Options section collapses to one slim row (expanded by default)
   $('#startMode').onchange = renderSetup;
@@ -2663,5 +2724,6 @@ window.__imperator = {
   netLose: k => { if (C.NET?.role !== 'host') return; const t = C.NET.room.transport; t._send ??= t.send; let left = k; t.send = (p, m) => { if (m?.t === 'update' && left > 0) { left--; return; } t._send(p, m); }; },
   netBreak: () => { if (C.NET?.role === 'guest') C.NET.throwOnce = true; }, keyOf: a => { const d = C.S && G.findDesc(mineNow(), a); return d ? G.descKey(d) : null; },
   sounds: () => SND.played.slice(-80), label: () => C.uiLabel,
+  battleScreen: () => BS.stats(),   // v32.20 test hook: the alternate battle screen's numbers (rounds played, the component's troop counts vs the engine's)
 };
 boot().catch(e => { console.error(e); window.__imperatorBootError?.(e); });

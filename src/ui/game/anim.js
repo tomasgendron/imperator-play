@@ -22,6 +22,17 @@ export const SCENES = {
   game: ['bandits_on_the_road', 'battlefield_imperator', 'bribe_the_ally', 'busy_little_bee', 'coin_master_selling', 'coin_master_unused', 'elephant_panic', 'elephants', 'forced_march', 'garrison_requirement', 'horn_of_titus_pullus', 'kill_revolt_leader', 'moral_boost', 'revolt', 'sneak_attack_sea', 'spy_in_the_tent'],
   displeased: ['confiscates_gold', 'recalled_to_rome', 'removed_from_province', 'steals_troops', 'taxes_you'],
 };
+/**
+ * v32.20 (CDER-13): Assassin! and Prestige! have no card-art scene; they keep their original effect from the same kit
+ * (ImperatorCards, the "old effect" demo_v2 plays). Loaded on first use, behind the same option.
+ */
+export const EFFECTS = { game: { assassin: 'Assassin!', prestige: 'Prestige!' } };
+export const EFFECT_FILES = ['card_play/imperator-cards.js', 'card_play/imperator-cards-game.js'];
+export const EFFECT_CSS = 'card_play/imperator-cards.css';
+/** The original effect for a card with no scene, or null. */
+export function effectFor(deck, id) { const b = EFFECTS[deck]?.[id]; return b ? { deck, id, effect: id, banner: b } : null; }
+/** The alternate battle screen only plays at normal or slow speed ("fast" and "instant" keep the classic popup). */
+export const BATTLE_MIN_SPEED = 0.9;
 const DIRS = { game: 'card_play/scenes/', displeased: 'card_play/displeased/scenes/' };
 
 /** The scene for a card, or null when it has none (an unknown deck or id is simply "no scene"). */
@@ -105,11 +116,37 @@ export function createAnimator({ doc = document, root = ANIM_ROOT, enabled = () 
     });
   }
 
+  const loadedCss = new Set();
+  function loadCss(url) {
+    if (loadedCss.has(url)) return;
+    loadedCss.add(url);
+    try { const l = doc.createElement('link'); l.rel = 'stylesheet'; l.href = url; doc.head.appendChild(l); } catch { /* the effect still plays, unstyled */ }
+  }
+
+  /** Assassin! / Prestige!: the original effect (ImperatorCards.play), same overlay, skip and sound rules as a scene. */
+  async function cardEffect(ef, face) {
+    loadCss(root + EFFECT_CSS);
+    for (const f of EFFECT_FILES) if (!(await loadScript(root + f))) return false;
+    const IC = win.ImperatorCards; if (!IC?.prepare) return false;
+    if (!canPlay()) return false;
+    let session = null;
+    return overlay({
+      label: `effect:${ef.id}`, maxMs: 3400 + GRACE_MS,
+      build: async stage => {
+        IC.setMuted(!soundOn()); if (soundOn()) { try { IC.unlock?.(); } catch { /* */ } }
+        session = IC.prepare(stage, { face, effect: ef.effect, banner: ef.banner, sound: soundOn() });
+        await session.ready; return session.play();
+      },
+      stop: () => { try { session?.destroy(); } catch { /* */ } },
+    });
+  }
+
   /** A Game or Rome Is Displeased card was played (or resolved). Resolves true when a scene ran, false when nothing played. */
   async function card(deck, id, face) {
     try {
       if (!canPlay()) return false;
-      const sc = sceneFor(deck, id, root); if (!sc) return false;
+      const sc = sceneFor(deck, id, root);
+      if (!sc) { const ef = effectFor(deck, id); return ef ? await cardEffect(ef, face) : false; }
       if (!(await loadScript(sc.file))) return false;
       const scene = win[sc.global]?.[id]; if (!scene || typeof scene.play !== 'function') return false;
       if (!canPlay()) return false;

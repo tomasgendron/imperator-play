@@ -1,5 +1,17 @@
 [
  {
+  "version": "32.20",
+  "date": "2026-12-01",
+  "title": "Animated battle screen, Assassin! and Prestige! effects",
+  "bullets": [
+   "With Use animations = Yes, battles open a new animated battle screen: the armies are drawn at their real size (up to 20 figures a side, with the real count on a badge), war elephants appear when Elephants! was played, and every round plays out with the real dice before the real casualties fall.",
+   "It is only a new way to watch the same battle. The dice, rounds, borrowed troops (they still die first), Ingrained Loyalty, battle cards and results are exactly the same as before, and the Battle tab keeps the same record.",
+   "Fast-forward plays the whole battle quickly; Skip round (or Esc) jumps to the end of the round. Auto-battles and AI battles fast-forward after their first two rounds. Sounds follow the Sound switch.",
+   "With Use animations = No, or at the Fast or Instant game speed, battles use the classic battle popup exactly as before.",
+   "Assassin! and Prestige! now play their own short effect when they are played (Prestige! plays as soon as it is drawn), like the other card scenes."
+  ]
+ },
+ {
   "version": "32.19",
   "date": "2026-12-01",
   "title": "Card, decree and victory animations",

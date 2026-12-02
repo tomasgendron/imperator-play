@@ -990,3 +990,33 @@ body.screen-test .phasebar,body.screen-test .main{display:none}
 .animov.full .animstage{width:100vw;height:100vh;aspect-ratio:auto;border-radius:0;box-shadow:none}
 .animov.full .animhint{display:none}
 @media (prefers-reduced-motion:reduce){.animov{transition:none}}
+
+/* v32.20 (CDER-13): the alternate battle screen (Use animations = Yes). It lives inside #ovBattle next to the classic popup's
+   box, which is hidden while it is up; #bpRes (the result + OK) is reused as a card over its foot. */
+#ovBattle.bsmode{padding:0;align-items:stretch;justify-content:stretch;background:#0d0a07}
+#ovBattle.bsmode .bpbox{display:none}
+#ovBattle.bsmode .bpwrap{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:3;width:min(760px,94vw);background:transparent;border:0;box-shadow:none;overflow:visible}
+#ovBattle.bsmode .bpres:not(:empty){border:3px solid var(--gold);border-radius:12px;box-shadow:0 8px 34px rgba(0,0,0,.7)}
+.bs{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;padding:10px 14px;color:#f0e4c6;overflow:auto;font-family:Cinzel,Georgia,'Times New Roman',serif;background:radial-gradient(ellipse at 50% 30%,#3a2a1c 0%,#1c1610 62%,#0d0a07 100%)}
+.bs-top{display:flex;align-items:center;gap:8px;flex:none}
+.bs-title{font-size:1.25em;font-weight:800;letter-spacing:.06em;color:#f3e0a6}
+.bs-sp{flex:1}
+.bs-btn{font:inherit;font-size:.9em;color:#f0e4c6;background:#3b2a1a;border:1px solid #c4922a;border-radius:6px;padding:4px 12px;cursor:pointer}
+.bs-btn:hover,.bs-btn[aria-pressed=true]{background:#7a1d12;border-color:#f3e0a6}
+.bs-brief{flex:none;font-size:.82em;line-height:1.35;color:#d6c9a3;font-family:system-ui,sans-serif}
+.bs-brief b{color:#f3e0a6}
+.bs-main{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,3.2fr) minmax(150px,1fr);gap:10px;align-items:start}
+.bs-side{font-family:system-ui,sans-serif;font-size:.95em;min-width:0;overflow-wrap:anywhere}
+.bs-side h4{margin:0 0 2px;font-family:Cinzel,Georgia,serif;font-size:1.05em;letter-spacing:.04em}
+.bs-count{font-family:Cinzel,Georgia,serif;font-size:2.6em;font-weight:900;line-height:1;color:#fff4cf}
+.bs-note,.bs-gen{font-size:.85em;color:#d6c9a3;min-height:1em}
+.bs-cards{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+.bs-chip{background:#7a1d12;border:1px solid #e0b44f;border-radius:10px;padding:1px 8px;font-size:.85em;color:#fff4cf}
+.bs-perks{margin:4px 0 0;padding-left:16px;font-size:.85em;color:#d6c9a3}
+.bs-perks .none{list-style:none;margin-left:-16px;opacity:.7}
+.bs-stage{width:min(100%,calc((100vh - 250px)*16/9));margin:0 auto;aspect-ratio:16/9;background:#100c08;border-radius:14px;overflow:hidden;box-shadow:0 0 0 2px #c4922a,0 10px 30px rgba(0,0,0,.6)}
+.bs-wait{display:flex;height:100%;align-items:center;justify-content:center;color:#c4922a}
+.bs-foot{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:center;min-height:40px}
+.bs-cap{color:#c4922a;font-size:.95em;letter-spacing:.08em}
+.bs-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:#f0e4c6;font-family:system-ui,sans-serif}
+@media (max-width:820px){.bs-main{grid-template-columns:1fr}.bs-stage{order:-1}}

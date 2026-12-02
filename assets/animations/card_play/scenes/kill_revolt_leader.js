@@ -174,8 +174,8 @@ build:function(c){
   var tx=el('text',{'text-anchor':'middle',y:12,'font-family':'Cinzel,Georgia,"Times New Roman",serif','font-weight':'700','font-size':28,fill:'#E8C76A','letter-spacing':1.6},tg);
   tx.textContent='REVOLT BLOCKED';
 
-  /* 0 = blade up. Raised back-right, then chops down-left. Linear chop so mid-swing is readable. */
-  var A0=58, A1=82, A2=-62;
+  /* 0 = blade up. Raised overhead (tip up), then chops DOWN through the left to down-left onto the card (fixed 2026-12-01: was swinging up). Linear chop so mid-swing is readable. */
+  var A0=10, A1=30, A2=-135;
   function angAt(T){
     if(T<0.12) return A0;
     if(T<0.82) return mix(A0,A1,E.out(P(T,0.12,0.82)));

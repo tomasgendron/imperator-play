@@ -208,7 +208,7 @@ function banner(K, parent, text, x, y, w) {
 }
 
 K.reg('moral_boost', {
-  duration: 3300, sound: 'horn_blast', soundAt: 800,
+  duration: 3300, sound: 'cheer_imperator_c', soundAt: 800,
   cam: [[.6, 200, 160, 1.4], [1.4, 250, 300, 1.3], [2.1, 250, 420, 1.25], [2.9, 246, 347, 1.1]],
   shake: function (T) { var s = K.seg(T, .3, 1) * (1 - K.seg(T, 2.3, 2.9)); return [Math.sin(T * 11) * 2 * s, Math.sin(T * 17) * 2.5 * s, Math.sin(T * 7) * .4 * s]; },
   build: function (c, K) {

@@ -110,7 +110,7 @@ window.__CS={make:make,el:el,cl:cl,P:P,mix:mix,E:E,rnd:rnd,radial:radial,coin:co
 })();
 
 (function(){var S=window.__CS,el=S.el,P=S.P,E=S.E,mix=S.mix,rnd=S.rnd;
-S.make('horn_of_titus_pullus',{duration:3400,sound:'horn_blast',
+S.make('horn_of_titus_pullus',{duration:3400,sound:'horn_titus_b',
 cam:[[.5,330,330,1.25],[2.6,320,360,1.2]],
 shake:function(T){var s=0;[.55,1.0,1.45].forEach(function(b){var d=T-b;if(d>0&&d<.25)s+=Math.sin(d*90)*(1-d/.25)*5;});return [s,-s*.6];},
 build:function(c){var g=c.g,top=c.top,i,rings=[],sol=[];

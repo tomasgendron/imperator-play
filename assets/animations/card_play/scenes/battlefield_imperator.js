@@ -206,7 +206,7 @@ function banner(K, parent, text, x, y, w) {
 }
 
 K.reg('battlefield_imperator', {
-  duration: 3300, sound: 'standard_plant', soundAt: 1300,
+  duration: 3300, sound: 'cheer_imperator_b', soundAt: 1300,
   cam: [[.6, 255, 285, 1.35], [1.4, 165, 140, 1.6], [2.1, 235, 300, 1.3], [2.9, 246, 347, 1.1]],
   shake: function (T) { var h = T > 1.35 && T < 1.8 ? Math.sin(T * 55) * 5 * (1 - K.seg(T, 1.35, 1.8)) : 0; return [h, h * .6, Math.sin(T * 5) * .5]; },
   build: function (c, K) {

@@ -53,6 +53,8 @@ export function summonBonusText(state, data, pid, side) {
     if (pk.id === 'sea_master' && att && b.sea) out.push(`+${Math.max(1, (R.pompeyDiceSea ?? 3) - (R.attackerDiceSea ?? 2))} die at sea`);
     if (pk.id === 'fight_to_the_death') out.push(`+${pr.delta ?? 2} per die at ${pr.whenOwnTroops ?? 1} troop`);
     if (pk.id === 'disciplined_advance' && att && b.mode === 'attack' && state.provinces[b.target]?.walls?.length) out.push('ignores the Wall');
+    if (pk.id === 'reroll_lowest' && !started) out.push('rerolls his lowest die in round 1');   // v32.29 (Q268, 15.d)
+    if (pk.id === 'road_defence' && !att && !started && state.provinces[b.target]?.road) out.push('Road Defence: 3 dice in rounds 1-2');   // v32.29 (Q268, 15.e)
   }
   return out.join(', ');
 }

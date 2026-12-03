@@ -166,7 +166,7 @@ const T = {
   responsePassed: (e, st) => `${pn(st, e.pub.player)} passes (${e.pub.window}).`,
   loyaltyDefected: (e) => `Ingrained Loyalty d6 ${e.pub.d6}: ${e.pub.defected} troop(s) defect (${e.pub.own} own, ${e.pub.borrowed} borrowed)${e.pub.wholeArmy ? ': the whole army is gone' : ''}.`,
   battleStarted: (e, st, d) => `Battle for ${prov(d, e.pub.target)}: ${e.pub.attacker} attacker(s)${e.pub.borrowed ? ' incl. ' + e.pub.borrowed + ' borrowed' : ''} vs ${e.pub.defender} defender(s).`,
-  battleRoundRolled: (e) => `Round ${e.pub.round}: attacker rolls ${e.pub.attacker.dice.join(',') || '-'}, defender rolls ${e.pub.defender.dice.join(',') || '-'}.`,
+  battleRoundRolled: (e) => `Round ${e.pub.round}: attacker rolls ${e.pub.attacker.dice.join(',') || '-'}, defender rolls ${e.pub.defender.dice.join(',') || '-'}.${(e.pub.rerolls ?? []).map(r => ` Pompey (${r.side}) rerolls his lowest die: ${r.from} → ${r.to} (15.d).`).join('')}`,
   autoBattleStarted: (e, st) => `${pn(st, e.pub.player)} sets the battle to auto-roll until only ${e.pub.limit} of his troops remain (17.e).`,
   autoBattleStopped: (e, st) => `Auto-battle stops: ${pn(st, e.pub.player)} is down to ${e.pub.troops} troops (limit ${e.pub.limit}, 17.e).`,
   battleDiceAdjusted: (e) => `Dice modified (${e.pub.adjustments.map(a => `${a.why ?? a.source ?? a.reason ?? JSON.stringify(a)} ${a.delta > 0 ? '+' : ''}${a.delta}`).join(', ')}): attacker ${e.pub.attackerFinal.join(',')}, defender ${e.pub.defenderFinal.join(',')}.`,

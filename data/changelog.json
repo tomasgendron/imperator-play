@@ -1,5 +1,16 @@
 [
  {
+  "version": "32.29",
+  "date": "2026-12-03",
+  "title": "Generals rebalance: Pompey, Augustus and Caesar",
+  "bullets": [
+   "Pompey: once per battle, in the first round, when he is with his army, he rerolls his lowest die; the new result stands.",
+   "Augustus, Road Defence: when he is present defending a province that has a Road, he rolls 3 dice instead of 2 in the first two rounds of the battle.",
+   "Caesar: when he attacks, one enemy troop flees only if the enemy has 3 or more troops.",
+   "Private build on branch generals-q268; not published yet."
+  ]
+ },
+ {
   "version": "32.28",
   "date": "2026-12-02",
   "title": "Generals rebalance: Germanicus and Caesar",

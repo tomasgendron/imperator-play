@@ -1233,6 +1233,7 @@ function refreshFightToDeath() {
       if (!(cur && /\(15\.h\): \+\d$/.test(cur))) addPerk(side, G.fightToDeathLine(f), 'germanicus', true);   // a dice adjustment already fired: keep its label
     }
     // v32.28 (Package A): the die floor is gone, so there is no standing floor line any more.
+    for (const line of G.q268PerkLines(st(), data, side)) addPerk(side, line, 'q268:' + line.slice(0, 12), true);   // v32.29 (Q268): Pompey reroll / Augustus Road Defence
   }
 }
 // ------------------------------------------------------------------ M7 item 1: the battle popup, front and centre (the Battle tab keeps the record)
@@ -2591,7 +2592,7 @@ function renderAsk(legal) {
   if (f.kind === 'chooseBattleCards') wireCardChecks(box, legal, () => { askPeek = false; ov.classList.remove('on'); });
   $('#askPeek').onclick = () => { askPeek = !askPeek; renderAsk(mineNow()); };
 }
-const BATTLE_DICE = new Set(['battleRound', 'battleAttack', 'battleDefence']);
+const BATTLE_DICE = new Set(['battleRound', 'battleAttack', 'battleDefence', 'pompeyReroll']);
 /** Batch 4 item 3: show or hide the Provinces / Battle section under the map; the map grows into the room. The Builder still
  *  opens while the section is hidden (it is where Attack / Ally / Move are set up). */
 let tabsHidden = false; try { tabsHidden = localStorage.getItem('imperator.tabsHidden') === '1'; } catch { /* */ }

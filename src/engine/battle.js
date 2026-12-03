@@ -156,6 +156,8 @@ export function diceCounts(state, data, b) {
     if (b.round <= b.wallRollsIgnored) dr.push(b.wallRollsIgnored >= 99 ? `Wall bonus ignored for the whole battle (${b.wallSources.join(', ')})` : `Wall bonus cancelled in rolls 1-${b.wallRollsIgnored} (${b.wallSources.join(', ')})`);
     else { d = R.defenderDiceWithWall; dr.push(b.target === 'roma' ? 'Roma: Walls on all sides (12.i)' : b.target === 'carthage' && state.provinces.carthage.owner === null ? 'Carthage: Walls on all sides (16.n)' : 'Wall (19.k)'); }
   }
+  // v32.29 (Q268, Vidi 2026-12-03): Augustus Road Defence (15.e) — present defending a province that has a Road, he rolls 3 dice instead of 2 in the first two rounds.
+  if (b.mode === 'attack' && b.round <= 2 && b.def.general && b.def.player && perksOn(state, b.def.player, 'augustus') && state.provinces[b.target]?.road && d < R.defenderDiceWithWall) { d = R.defenderDiceWithWall; dr.push('Augustus: Road Defence, 3 dice in rounds 1-2 (15.e)'); }
   const df = defForce(state, b); if (d > df) { d = df; dr.push(`only ${df} defender(s) left`); }
   return { attacker: a, defender: d, attackerReasons: ar, defenderReasons: dr };
 }
@@ -635,7 +637,7 @@ function applyCaesarFlee(ctx, b, side) {
   const min = perkFns.caesarFlee.minEnemy(data);
   if (side === 'att') {
     if (defForce(state, b) >= min) { setDefForce(state, b, defForce(state, b) - 1); b.fled = { side: 'def', from: 'own' }; emit(ctx, 'enemyFled', { actor: pid, rule: '15.b', pub: { battleId: b.id, side: 'defender', owner: b.def.player, province: b.target, n: 1 } }); }
-    else emit(ctx, 'generalPerkTriggered', { actor: pid, rule: '15.b', pub: { battleId: b.id, general: 'caesar', effect: 'none', reason: 'the enemy has a lone troop: no one flees' } });
+    else emit(ctx, 'generalPerkTriggered', { actor: pid, rule: '15.b', pub: { battleId: b.id, general: 'caesar', effect: 'none', reason: 'the enemy has fewer than 3 troops: no one flees' } });
   } else {
     // 15.b (v32.28, Vidi 2026-12-02, Package A): the flee works only when Caesar ATTACKS — a defending Caesar makes no enemy troop flee.
     return false;
@@ -705,8 +707,18 @@ function resolveBattleRound(ctx, pop = true) {
   const raw = { att: [], def: [] };
   for (let i = 0; i < dc.attacker; i++) raw.att.push(roll(ctx, data.rules.dice.battle, 'battleAttack', b.att.player));
   for (let i = 0; i < dc.defender; i++) raw.def.push(roll(ctx, data.rules.dice.battle, 'battleDefence', b.def.player));
+  // v32.29 (Q268, Vidi 2026-12-03): Pompey (15.d) — once per battle, in the first round, when he is with his army, he rerolls his lowest die; the new result stands.
+  const rerolls = [];
+  if (b.mode === 'attack' && b.round === 1) for (const side of ['att', 'def']) {
+    const pid = b[side].player;
+    if (!pid || !b[side].general || !perksOn(state, pid, 'pompey') || !raw[side].length) continue;
+    let lo = 0; for (let i = 1; i < raw[side].length; i++) if (raw[side][i] < raw[side][lo]) lo = i;
+    const was = raw[side][lo];
+    raw[side][lo] = roll(ctx, data.rules.dice.battle, 'pompeyReroll', pid);
+    rerolls.push({ side: side === 'att' ? 'attacker' : 'defender', player: pid, from: was, to: raw[side][lo] });
+  }
   if (pop) popFrame(ctx);
-  emit(ctx, 'battleRoundRolled', { actor: b.att.player, rule: '17.e', pub: { battleId: b.id, round: b.round, target: b.target, attPlayer: b.att.player, defPlayer: b.def.player ?? null, attacker: { player: b.att.player, dice: [...raw.att], reasons: dc.attackerReasons }, defender: { player: b.def.player, dice: [...raw.def], reasons: dc.defenderReasons } } });
+  emit(ctx, 'battleRoundRolled', { actor: b.att.player, rule: '17.e', pub: { battleId: b.id, round: b.round, target: b.target, attPlayer: b.att.player, defPlayer: b.def.player ?? null, attacker: { player: b.att.player, dice: [...raw.att], reasons: dc.attackerReasons }, defender: { player: b.def.player, dice: [...raw.def], reasons: dc.defenderReasons }, ...(rerolls.length ? { rerolls } : {}) } });
   const adj = []; const fin = { att: [...raw.att], def: [...raw.def] };
   for (const side of ['att', 'def']) {
     // v31.43 (18.b): Elephants! cover only their half of the rounds — the first card the odd rounds, a second the even
@@ -1014,11 +1026,12 @@ export function attackPreview(state, data, a) {
     else if (!S.generalPerksActive(state, pid)) perks.push({ side: 'attacker', general: myGen, applies: false, text: `${gName(myGen)} is recalled to Rome: no perks (18.o).`, rule: '18.o' });
     else if (myGen === 'caesar') perks.push(defForceNow >= minFlee
       ? { side: 'attacker', general: 'caesar', applies: true, text: 'Caesar: 1 enemy troop flees into the hills at the start; if you win, it joins you (+1 troop) (15.b).', rule: '15.b' }
-      : { side: 'attacker', general: 'caesar', applies: false, text: 'Caesar: the enemy has a lone troop, so no one flees (15.b).', rule: '15.b' });
+      : { side: 'attacker', general: 'caesar', applies: false, text: 'Caesar: the enemy has fewer than 3 troops, so no one flees (15.b).', rule: '15.b' });
     else if (myGen === 'scipio') perks.push({ side: 'attacker', general: 'scipio', applies: true, text: `Scipio: an extra attack die (${route.sea ? '3' : '4'} dice v 2) (15.c).`, rule: '15.c' });
     else if (myGen === 'pompey') {
       if (route.sea) perks.push({ side: 'attacker', general: 'pompey', applies: true, text: 'Pompey, Master of the Sea: 3 dice v 2 by sea, and no Road needed for a sea attack (15.d).', rule: '15.d' });
       else perks.push({ side: 'attacker', general: 'pompey', applies: false, text: 'Pompey: his sea perk only works at sea; this is a land attack (15.d). (His garrison -1 always applies.)', rule: '15.d' });
+      perks.push({ side: 'attacker', general: 'pompey', applies: true, text: 'Pompey: once per battle, in the first round, he rerolls his lowest die; the new result stands (15.d).', rule: '15.d' });
     } else if (myGen === 'germanicus') {
       perks.push({ side: 'attacker', general: 'germanicus', applies: true, text: 'Germanicus, Fight to the Death: +1 to each die at 2 troops; +2 at 1 troop, once per battle — if this attack started with at least 3 (15.h).', rule: '15.h' });
       perks.push(wall
@@ -1034,7 +1047,11 @@ export function attackPreview(state, data, a) {
       else if (dg.id === 'germanicus') {
         perks.push({ side: 'defender', general: 'germanicus', applies: true, text: 'Defending Germanicus, Fight to the Death: +1 to each die at 2 troops; +2 at 1 troop, once per battle — even if the battle started that small (15.h).', rule: '15.h' });
       }
-      else if (dg.id === 'scipio' || dg.id === 'pompey') perks.push({ side: 'defender', general: dg.id, applies: false, text: `Defending ${gName(dg.id)}: no perks when defending (${dg.id === 'scipio' ? '15.c' : '15.d'}).`, rule: dg.id === 'scipio' ? '15.c' : '15.d' });
+      else if (dg.id === 'scipio') perks.push({ side: 'defender', general: 'scipio', applies: false, text: 'Defending Scipio: no perks when defending (15.c).', rule: '15.c' });
+      else if (dg.id === 'pompey') perks.push({ side: 'defender', general: 'pompey', applies: true, text: 'Defending Pompey: once per battle, in the first round, he rerolls his lowest die; the new result stands (15.d).', rule: '15.d' });
+      else if (dg.id === 'augustus') perks.push(t.road
+        ? { side: 'defender', general: 'augustus', applies: true, text: 'Defending Augustus, Road Defence: 3 dice instead of 2 in the first two rounds — this province has a Road (15.e).', rule: '15.e' }
+        : { side: 'defender', general: 'augustus', applies: false, text: 'Defending Augustus: Road Defence needs a Road in this province (15.e).', rule: '15.e' });
     }
   }
   return { ok: true, sea: route.sea, via: route.via, wall, wallRollsIgnored: wall ? wallRollsIgnored : 0, wallSources: wall ? wallSources : [], borrowMax: borrowLimit(state, data, a.from, a.troops ?? 0), defender: t.owner, defenderForce: defForceNow, perks };

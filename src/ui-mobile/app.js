@@ -1726,7 +1726,7 @@ function closePop() {
   if (d) d();
 }
 const whoBar = (pid, sub) => (pid ? `<div class="whobar" data-who="${attr(pid)}" style="--c:${cvar(pid)}"><b class="wb-name">${esc(pn(pid))}</b>${sub ? `<span class="wb-sub">${esc(sub)}</span>` : ''}</div>` : '');
-const BATTLE_DICE = new Set(['battleRound', 'battleAttack', 'battleDefence']);
+const BATTLE_DICE = new Set(['battleRound', 'battleAttack', 'battleDefence', 'pompeyReroll']);
 /** Game Roll / Revolt Roll / revolt / Rome Is Displeased result popups (the desktop's rollPopup). */
 async function rollSheet(p) {
   if (!p) return;
@@ -1850,6 +1850,7 @@ function refreshFightToDeath() {
       if (!(cur && /\(15\.h\): \+\d$/.test(cur))) addPerk(side, G.fightToDeathLine(f), 'germanicus', true);   // a dice adjustment already fired: keep its label
     }
     // v32.28 (Package A): the die floor is gone, so there is no standing floor line any more.
+    for (const line of G.q268PerkLines(st(), data, side)) addPerk(side, line, 'q268:' + line.slice(0, 12), true);   // v32.29 (Q268): Pompey reroll / Augustus Road Defence
   }
 }
 function renderPerks() { if (!bv || popKind !== 'battle') return; for (const k of ['a', 'd']) { const m = bv.perks[k]; $(`#${k}Perks`).innerHTML = m.size ? [...m.values()].map(x => `<li>${esc(x)}</li>`).join('') : ''; } }

@@ -487,8 +487,8 @@
    "rule": "18.l (Vidi 2026-10-21: used cards go to their deck's discard pile; it is shuffled into a new draw pile when the draw pile is empty)"
   },
   "caesarFleeMinEnemy": {
-   "value": 2,
-   "rule": "15.b (Vidi 2026-10-21: the flee does nothing against a lone troop)"
+   "value": 3,
+   "rule": "15.b (Vidi 2026-10-21: the flee does nothing against a lone troop; v32.29 Q268, Vidi 2026-12-03: it needs 3 or more enemy troops)"
   },
   "borrowJudgedAt": {
    "value": "declaration",

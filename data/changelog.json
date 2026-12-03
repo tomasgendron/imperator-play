@@ -1,5 +1,15 @@
 [
  {
+  "version": "32.27",
+  "date": "2026-12-02",
+  "title": "The AI no longer peeks at rivals' hidden cards",
+  "bullets": [
+   "When the computer players size up the board, they now count a rival's hand by how many cards it holds, not by which cards they are. Their own hand still counts card by card.",
+   "Easy, Normal and Hard all follow this. In test games it changed none of their decisions.",
+   "Private build on branch ai-no-peek; not published yet."
+  ]
+ },
+ {
   "version": "32.26",
   "date": "2026-12-02",
   "title": "Hard thinks two steps ahead inside a turn (private build, not published)",

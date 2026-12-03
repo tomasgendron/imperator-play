@@ -59,9 +59,11 @@ export function battleOdds(a, d, maxA = 3, maxD = 2, bonus = 0) {
 const W = { prestige: 60, province: 10, bonusTroop: 4, reward: 3, troop: 2.5, troopOver10: 0.8, gold: 1.2, card: 6, saved: 4, catapult: 4, road: 3, revolt: 6, threat: 0.35, under: 6 };
 const CARD_VALUE = { revolt: 5, assassin: 4, bribe_the_ally: 5, kill_revolt_leader: 5, busy_little_bee: 5, battlefield_imperator: 4, elephants: 3, moral_boost: 5, horn_of_titus_pullus: 5,
   coin_master_selling: 8, coin_master_unused: 8, elephant_panic: 6, forced_march: 7, bandits_on_the_road: 5, spy_in_the_tent: 6 };   // v31.37 (18.aa, 18.ab): a lasting Gold bonus while held — keep it, never sell it (selling ends the bonus); v31.40 (18.ac–18.af): Panic ≈ an Elephant, March ≈ an extra action, Bandits ≈ a small bonus, Spy ≈ a random card; v32.1 (18.ad): March 6 → 9, it now also opens an extra non-battle card play; v32.11 (18.ad): March 9 → 10, it is free now and opens a second card play on top of the usual one; v32.17 (18.h): March 10 → 7, the extra card play is gone — a free third action only (two cards a turn need no March now); v31.43 (18.b): one Elephants! covers half the rounds now, so 6 → 3 — the second completes coverage, each card is worth ~half the old value
-const handValue = (state, p) => p.hand.reduce((t, c) => t + (CARD_VALUE[state.cards[c.uid].def] ?? W.card), 0);
+/** v32.27: a rival's hand is hidden — only its SIZE is public — so every card in it counts a fixed expected value (the mean of CARD_VALUE over the Game deck is ~5). The AI's own hand is valued card by card. */
+const RIVAL_CARD_VALUE = 5;
+const handValue = (state, p, viewer) => viewer && p.id !== viewer ? p.hand.length * RIVAL_CARD_VALUE : p.hand.reduce((t, c) => t + (CARD_VALUE[state.cards[c.uid].def] ?? W.card), 0);
 
-function playerScore(state, data, pid, cache) {
+function playerScore(state, data, pid, viewer) {
   const p = playerOf(state, pid);
   if (p.out) return -500;
   let s = p.prestige * W.prestige;
@@ -91,7 +93,7 @@ function playerScore(state, data, pid, cache) {
     if (threat > t) s -= W.threat * (W.province + W.prestige * (pr.status === 'starting' ? 0.5 : 1)) * Math.min(1, (threat - t) / 4);
   }
   s += Math.min(p.gold, 12) * W.gold + Math.max(0, p.gold - 12) * 0.4;
-  s += handValue(state, p) + p.savedResources.length * W.saved + p.inPlay.length * W.saved + (p.items?.catapult ?? 0) * W.catapult;
+  s += handValue(state, p, viewer) + p.savedResources.length * W.saved + p.inPlay.length * W.saved + (p.items?.catapult ?? 0) * W.catapult;
   if (p.general && p.general.at && S.generalPerksActive(state, pid)) s += 2;
   return s;
 }
@@ -108,8 +110,8 @@ export function prestigeThreats(state, data, pid, cfg = aiConfig()) {
 export function evaluate(state, data, pid) {
   if (state.winner) return state.winner === pid ? 1e6 : -1e6;
   const rivals = state.players.filter(p => p.id !== pid && !p.out);
-  const own = playerScore(state, data, pid);
-  const rv = rivals.length ? rivals.reduce((t, p) => t + playerScore(state, data, p.id), 0) / rivals.length : 0;
+  const own = playerScore(state, data, pid, pid);
+  const rv = rivals.length ? rivals.reduce((t, p) => t + playerScore(state, data, p.id, pid), 0) / rivals.length : 0;
   const lead = rivals.length ? Math.max(...rivals.map(p => p.prestige)) : 0;
   const line = prestigeThreatLine(data);
   return own - 0.7 * rv - (lead >= line ? 15 * lead : 0);

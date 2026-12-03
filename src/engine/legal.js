@@ -48,11 +48,10 @@ export function summonBonusText(state, data, pid, side) {
   const out = [];
   for (const pk of g.perks ?? []) {
     const pr = pk.params ?? {};
-    if (pk.id === 'enemy_flees') out.push(`−${pr.enemyLoses ?? 1} enemy troop (flees)`);
+    if (pk.id === 'enemy_flees' && att) out.push(`−${pr.enemyLoses ?? 1} enemy troop (flees)`);
     if (pk.id === 'extra_die' && att && !started) out.push(`+${pr.extraDice ?? 1} die`);
     if (pk.id === 'sea_master' && att && b.sea) out.push(`+${Math.max(1, (R.pompeyDiceSea ?? 3) - (R.attackerDiceSea ?? 2))} die at sea`);
     if (pk.id === 'fight_to_the_death') out.push(`+${pr.delta ?? 2} per die at ${pr.whenOwnTroops ?? 1} troop`);
-    if (pk.id === 'die_floor') out.push(`dice count at least ${pr.min ?? 2}`);
     if (pk.id === 'disciplined_advance' && att && b.mode === 'attack' && state.provinces[b.target]?.walls?.length) out.push('ignores the Wall');
   }
   return out.join(', ');

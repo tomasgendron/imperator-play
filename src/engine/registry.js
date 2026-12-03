@@ -9,7 +9,7 @@ export const DECLARED = Object.freeze({
     'redirectDispleased', 'callReinforcements', 'sneakAttack', 'elephantPanic', 'forcedMarch', 'banditsOnTheRoad', 'spyInTheTent',
     'treason', 'saturnalia',   // v32.16 (18.ah)
   ]),
-  perk: Object.freeze(['caesarFlee', 'scipioExtraDie', 'seaMaster', 'fightToTheDeath', 'dieFloor', 'disciplinedAdvance']),
+  perk: Object.freeze(['caesarFlee', 'scipioExtraDie', 'seaMaster', 'fightToTheDeath', 'disciplinedAdvance']),
   decree: Object.freeze(['carthageDecree']),
 });
 

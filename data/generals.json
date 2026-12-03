@@ -42,7 +42,7 @@
     "card": "generals/caesar.png",
     "token": "tokens/general_caesar.png"
    },
-   "text": "One enemy legion flees into the hills at the start of every battle Caesar takes part in with the army (not against a lone troop). If Caesar's army wins, that troop joins him (+1 troop); if it loses or retreats the troop returns home.",
+   "text": "One enemy legion flees into the hills at the start of every battle Caesar ATTACKS in with the army (not against a lone troop). If Caesar's army wins, that troop joins him (+1 troop); if it loses or retreats the troop returns home. Nothing flees when Caesar defends.",
    "perks": [
     {
      "id": "enemy_flees",
@@ -57,35 +57,34 @@
       "joinOnWin": true,
       "returnOnLoss": true,
       "applies": [
-       "attack",
-       "defence"
+       "attack"
       ],
       "minEnemyTroops": 2
      },
      "name": "Enemy flees into the hills",
-     "when": "Every battle Caesar takes part in with the army, attacking or defending",
+     "when": "Every battle Caesar attacks in with the army (not when he defends)",
      "detail": [
       {
-       "text": "At the start of the battle the enemy force is reduced by 1 troop (legion). The troop that flees is removed from the battle: it does not fight and cannot be killed in it.",
+       "text": "At the start of a battle Caesar ATTACKS in, the enemy force is reduced by 1 troop (legion). The troop that flees is removed from the battle: it does not fight and cannot be killed in it. When Caesar defends, nothing flees (15.b, decided by Vidi 2026-12-02).",
        "rule": [
         "15.b"
        ]
       },
       {
-       "text": "Victory bonus: when Caesar's army wins a battle, attacking or defending, Caesar gains +1 troop (the troop that ran to the hills joins him). The new troop joins the victorious troops, wherever they end up.",
+       "text": "Victory bonus: when Caesar's attacking army wins a battle, Caesar gains +1 troop (the troop that ran to the hills joins him). The new troop joins the victorious troops, wherever they end up.",
        "rule": [
         "15.b"
        ]
       },
       {
-       "text": "If Caesar's army loses or retreats, the fled troop returns home to the enemy and is not lost. If the attacker retreats from a battle against Caesar, it counts as Caesar's win, so the fled troop joins Caesar (+1).",
+       "text": "If Caesar's army loses or retreats, the fled troop returns home to the enemy and is not lost.",
        "rule": [
         "15.b",
         "17.k"
        ]
       },
       {
-       "text": "When Caesar defends against an army that includes borrowed troops, the troop that flees is a borrowed troop if there is one. A fled borrowed troop is not dead, so it does not lower the native count and does not trigger the extra Revolt Roll: it returns home to its province's natives if Caesar loses, and joins Caesar if he wins.",
+       "text": "When Caesar attacks a force that includes borrowed troops on the other side the rule is unchanged, and a fled borrowed troop is not dead: it returns home to its province's natives if Caesar loses, and joins Caesar if he wins.",
        "rule": [
         "15.b",
         "19.c",
@@ -94,7 +93,7 @@
        ]
       },
       {
-       "text": "Caesar cannot reduce a force to 0: if the enemy force has only 1 troop (a lone defender, or a lone attacker when Caesar defends), no troop flees, the battle is fought with dice as normal, and there is no fled-troop victory bonus.",
+       "text": "Caesar cannot reduce a force to 0: if the defender has only 1 troop (a lone defender), no troop flees, the battle is fought with dice as normal, and there is no fled-troop victory bonus.",
        "rule": [
         "15.b"
        ]
@@ -295,7 +294,7 @@
     "card": "generals/germanicus.png",
     "token": "tokens/general_germanicus.png"
    },
-   "text": "Fight to the Death: +1 to each die at 2 troops remaining and +2 at 1 (no cap); at 2 troops the force loses at most 1 troop per battle round. Defending qualifies even if the battle starts at 1 or 2. Attacking must start with at least 3 troops and be reduced to 2 or 1. Germanicus's dice can never roll below 2: any die showing 1 counts as 2. Disciplined Advance (attacking only): the defender's Wall bonus is ignored for the whole battle.",
+   "text": "Fight to the Death: +1 to each die at 2 troops remaining; at 1 troop remaining +2 to the die, once per battle (the first round you fight at 1 troop). Defending qualifies even if the battle starts at 1 or 2. Attacking must start with at least 3 troops and be reduced to 2 or 1. Disciplined Advance (attacking only): the defender's Wall bonus is ignored for the whole battle.",
    "perks": [
     {
      "id": "fight_to_the_death",
@@ -311,13 +310,14 @@
       "applies": [
        "attack",
        "defence"
-      ]
+      ],
+      "once": true
      },
      "name": "Perk 1: Fight to the Death",
      "when": "Any battle, attacking or defending, with the army",
      "detail": [
       {
-       "text": "At 2 troops remaining, +1 to each die. At 1 troop remaining, +2 to the die. There is no die cap.",
+       "text": "At 2 troops remaining, +1 to each die. At 1 troop remaining, +2 to the die, once per battle: the first round that side fights at 1 troop. There is no die cap and no die floor.",
        "rule": [
         "15.h"
        ]
@@ -329,7 +329,7 @@
        ]
       },
       {
-       "text": "At 2 troops, the force can lose at most 1 troop per battle round — the last man always survives to fight at +2.",
+       "text": "No loss cap and no die floor: a 1 stays a 1, and a force at 2 troops can lose both troops in one round.",
        "rule": [
         "15.h"
        ]
@@ -364,37 +364,6 @@
        "rule": [
         "15.h",
         "19.u"
-       ]
-      }
-     ]
-    },
-    {
-     "id": "die_floor",
-     "handler": "dieFloor",
-     "needsWithArmy": true,
-     "hooks": [
-      "dieAdjust"
-     ],
-     "params": {
-      "min": 2,
-      "applies": [
-       "attack",
-       "defence"
-      ]
-     },
-     "name": "Perk 3: Dice Floor",
-     "when": "Any battle, attacking or defending, with the army",
-     "detail": [
-      {
-       "text": "Germanicus's dice can never roll below 2: any die showing 1 counts as 2.",
-       "rule": [
-        "15.h"
-       ]
-      },
-      {
-       "text": "A standing perk, not tied to being reduced: it applies at any troop count. It stacks with Fight to the Death — at 2 troops a 1 becomes 2, then +1 (3); at 1 troop a 1 becomes 2, then +2 (4).",
-       "rule": [
-        "15.h"
        ]
       }
      ]

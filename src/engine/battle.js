@@ -166,7 +166,6 @@ const perkFns = {
   caesarFlee: { minEnemy: (data) => data.generalsById.caesar.perks[0].params.minEnemyTroops ?? data.rules.caesarFleeMinEnemy },
   scipioExtraDie: {}, seaMaster: {},
   fightToTheDeath: { delta: data => data.generalsById.germanicus.perks.find(p => p.handler === 'fightToTheDeath').params.delta },
-  dieFloor: { min: data => data.generalsById.germanicus.perks.find(p => p.handler === 'dieFloor')?.params?.min ?? 2 },
   disciplinedAdvance: { rolls: () => 1000 },
 };
 for (const [k, v] of Object.entries(perkFns)) registerPerk(k, v);
@@ -638,19 +637,11 @@ function applyCaesarFlee(ctx, b, side) {
     if (defForce(state, b) >= min) { setDefForce(state, b, defForce(state, b) - 1); b.fled = { side: 'def', from: 'own' }; emit(ctx, 'enemyFled', { actor: pid, rule: '15.b', pub: { battleId: b.id, side: 'defender', owner: b.def.player, province: b.target, n: 1 } }); }
     else emit(ctx, 'generalPerkTriggered', { actor: pid, rule: '15.b', pub: { battleId: b.id, general: 'caesar', effect: 'none', reason: 'the enemy has a lone troop: no one flees' } });
   } else {
-    if (attForce(b) >= min) {
-      // Q88 (Vidi 2026-10-21): a borrowed troop flees first, an own one only when no borrowed troop is left. A fled borrowed troop is
-      // not a death (no native-count drop, no extra Revolt Roll): it stays home if Caesar loses and joins him if he wins.
-      // ('ownFirst', the old default: own first, but never the last own troop while borrowed ones fight.)
-      const fromOwn = data.rules.caesarFledFromAttacker === 'ownFirst' ? (b.att.own >= 2 || b.att.borrowed < 1) : b.att.borrowed < 1;
-      if (fromOwn) b.att.own -= 1; else b.att.borrowed -= 1;
-      b.fled = { side: 'att', from: fromOwn ? 'own' : 'borrowed' };
-      emit(ctx, 'enemyFled', { actor: pid, rule: '15.b', pub: { battleId: b.id, side: 'attacker', owner: b.att.player, province: b.att.from, n: 1 } });
-    } else emit(ctx, 'generalPerkTriggered', { actor: pid, rule: '15.b', pub: { battleId: b.id, general: 'caesar', effect: 'none', reason: 'the enemy has a lone troop: no one flees' } });
+    // 15.b (v32.28, Vidi 2026-12-02, Package A): the flee works only when Caesar ATTACKS — a defending Caesar makes no enemy troop flee.
+    return false;
   }
   return true;
 }
-
 /** Germanicus's Disciplined Advance (15.h): the defender's Wall bonus is ignored for the whole battle. Recorded once —
  * at the start (startBattle) or when a Germanicus is summoned mid-battle (15.k, v32.8: the same summoned-perk gap as
  * Caesar's flee — the wall ignore was only ever recorded at the start). */
@@ -717,16 +708,6 @@ function resolveBattleRound(ctx, pop = true) {
   if (pop) popFrame(ctx);
   emit(ctx, 'battleRoundRolled', { actor: b.att.player, rule: '17.e', pub: { battleId: b.id, round: b.round, target: b.target, attPlayer: b.att.player, defPlayer: b.def.player ?? null, attacker: { player: b.att.player, dice: [...raw.att], reasons: dc.attackerReasons }, defender: { player: b.def.player, dice: [...raw.def], reasons: dc.defenderReasons } } });
   const adj = []; const fin = { att: [...raw.att], def: [...raw.def] };
-  if (b.mode === 'attack') {
-    // 15.h (v31.25, Tomas 2026-11-13): Germanicus's dice can never roll below 2 — any die showing 1 counts as 2.
-    // A standing perk, NOT tied to being reduced: any troop count, attack and defence, whenever Germanicus is with the
-    // army (15.f); off while recalled (perksOn); no perks in a Senate Decree battle (mode !== 'attack'). The floor is
-    // on the die as rolled, BEFORE the bonuses below, so they stack on top of it: at 2 troops a 1 becomes 2 then +1
-    // (3); at 1 troop 1 -> 2 -> +2 (4). A floored die shows 2 with a +1 badge (dieBadges, v31.13) and the panel line below.
-    const floorDice = dice => { let n = 0; for (let k = 0; k < dice.length; k++) if (dice[k] < 2) { dice[k] = 2; n++; } return n; };
-    if (b.att.general && perksOn(state, b.att.player, 'germanicus') && floorDice(fin.att)) adj.push({ side: 'attacker', source: 'germanicusFloor', delta: 1, why: 'Germanicus die floor: 1s count as 2 (15.h)' });
-    if (b.def.general && b.def.player && perksOn(state, b.def.player, 'germanicus') && floorDice(fin.def)) adj.push({ side: 'defender', source: 'germanicusFloor', delta: 1, why: 'Germanicus die floor: 1s count as 2 (15.h)' });
-  }
   for (const side of ['att', 'def']) {
     // v31.43 (18.b): Elephants! cover only their half of the rounds — the first card the odd rounds, a second the even
     // rounds — so the bonus this round is 0 or 1, never 2. Moral boost is unchanged (one round).
@@ -739,23 +720,28 @@ function resolveBattleRound(ctx, pop = true) {
     if (b.moral[side]) adj.push({ side: who, source: 'moral_boost', delta: b.moral[side], appliesTo: 'all', why: 'Moral boost! this roll (18.c)' });
   }
   if (b.mode === 'attack') {
-    // 15.h (v31.24, Tomas 2026-11-13): +1 to EACH die at 2 troops, +2 at 1, no cap. A defender qualifies even if the battle
+    // 15.h (v31.24, Tomas 2026-11-13; v32.28 Vidi 2026-12-02: the +2 once per battle): +1 to EACH die at 2 troops, +2 at 1 (once), no cap. A defender qualifies even if the battle
     // started at 1 or 2. An attacker must have started with at least 3 and been reduced to 2 or 1. Dice are capped by
     // troops (diceCounts), so a 2-troop side rolls exactly 2 dice and both get the +1; a 1-troop side rolls 1 die.
     const bump = (dice, delta) => { if (!delta || !dice.length) return; for (let k = 0; k < dice.length; k++) dice[k] += delta; };
-    const fight = (now, started, attacking) => {
+    const fight = (now, started, attacking, sideKey) => {
       if (now !== 1 && now !== 2) return 0;
       if (attacking && !(started >= 3 && now < started)) return 0;
-      return now === 1 ? 2 : 1;
+      if (now === 2) return 1;
+      // v32.28 (Vidi 2026-12-02, Package A): the +2 at 1 troop applies ONCE per battle per side — the first round that side fights at 1 troop.
+      b.fttdOnce = b.fttdOnce || {};
+      if (b.fttdOnce[sideKey]) return 0;
+      b.fttdOnce[sideKey] = true;
+      return 2;
     };
     if (b.att.general && perksOn(state, b.att.player, 'germanicus')) {
       const now = attForce(b);
-      const delta = fight(now, b.att.started ?? now, true);
+      const delta = fight(now, b.att.started ?? now, true, 'att');
       if (delta) { bump(fin.att, delta); adj.push({ side: 'attacker', source: 'germanicus', delta, ...(now === 2 ? { appliesTo: 'all' } : {}), why: `Fight to the Death +${delta} (15.h)` }); }
     }
     if (b.def.general && b.def.player && perksOn(state, b.def.player, 'germanicus')) {
       const now = defForce(state, b);
-      const delta = fight(now, b.def.started ?? now, false);
+      const delta = fight(now, b.def.started ?? now, false, 'def');
       if (delta) { bump(fin.def, delta); adj.push({ side: 'defender', source: 'germanicus', delta, ...(now === 2 ? { appliesTo: 'all' } : {}), why: `Fight to the Death +${delta} (15.h)` }); }
     }
   }
@@ -766,16 +752,8 @@ function resolveBattleRound(ctx, pop = true) {
     const w = A[k] > D[k] ? 'attacker' : 'defender';                                   // ties go to the defender (Q16)
     pairs.push({ a: A[k], d: D[k], winner: w }); if (w === 'attacker') dLoss++; else aLoss++;
   }
-  // 15.h (v31.25, Tomas 2026-11-13): last-stand loss cap — when a Germanicus force is at 2 troops at the start of a
-  // battle round, it loses at most 1 troop that round, however many dice comparisons it loses. Same gates as Fight to
-  // the Death itself: both attack and defence; attacker only when he started the battle with 3+ troops and was reduced;
-  // defender qualifies from 1-2; off while recalled (perksOn). Counted on the force's TOTAL losses for the round,
-  // borrowed natives included (they still die first, 19.d). The surviving 1 troop then fights at +2 next round.
+  // 15.h (v32.28, Vidi 2026-12-02, Package A): the v31.25 last-stand loss cap (at 2 troops lose at most 1 per round) is REMOVED.
   const capped = [];
-  if (b.mode === 'attack' && aLoss > 1 && b.att.general && perksOn(state, b.att.player, 'germanicus')
-    && attForce(b) === 2 && (b.att.started ?? 2) >= 3) { capped.push({ side: 'attacker', player: b.att.player, saved: aLoss - 1 }); aLoss = 1; }
-  if (b.mode === 'attack' && dLoss > 1 && b.def.general && b.def.player && perksOn(state, b.def.player, 'germanicus')
-    && defForce(state, b) === 2) { capped.push({ side: 'defender', player: b.def.player, saved: dLoss - 1 }); dLoss = 1; }
   const bl = Math.min(aLoss, b.att.borrowed); b.att.borrowed -= bl; b.att.own -= aLoss - bl;   // borrowed troops die first (19.d)
   if (aLoss) emit(ctx, 'casualtiesApplied', { rule: '19.d', pub: { battleId: b.id, round: b.round, borrowed: bl, own: aLoss - bl } });
   if (bl) loseBorrowed(ctx, b, bl, 'battle');
@@ -1042,8 +1020,7 @@ export function attackPreview(state, data, a) {
       if (route.sea) perks.push({ side: 'attacker', general: 'pompey', applies: true, text: 'Pompey, Master of the Sea: 3 dice v 2 by sea, and no Road needed for a sea attack (15.d).', rule: '15.d' });
       else perks.push({ side: 'attacker', general: 'pompey', applies: false, text: 'Pompey: his sea perk only works at sea; this is a land attack (15.d). (His garrison -1 always applies.)', rule: '15.d' });
     } else if (myGen === 'germanicus') {
-      perks.push({ side: 'attacker', general: 'germanicus', applies: true, text: 'Germanicus, Fight to the Death: +1 to each die at 2 troops and +2 at 1, if this attack started with at least 3; at 2 troops the force loses at most 1 troop per round (15.h).', rule: '15.h' });
-      perks.push({ side: 'attacker', general: 'germanicus', applies: true, text: 'Germanicus: every die counts at least 2 — a 1 counts as 2 (15.h).', rule: '15.h' });
+      perks.push({ side: 'attacker', general: 'germanicus', applies: true, text: 'Germanicus, Fight to the Death: +1 to each die at 2 troops; +2 at 1 troop, once per battle — if this attack started with at least 3 (15.h).', rule: '15.h' });
       perks.push(wall
         ? { side: 'attacker', general: 'germanicus', applies: true, text: "Germanicus, Disciplined Advance: the defender's Wall is ignored for the whole battle (15.h).", rule: '15.h' }
         : { side: 'attacker', general: 'germanicus', applies: false, text: 'Germanicus, Disciplined Advance: no Wall to ignore here (15.h).', rule: '15.h' });
@@ -1053,12 +1030,9 @@ export function attackPreview(state, data, a) {
   if (t.owner) {
     const dg = playerOf(state, t.owner)?.general;
     if (dg?.at === a.target && S.generalPerksActive(state, t.owner)) {
-      if (dg.id === 'caesar' && !(withGeneral && myGen === 'caesar')) perks.push(attForceNow >= minFlee
-        ? { side: 'defender', general: 'caesar', applies: true, text: 'Defending Caesar: 1 of your troops flees at the start (a borrowed one first); it returns if Caesar loses (15.b).', rule: '15.b' }
-        : { side: 'defender', general: 'caesar', applies: false, text: 'Defending Caesar: you attack with a lone troop, so no one flees (15.b).', rule: '15.b' });
+      if (dg.id === 'caesar' && !(withGeneral && myGen === 'caesar')) perks.push({ side: 'defender', general: 'caesar', applies: false, text: 'Defending Caesar: no enemy troop flees when Caesar defends (15.b, v32.28).', rule: '15.b' });
       else if (dg.id === 'germanicus') {
-        perks.push({ side: 'defender', general: 'germanicus', applies: true, text: 'Defending Germanicus, Fight to the Death: +1 to each die at 2 troops and +2 at 1, even if the battle started that small; at 2 troops the force loses at most 1 troop per round (15.h).', rule: '15.h' });
-        perks.push({ side: 'defender', general: 'germanicus', applies: true, text: 'Defending Germanicus: every die counts at least 2 — a 1 counts as 2 (15.h).', rule: '15.h' });
+        perks.push({ side: 'defender', general: 'germanicus', applies: true, text: 'Defending Germanicus, Fight to the Death: +1 to each die at 2 troops; +2 at 1 troop, once per battle — even if the battle started that small (15.h).', rule: '15.h' });
       }
       else if (dg.id === 'scipio' || dg.id === 'pompey') perks.push({ side: 'defender', general: dg.id, applies: false, text: `Defending ${gName(dg.id)}: no perks when defending (${dg.id === 'scipio' ? '15.c' : '15.d'}).`, rule: dg.id === 'scipio' ? '15.c' : '15.d' });
     }

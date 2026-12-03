@@ -1,5 +1,16 @@
 [
  {
+  "version": "32.28",
+  "date": "2026-12-02",
+  "title": "Generals rebalance: Germanicus and Caesar",
+  "bullets": [
+   "Germanicus no longer has the minimum-2 die or the cap of 1 loss per round at 2 troops. He keeps +1 to each die at 2 troops, and his +2 at 1 troop now works once per battle.",
+   "Caesar's enemy troop now flees only when Caesar attacks, not when he defends. Scipio is unchanged.",
+   "The rules book, general cards, battle screen and the computer players' odds all follow the new rules.",
+   "Private build on branch generals-package-a; not published yet."
+  ]
+ },
+ {
   "version": "32.27",
   "date": "2026-12-02",
   "title": "The AI no longer peeks at rivals' hidden cards",

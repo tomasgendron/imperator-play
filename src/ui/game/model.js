@@ -793,38 +793,17 @@ export function fightToDeath(state, data, side) {
   if (isAtt && started < 3) return null;
   if (now > 2) return { troops: now, delta: 0 };
   if (now === 2) return { troops: 2, delta: 1 };
-  if (now === 1) return { troops: 1, delta: 2 };
+  if (now === 1) return b.fttdOnce?.[isAtt ? 'att' : 'def'] ? { troops: 1, delta: 0, used: true } : { troops: 1, delta: 2 };   // v32.28: the +2 is once per battle
   return null;
 }
 /** v31.13: the Fight to the Death line for the battle panel, from fightToDeath(). */
 export function fightToDeathLine(f) {
   if (!f) return null;
   if (f.delta === 1) return 'Germanicus, Fight to the Death: +1 to each die at 2 troops — live now: +1 (15.h)';
-  if (f.delta === 2) return 'Germanicus, Fight to the Death: +2 to the die at 1 troop — live now: +2 (15.h)';
-  return `Germanicus, Fight to the Death: +1 to each die at 2 troops, +2 at 1 troop — not yet (${f.troops} troops) (15.h)`;
+  if (f.delta === 2) return 'Germanicus, Fight to the Death: +2 to the die at 1 troop, once per battle — live now: +2 (15.h)';
+  if (f.used) return 'Germanicus, Fight to the Death: the +2 at 1 troop is already spent this battle (15.h)';
+  return `Germanicus, Fight to the Death: +1 to each die at 2 troops, +2 at 1 troop (once) — not yet (${f.troops} troops) (15.h)`;
 }
-/**
- * v31.25: Germanicus's die floor (15.h), as the battle screen lists it up front — a standing perk, live whenever
- * Germanicus is with the army and his perks are on (any troop count, attack or defence, never in a Senate Decree
- * battle). Returns { troops } or null when it cannot apply on `side` ('a' attacker, 'd' defender).
- */
-export function germanicusFloor(state, data, side) {
-  const b = state.battle; if (!b || b.mode !== 'attack') return null;
-  const isAtt = side === 'a';
-  const pid = isAtt ? b.att.player : b.def.player;
-  if (!pid) return null;
-  const pl = state.players.find(p => p.id === pid);
-  if (!pl?.general || pl.general.id !== 'germanicus') return null;
-  if (isAtt ? !b.att.general : !b.def.general) return null;
-  if (!generalPerksActive(state, pid)) return null;
-  return { troops: isAtt ? attForce(b) : defForce(state, b) };
-}
-/** v31.25: the die-floor line for the battle panel, from germanicusFloor(). */
-export function germanicusFloorLine(f) {
-  if (!f) return null;
-  return 'Germanicus: every die counts at least 2 — a 1 counts as 2 (15.h)';
-}
-
 /**
  * v31.13: per-die adjustment badges for the battle table. `raw` = the dice as rolled, `final` = the final dice, sorted
  * highest-first (as the engine emits them). Returns an array parallel to `final` with the +N added to each die (0 = unchanged),

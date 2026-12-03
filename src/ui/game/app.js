@@ -1015,7 +1015,7 @@ async function playEvents(events, before = null) {
         renderBattleHead(true); openBattlePop(); await sleep(spd(500)); break;
       case 'enemyFled': if (bv) addPerk(e.pub.side === 'defender' ? 'a' : 'd', `Caesar: one enemy troop flees before the battle (15.b)`); break;
       case 'generalPerkTriggered': if (bv) addPerk(e.actor === bv.defId && bv.defId ? 'd' : 'a', `${data.generalsById[e.pub.general]?.name ?? e.pub.general}: ${e.pub.reason ?? e.pub.effect} (${e.rule})`); break;
-      case 'lossCapped': if (bv) addPerk(e.pub.side === 'defender' ? 'd' : 'a', `Germanicus, Fight to the Death: last stand — at 2 troops, at most 1 troop lost this round (${e.pub.saved} saved) (15.h)`); break;
+      // v32.28 (Package A): lossCapped is no longer emitted (no last-stand cap); old logs still list it in the console only
       case 'cardPlayed': if (bv && data.cardDefsById[e.pub.def]?.type === 'battle') addBattleCard(e); showCardPlay(G.cardPlayPopup(events, i, s, data)); break;
       case 'elephantPanicked': panicBattleElephant(e); break;   // v32.25: hide a panicked Elephants! (figure, tag and classic badge)
       case 'resourceApplied': case 'resourceCardUsed': case 'coinMasterBonus': showCardPlay(G.cardPlayPopup(events, i, s, data)); break;   // v31.37: + the Coin Master shown (18.aa, 18.ab)
@@ -1232,13 +1232,7 @@ function refreshFightToDeath() {
       const cur = bv.perks?.[side]?.get('germanicus');
       if (!(cur && /\(15\.h\): \+\d$/.test(cur))) addPerk(side, G.fightToDeathLine(f), 'germanicus', true);   // a dice adjustment already fired: keep its label
     }
-    // v31.25: the die floor (15.h) is a standing perk — list it whenever Germanicus is with the army, at any troop count.
-    // A fired floor label ("... (15.h): +1") is the record of that round's die and is never overwritten by the generic line.
-    const fl = G.germanicusFloor(st(), data, side);
-    if (fl) {
-      const curFl = bv.perks?.[side]?.get('germanicusFloor');
-      if (!(curFl && /\(15\.h\): \+\d$/.test(curFl))) addPerk(side, G.germanicusFloorLine(fl), 'germanicusFloor', true);
-    }
+    // v32.28 (Package A): the die floor is gone, so there is no standing floor line any more.
   }
 }
 // ------------------------------------------------------------------ M7 item 1: the battle popup, front and centre (the Battle tab keeps the record)

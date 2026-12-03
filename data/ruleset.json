@@ -557,7 +557,7 @@
   },
   "caesarFledFromAttacker": {
    "value": "borrowedFirst",
-   "rule": "15.b, Q88 (Vidi 2026-10-21): when Caesar defends, a borrowed attacker troop flees first, an own one only if no borrowed is left; 'ownFirst' = the old default"
+   "rule": "15.b, Q88 (Vidi 2026-10-21; v32.28: unused — a defending Caesar no longer makes anyone flee, decided by Vidi 2026-12-02): when Caesar defends, a borrowed attacker troop flees first, an own one only if no borrowed is left; 'ownFirst' = the old default"
   },
   "bribeOwnAllyGold": {
    "value": 1,

@@ -782,7 +782,41 @@ export function chooseAction(state, data, opts = {}) {
     if (inActions && d.type !== 'END_TURN' && d.type !== 'PREVIEW_TARGET' && ACTION_COST.has(d.type) && unused <= 0) v = -Infinity;
     scored.push({ a, v });
   }
+  if (level === 'hard' && inActions && unused >= 2 && (cfg.lookahead?.depth ?? 1) >= 2) lookaheadRescore(scored, state, data, me, base, unused, cfg, level, opts.stats);
   return pickBest(scored);
+}
+
+/** v32.26 Hard two-step search (see AI_CONFIG.hard.lookahead). Mutates `scored` ({a, v}) for the top-N expandable candidates:
+ *  v += weight x max(0, best follow-up in the child state - best alternative already on offer). Expanded types are fully
+ *  deterministic (no dice, no draw), the child is a structuredClone made by applyAction (the live state and its rng are never
+ *  touched), and the follow-up reads only public data plus the AI's own hand — exactly what the 1-ply reads. */
+const EXPAND = new Set(['MOVE', 'BUY_TROOP', 'BUILD_ROAD', 'BUILD_WALL', 'BUY_CATAPULT', 'BUY_MERCHANT_SHIP', 'MOVE_MERCHANT_SHIP']);
+const FOLLOW = new Set(['ATTACK']);   // move-then-attack and spend-then-fight; other follow-ups are independent of the first action, so the 1-ply already ranks them
+function lookaheadRescore(scored, state, data, me, base, unused, cfg, level, stats) {
+  const L = cfg.lookahead; const topN = L.topN ?? 7; const w = L.weight ?? 1;
+  const idx = scored.map((x, i) => i).filter(i => scored[i].v > -Infinity && EXPAND.has(scored[i].a.type)).sort((i, j) => scored[j].v - scored[i].v || i - j).slice(0, topN);
+  if (!idx.length) return;
+  const costly = scored.filter(x => x.v > -Infinity && x.a.type !== 'END_TURN' && x.a.type !== 'PREVIEW_TARGET' && (EXPAND.has(x.a.type) || x.a.type === 'ATTACK' || x.a.type === 'ALLY'));
+  for (const i of idx) {
+    const cand = scored[i];
+    const child = after(state, data, cand.a); if (!child || child.phase !== 'turn' || topFrame(child) || child.turn.step !== 'actions' || child.winner) continue;
+    const others = Math.max(0.5, ...costly.filter(x => x !== cand).map(x => x.v));
+    const stc = lite(child); const baseC = evaluate(stc, data, me);
+    let bestF = -Infinity;
+    for (const d2 of legalActions(child, data, me)) {
+      if (!FOLLOW.has(d2.type)) continue;
+      if (d2.type === 'ATTACK') {
+        const max = d2.range?.max ?? d2.action.troops; const keep = S.minGarrison(child, data, d2.action.from).min;
+        for (const n of [...new Set([max, Math.max(1, max - keep), Math.max(1, Math.ceil(max * 0.75))])]) bestF = Math.max(bestF, attackValue(stc, data, me, { ...d2.action, troops: n }, baseC, cfg, level));
+        continue;
+      }
+      const c2 = -(S.unusedGold(child, data, me).gold - S.unusedGold(child, data, me, child.turn.actionsUsed + 1).gold) * W.gold;
+      const s2 = after(stc, data, d2.action);
+      if (s2) bestF = Math.max(bestF, evaluate(s2, data, me) - baseC + c2);
+    }
+    if (stats) stats.expanded = (stats.expanded ?? 0) + 1;
+    if (bestF > others) { cand.v += w * (bestF - others); if (stats) stats.boosted = (stats.boosted ?? 0) + 1; }
+  }
 }
 
 /** Plays the AI for `pid` until someone else must act (or the game ends). Returns {state, events, actions}. Handy for tests and bots. */

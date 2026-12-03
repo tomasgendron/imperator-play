@@ -59,6 +59,12 @@ export const AI_CONFIG = Object.freeze({
     roadEarlyBonus: 10,          // extra value for a Road that grows the Roma-reaching network
     roadEarlyRounds: 12,         // "early" = through this round
     borderBias: 6,               // prefer moving / buying troops on a province next to a strong rival
+    // v32.26 (Vidi 2026-12-02, Q262 "Build A for Hard"): a two-step search inside the Actions step. The top `topN` deterministic
+    // action-costing candidates (move, buy troops, road, wall, catapult, ship) are applied on a clone and credited with the best
+    // follow-up action of the same turn (move-then-attack, spend-then-fight), counted only where it beats what the other candidates
+    // already offer. Draw / roll / hidden-info actions (cards, Game Roll, END_TURN) keep their fixed estimates and are never expanded.
+    // Hard only; Normal and Easy never read this. depth 1 = off.
+    lookahead: Object.freeze({ depth: 2, topN: 6, weight: 1 }),
   }),
 });
 export const aiConfig = (opts = {}) => (opts.config ? { ...AI_CONFIG, ...opts.config, attack: { ...AI_CONFIG.attack, ...(opts.config.attack ?? {}) } } : AI_CONFIG);

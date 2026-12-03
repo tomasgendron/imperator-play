@@ -1,5 +1,15 @@
 [
  {
+  "version": "32.26",
+  "date": "2026-12-02",
+  "title": "Hard thinks two steps ahead inside a turn (private build, not published)",
+  "bullets": [
+   "The Hard AI now looks one step further inside its own turn: it tries its best few moves or purchases and checks whether they open a better attack right after (move then attack, buy then fight).",
+   "It still never peeks at hidden cards or dice, and Normal and Easy play exactly as before.",
+   "Private build on branch ai-lookahead; not published yet."
+  ]
+ },
+ {
   "version": "32.25",
   "date": "2026-12-02",
   "title": "Elephant Panic! hides the panicked elephant on the battle screen",

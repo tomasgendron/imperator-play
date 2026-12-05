@@ -1,5 +1,16 @@
 [
  {
+  "version": "32.33",
+  "date": "2026-12-05",
+  "title": "The AI turn summary names who was hit",
+  "bullets": [
+   "The AI turn summary now says who each action or card was aimed at and what happened, for example \"Played Bandits on the Road! against Tomas: took 2 Gold (their Merchant Bonus).\"",
+   "Battle lines name the defender and the result: \"Marcus attacked Tomas in Swiss: won, took the province, lost 1 troop (defender lost 3).\"",
+   "A card that had no effect, or a revolt that was blocked, says so.",
+   "No more double punctuation like \"Played Bandits on the Road!.\""
+  ]
+ },
+ {
   "version": "32.32",
   "date": "2026-12-04",
   "title": "Augustus builds Roads without spending an action",

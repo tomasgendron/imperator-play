@@ -1353,15 +1353,132 @@ export function aiTurnSummary(events, state, data, playerId) {
   const gained = [], rolls = [], actions = [], battles = [];
   let open = null, sawDecree = false;
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-  for (const e of events ?? []) {
+  // ---- v32.33 (Q281): player-targeting actions and cards name the victim and, where the events say, the effect.
+  const evs = events ?? [];
+  const pname = id => state.players?.find(x => x.id === id)?.name ?? id ?? null;
+  const isPlayer = id => !!id && !!state.players?.some(x => x.id === id);
+  const used = new Set();   // effect events folded into their "Played …" line
+  const ownerText = id => (isPlayer(id) ? `${pname(id)}’s ` : '');
+  const troops = n => plural(n ?? 0, 'troop');
+  const gold = n => `${n} Gold`;
+  /** Events after index i that belong to the card played at i (until the next cardPlayed or turn end). */
+  const after = (i, types) => { const out = []; for (let j = i + 1; j < evs.length; j++) { const t = evs[j].type; if (t === 'cardPlayed' || t === 'turnEnded') break; if (types.includes(t)) out.push([j, evs[j]]); } return out; };
+  /** The effects of a Rome Is Displeased card on `hit`, from the events after index i (folded into the line that names it). */
+  function displeasedFx(i, hit) {
+    const fx = [];
+    for (let j = i + 1; j < evs.length; j++) {
+      const d = evs[j]; if (d.type === 'cardPlayed' || d.type === 'turnEnded' || d.type === 'displeasedDrawn') break;
+      if (d.pub?.player !== hit) continue;
+      if (d.type === 'generalRecalled') fx.push('the general is recalled to Roma');
+      else if (d.type === 'goldConfiscated') fx.push(`lost ${gold(d.pub.lost)}`);
+      else if (d.type === 'provinceRemoved') fx.push(`lost ${prov(d.pub.province)}`);
+      else if (d.type === 'troopsStolen') fx.push(`${troops(d.pub.total)} taken to Roma`);
+      else if (d.type === 'cardsTaxed') fx.push(`${plural(d.pub.n, 'saved card')} taxed`);
+      else if (d.type === 'saturnaliaBegan') fx.push('no Roman may attack another Roman for a round');
+      else if (d.type === 'displeasedNoEffect') fx.push(`no effect (${d.pub.reason})`);
+      else if (d.type === 'displeasedDeferred') fx.push('takes effect at the next Resources step');
+      else continue;
+      used.add(j);
+    }
+    return fx;
+  }
+  function cardLine(i, e) {
+    const p = e.pub ?? {}; const nm = card(p.def); const def = p.def;
+    const fold = list => list.map(([j]) => used.add(j));
+    const own = x => x?.pub?.player === playerId;
+    if (def === 'bandits_on_the_road') {
+      const hits = after(i, ['banditsPlayed']).filter(([, x]) => own(x)); fold(hits);
+      if (!hits.length) return `Played ${nm}: no effect.`;
+      return hits.map(([, x]) => `Played ${nm} against ${pname(x.pub.victim)}: took ${gold(x.pub.gold)} (their Merchant Bonus).`).join(' ');
+    }
+    if (def === 'spy_in_the_tent') {
+      const hits = after(i, ['spyPlayed']).filter(([, x]) => own(x)); fold(hits);
+      if (!hits.length) return `Played ${nm}: no effect.`;
+      return hits.map(([, x]) => `Played ${nm} on ${pname(x.pub.victim)}: stole ${card(x.pub.def)}.`).join(' ');
+    }
+    if (def === 'treason') {
+      const hits = after(i, ['treasonPlayed']).filter(([, x]) => own(x)); fold(hits);
+      if (!hits.length) return `Played ${nm}: no effect.`;
+      return hits.map(([, x]) => {
+        const leader = x.pub.leader;
+        const drew = []; for (let j = evs.indexOf(x) + 1; j < evs.length; j++) { const d = evs[j]; if (d.type === 'cardPlayed' || d.type === 'turnEnded') break; if (d.type === 'displeasedDrawn' && d.pub?.player === leader) { drew.push(d); used.add(j); } }
+        const fx = drew.length ? displeasedFx(evs.indexOf(drew[0]), leader) : [];
+        const what = drew.length ? `made ${pname(leader)} draw ${drew.map(d => card(d.pub.def)).join(', ')}${fx.length ? ` (${fx.join('; ')})` : ''}` : `made the game leader, ${pname(leader)}, draw a Rome Is Displeased card`;
+        return `Played ${nm} on ${pname(leader)}: ${what}.`;
+      }).join(' ');
+    }
+    if (def === 'revolt') {
+      const hits = after(i, ['revoltInspired']).filter(([, x]) => own(x)); fold(hits);
+      if (!hits.length) return `Played ${nm}: no effect.`;
+      return hits.map(([, x]) => {
+        const provId = x.pub.province, owner = x.pub.owner;
+        let res = 'the revolt is still being resolved';
+        for (let j = evs.indexOf(x) + 1; j < evs.length; j++) {
+          const d = evs[j]; if (d.type === 'turnEnded') break;
+          if (d.pub?.province !== provId) continue;
+          if (d.type === 'revoltBlocked') { res = `${pname(d.pub.player)} blocked it with Kill Revolt leader!`; used.add(j); break; }
+          if (d.type === 'provinceRevolted') { res = `it revolted (${d.pub.killed} killed, ${d.pub.survivors} survived)`; used.add(j); break; }
+          if (d.type === 'revoltImmune') { res = `it did not revolt (${d.pub.reason ?? 'immune'})`; used.add(j); break; }
+        }
+        return `Played ${nm} on ${ownerText(owner)}${prov(provId)}: ${res}.`;
+      }).join(' ');
+    }
+    if (def === 'assassin') {
+      const hits = after(i, ['troopsAssassinated']).filter(([, x]) => own(x)); fold(hits);
+      if (!hits.length) return `Played ${nm}: no effect.`;
+      const parts = hits.map(([, x]) => `${ownerText(x.pub.owner)}${prov(x.pub.province)} lost ${troops(x.pub.n)}`);
+      const victims = [...new Set(hits.map(([, x]) => x.pub.owner).filter(isPlayer))].map(pname);
+      return `Played ${nm}${victims.length ? ` against ${victims.join(' and ')}` : ''}: ${parts.join('; ')}.`;
+    }
+    if (def === 'bribe_the_ally') {
+      const hits = after(i, ['allyBribed', 'allyMadeConquered']).filter(([, x]) => own(x)); fold(hits);
+      if (!hits.length) return `Played ${nm}: no effect.`;
+      return hits.map(([, x]) => x.type === 'allyMadeConquered'
+        ? `Played ${nm} on own allied ${prov(x.pub.province)}: it became conquered (+${x.pub.prestige ?? 1} Prestige).`
+        : `Played ${nm} on ${ownerText(x.pub.from)}${prov(x.pub.province)}: it switched to ${pname(playerId)} as an ally (paid ${gold(x.pub.gold)}${x.pub.lost ? `, ${troops(x.pub.lost)} lost` : ''}${x.pub.fled ? `, ${troops(x.pub.fled)} fled` : ''}).`).join(' ');
+    }
+    if (def === 'busy_little_bee') {
+      const hits = after(i, ['displeasedRedirected']).filter(([, x]) => own(x)); fold(hits);
+      if (!hits.length) return `Played ${nm}.`;
+      return hits.map(([j, x]) => { const fx = displeasedFx(j, x.pub.to); return `Played ${nm} on ${pname(x.pub.to)}: redirected ${card(x.pub.def)} onto them (paid ${gold(x.pub.gold)})${fx.length ? `: ${fx.join('; ')}` : ''}.`; }).join(' ');
+    }
+    if (def === 'kill_revolt_leader') {
+      const hits = after(i, ['revoltBlocked']).filter(([, x]) => own(x)); fold(hits);
+      if (!hits.length) return `Played ${nm}.`;
+      return hits.map(([, x]) => {
+        const inspired = evs.find(y => y.type === 'revoltInspired' && y.pub?.province === x.pub.province && y.pub?.owner === playerId);
+        const by = inspired ? ` started by ${pname(inspired.pub.player)}` : '';
+        return `Played ${nm}: blocked the revolt in ${prov(x.pub.province)}${by}.`;
+      }).join(' ');
+    }
+    if (def === 'elephant_panic') {
+      const hits = after(i, ['elephantPanicked']).filter(([, x]) => own(x)); fold(hits);
+      if (!hits.length) return `Played ${nm}.`;
+      return hits.map(([, x]) => `Played ${nm}${isPlayer(x.pub.opponent) ? ` on ${pname(x.pub.opponent)}` : ''}: their Elephants! is out of the fight.`).join(' ');
+    }
+    if (def === 'sneak_attack_sea') {
+      const hits = after(i, ['attackDeclared']).filter(([, x]) => own(x));
+      if (!hits.length) return `Played ${nm}.`;
+      const [, x] = hits[0];
+      return `Played ${nm} against ${isPlayer(x.pub.defender) ? `${pname(x.pub.defender)} in ` : ''}${prov(x.pub.target)} (from ${prov(x.pub.from)}).`;
+    }
+    if (def === 'forced_march') return `Played ${nm}: 3 actions this turn.`;
+    return `Played ${nm}.`;
+  }
+  for (let ei = 0; ei < evs.length; ei++) {
+    const e = evs[ei];
     const p = e.pub ?? {};
-    if (e.type === 'attackDeclared' && p.player === playerId) { open = { place: prov(p.target), rounds: [] }; continue; }
+    if (e.type === 'attackDeclared' && p.player === playerId) { open = { place: prov(p.target), rounds: [], defender: p.defender ?? null, sneak: !!p.sneak }; continue; }
     if (open && e.type === 'battleRoundResolved') { open.rounds.push(p); continue; }
+    if (open && e.type === 'reinforcementsCalled' && p.player !== playerId) { open.horn = { player: p.player, from: p.from, troops: p.troops }; continue; }   // v32.33 (Q281): the defender's Horn of Titus Pullus! is named in the battle line
     if (open && e.type === 'battleEnded') {
       const aLoss = open.rounds.reduce((t, r) => t + (r.attackerLoss ?? 0), 0);
       const dLoss = open.rounds.reduce((t, r) => t + (r.defenderLoss ?? 0), 0);
-      const how = p.outcome === 'conquered' ? 'won' : p.outcome === 'retreat' ? 'retreated' : 'lost';
-      battles.push(`${name} attacked ${open.place} and ${how}, lost ${plural(aLoss, 'troop')} (defender lost ${dLoss}).`);
+      const def = p.defender ?? open.defender;
+      const who = isPlayer(def) ? `${pname(def)} in ` : '';
+      const res = p.outcome === 'conquered' ? 'won, took the province' : p.outcome === 'fled' ? 'won, the defender fled' : p.outcome === 'retreat' ? 'retreated' : p.outcome === 'loyaltyWipe' ? 'lost the army to desertion' : 'lost the battle';
+      const horn = open.horn ? ` (${isPlayer(open.horn.player) ? pname(open.horn.player) + ' ' : ''}called ${troops(open.horn.troops)} with Horn of Titus Pullus! from ${prov(open.horn.from)})` : '';
+      battles.push(`${name} attacked ${who}${open.place}${open.sneak ? ' (Sneak Attack from the Sea!)' : ''}${horn}: ${res}, lost ${plural(aLoss, 'troop')} (defender lost ${dLoss}).`);
       open = null; continue;
     }
     if (['diceRolled', 'battleRoundRolled', 'battleDiceAdjusted', 'battleStarted', 'actionSpent', 'stepStarted', 'turnStarted', 'turnEnded', 'casualtiesApplied', 'borrowDecided', 'battleCardsCommitted', 'battleCardsSkipped', 'battleCardsSpent', 'battleCardsReturned', 'perkChosen', 'generalPerkTriggered', 'enemyFled'].includes(e.type)) continue;
@@ -1384,14 +1501,18 @@ export function aiTurnSummary(events, state, data, playerId) {
       case 'gameRollResolved': if (mine(e)) rolls.push(p.kind === 'rome' ? `Game Roll ${p.value}: Rome Roll.` : p.kind === 'decree' ? `Game Roll ${p.value}: Senate Decree.` : `Game Roll ${p.value}.`); break;
       case 'gameRollRerolled': if (mine(e)) rolls.push(p.reason === 'senateSatisfied' ? `Senate satisfied with Carthage: ${p.value} was rolled again (16.n).` : `Early-game protection: ${p.value} was rolled again.`); break;
       case 'romeRoll': if (mine(e) || p.roller === playerId) rolls.push(`Rome Roll${p.number != null ? ' ' + p.number : ''}.`); break;
-      case 'romeTaxPaid': if (p.player === playerId) rolls.push(p.nothing ? 'Rome Roll: paid nothing.' : p.troop ? 'Rome Roll: paid a troop.' : `Rome Roll: paid ${p.gold} Gold.`); break;
+      case 'romeTaxPaid': if (p.player === playerId) rolls.push(p.nothing ? 'Rome Roll: paid nothing.' : p.troop ? 'Rome Roll: paid a troop.' : `Rome Roll: paid ${p.gold} Gold${isPlayer(p.to) && p.to !== playerId ? ` to ${pname(p.to)}, who holds Roma` : ''}.`); break;
       case 'senateDecree': if (e.actor === playerId || p.player === playerId) rolls.push(`Senate Decree ${p.number}: legions against Carthage.`); break;
       case 'decreeBattle': if (sawDecree || p.roller === playerId) rolls.push(`Senate Decree: ${p.legions} legion${p.legions === 1 ? '' : 's'} attack Carthage.`); break;
       case 'decreeResolved': if (sawDecree) rolls.push(`Senate Decree result: ${p.result}.`); break;
       case 'revoltRoll': if (mine(e)) rolls.push(p.provinces?.length ? `Revolt Roll ${p.value}: ${p.provinces.map(prov).join(', ')} revolt.` : `Revolt Roll ${p.value}: nothing revolts.`); break;
       case 'revoltRollSkipped': if (p.player === playerId) rolls.push('No Revolt Roll.'); break;
       case 'provinceRevolted': if (p.player === playerId) rolls.push(`${prov(p.province)} revolted (${p.killed} killed, ${p.survivors} survived).`); break;
-      case 'displeasedDrawn': if (p.player === playerId) rolls.push(`Drew Rome Is Displeased: ${card(p.def)}.`); break;
+      case 'displeasedDrawn': if (p.player === playerId && !used.has(ei)) {
+        const redirected = evs.slice(ei + 1).find(x => x.type === 'displeasedRedirected' && x.pub?.player === playerId && x.pub?.def === p.def);
+        const fx = redirected ? [] : displeasedFx(ei, playerId);
+        rolls.push(`Drew Rome Is Displeased: ${card(p.def)}${redirected ? ` (redirected onto ${pname(redirected.pub.to)})` : fx.length ? `: ${fx.join('; ')}` : ''}.`);
+      } break;
       case 'troopsMoved': if (p.player === playerId) actions.push(`Moved ${plural(p.troops, 'troop')} ${prov(p.from)} → ${prov(p.to)}.`); break;
       case 'provinceAllied': if (p.player === playerId) actions.push(`Allied with ${prov(p.province)}.`); break;
       case 'roadBuilt': if (p.player === playerId) actions.push(`Built a Road in ${prov(p.province)}.`); break;
@@ -1401,8 +1522,8 @@ export function aiTurnSummary(events, state, data, playerId) {
       case 'troopsBought': if (p.player === playerId) actions.push(`Bought ${plural(p.n ?? 1, 'troop')} in ${prov(p.province)} for ${p.gold} Gold.`); break;
       case 'prestigeBought': if (p.player === playerId) actions.push(`Bought 1 Prestige for ${p.gold} Gold.`); break;
       case 'gameCardBought': if (p.player === playerId) actions.push('Bought a Game Card.'); break;
-      case 'cardPlayed': if (p.player === playerId) actions.push(`Played ${card(p.def)}.`); break;
-      case 'spyPlayed': if (p.player === playerId) actions.push(`Stole ${card(p.def)} from ${state.players?.find(x => x.id === p.victim)?.name ?? p.victim}.`); break;   // v31.41 (18.af): the stolen card is public, so the AI's summary names it too
+      case 'cardPlayed': if (p.player === playerId) actions.push(cardLine(ei, e)); break;
+      case 'spyPlayed': if (p.player === playerId && !used.has(ei)) actions.push(`Stole ${card(p.def)} from ${state.players?.find(x => x.id === p.victim)?.name ?? p.victim}.`); break;   // v31.41 (18.af): the stolen card is public, so the AI's summary names it too
       case 'cardSold': if (p.player === playerId) actions.push(`Sold ${card(p.card)} for ${p.gold} Gold.`); break;
       case 'generalMoved': if (p.player === playerId) actions.push(`Moved the general to ${prov(p.to)}.`); break;
       case 'nativesRolled': if (mine(e)) actions.push(`Scouted ${prov(p.province)}: ${p.count} natives.`); break;
@@ -1417,6 +1538,7 @@ export function aiTurnSummary(events, state, data, playerId) {
     { title: 'Actions', lines: actions },
     { title: 'Battles', lines: battles },
   ].filter(s => s.lines.length);
+  for (const sec of sections) sec.lines = sec.lines.map(l => l.replace(/([!?])\.(\s|$)/g, '$1$2'));   // v32.33 (Q281): no "Road!." / "Bee?."
   return { player: playerId, name, turn, sections, skip: sections.length === 0 };
 }
 /** Attack Builder facts (items 2, 3, 5): the engine's attack preview for the chosen variant. */

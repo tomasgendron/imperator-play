@@ -60,7 +60,7 @@ export const assassinTargets = (state, pid, data = null) => Object.keys(state.pr
 /** How many troops the Assassin must kill: as many as legally possible, up to 2 (18.e). */
 export const assassinKills = (state, data, pid) => Math.min(data.rules.assassin?.kills ?? 2, assassinTargets(state, pid, data).reduce((t, id) => t + strikeTroops(state, id) - 1, 0));
 /** Bandits on the Road! targets (18.ae): rivals whose current Merchant Bonus is above 0 — the same road-network formula the
- * Resources step pays (22.b), Augustus +1 included. A rival with no bonus cannot be robbed. */
+ * Resources step pays (22.b), Augustus +2 included since v32.30. A rival with no bonus cannot be robbed. */
 export const banditTargets = (state, data, pid) => rivals(state, pid).map(id => ({ player: id, bonus: S.merchantBonusFor(state, data, id, S.roadNetwork(state, data, id).roads) })).filter(t => t.bonus > 0);
 /** Spy in the Tent! targets (18.af): rivals holding at least 1 Game Card in hand. Resource cards live in savedResources and
  * Displeased cards never sit in a hand, so the hand IS the Game Cards; the deck filter in apply is a safety net. */

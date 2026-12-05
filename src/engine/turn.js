@@ -591,7 +591,7 @@ define('BUY_MERCHANT_SHIP', {
   turn: true,
   run(ctx, a) {
     const { state, data } = ctx; const pid = active(ctx); const pl = mustPlayer(state, pid);
-    const cost = data.rules.costs.merchantShip;
+    const cost = S.shipCost(state, data, pid);   // v32.30 (Q271/Q273): 0 for Pompey
     check(a.a && a.b && a.a !== a.b, 'BAD_LINK', 'Name the two provinces the sea link joins (22.c).', '22.c');
     const [x, y] = a.a < a.b ? [a.a, a.b] : [a.b, a.a];
     check(S.isSeaLink(data, x, y), 'NOT_A_SEA_LINK', `${nm(data, x)} and ${nm(data, y)} are not joined by sea (22.c).`, '22.c');

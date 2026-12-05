@@ -53,8 +53,6 @@ export function summonBonusText(state, data, pid, side) {
     if (pk.id === 'sea_master' && att && b.sea) out.push(`+${Math.max(1, (R.pompeyDiceSea ?? 3) - (R.attackerDiceSea ?? 2))} die at sea`);
     if (pk.id === 'fight_to_the_death') out.push(`+${pr.delta ?? 2} per die at ${pr.whenOwnTroops ?? 1} troop`);
     if (pk.id === 'disciplined_advance' && att && b.mode === 'attack' && state.provinces[b.target]?.walls?.length) out.push('ignores the Wall');
-    if (pk.id === 'reroll_lowest' && !started) out.push('rerolls his lowest die in round 1');   // v32.29 (Q268, 15.d)
-    if (pk.id === 'road_defence' && !att && !started && state.provinces[b.target]?.road) out.push('Road Defence: 3 dice in rounds 1-2');   // v32.29 (Q268, 15.e)
   }
   return out.join(', ');
 }
@@ -230,9 +228,10 @@ export function legalActions(state, data) {
     const act = unused > 0;
     if (act && gold >= data.itemsById.catapult.cost.gold) add({ type: 'BUY_CATAPULT' }, `Buy a Catapult (${data.itemsById.catapult.cost.gold} Gold)`);
     if (act && gold >= c.prestige) add({ type: 'BUY_PRESTIGE' }, `Buy 1 Prestige (${c.prestige} Gold)`);
-    if (act && gold >= c.merchantShip) for (const link of S.seaLinks(data)) {
+    const shipC = S.shipCost(state, data, who);   // v32.30 (Q271/Q273): 0 for Pompey
+    if (act && gold >= shipC) for (const link of S.seaLinks(data)) {
       if (S.hasShip(state, who, link.a, link.b) || !S.shipTouchesOwnCoast(state, data, who, link.a, link.b)) continue;
-      add({ type: 'BUY_MERCHANT_SHIP', a: link.a, b: link.b }, `Merchant ship ${nm(data, link.a)}–${nm(data, link.b)} (${c.merchantShip} Gold)`);
+      add({ type: 'BUY_MERCHANT_SHIP', a: link.a, b: link.b }, `Merchant ship ${nm(data, link.a)}–${nm(data, link.b)} (${shipC === 0 ? 'free' : shipC + ' Gold'})`);
     }
     if (act) for (const ship of S.shipsOf(state, who)) for (const link of S.seaLinks(data)) {
       if (ship.a === link.a && ship.b === link.b) continue;
@@ -245,7 +244,7 @@ export function legalActions(state, data) {
       if (gold >= c.troops3) add({ type: 'BUY_TROOP', province: id, n: 3 }, `Buy 3 troops in ${nm(data, id)} (${c.troops3} Gold)`);
       if (gold >= c.gameCardGold && state.provinces[id].troops > c.gameCardTroops) add({ type: 'BUY_GAME_CARD', fromProvince: id }, `Buy a Game Card — Cost: ${c.gameCardGold} Gold + ${c.gameCardTroops} troop (the troop from ${nm(data, id)})`);
       const road = S.roadCost(state, data, who);
-      if (gold >= road && !state.provinces[id].road) add({ type: 'BUILD_ROAD', province: id }, `Build a Road in ${nm(data, id)} (${road} Gold)`);
+      if (gold >= road && !state.provinces[id].road) add({ type: 'BUILD_ROAD', province: id }, `Build a Road in ${nm(data, id)} (${road === 0 ? 'free' : road + ' Gold'})`);
       if (gold >= c.wall && !state.provinces[id].walls.length) add({ type: 'BUILD_WALL', province: id }, `Build a Wall in ${nm(data, id)} (${c.wall} Gold, defends from all sides, 19.k)`);
     }
     // cards played by hand in the Actions step (18.h): not an action, two per turn, held since an earlier turn

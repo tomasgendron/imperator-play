@@ -1,5 +1,26 @@
 [
  {
+  "version": "32.31",
+  "date": "2026-12-04",
+  "title": "Advice from your general",
+  "bullets": [
+   "Click your general's card to read a parchment scroll, \"Advice from [General]\", with two to four short pieces of advice in your general's voice.",
+   "The advice points out thinly guarded provinces, enemies massed on a border, Roads and ships that could extend your Merchant Bonus, idle Gold, Prestige within reach and your general's own perks.",
+   "Advice only: no rules change. The phone layout shows the same scroll."
+  ]
+ },
+ {
+  "version": "32.30",
+  "date": "2026-12-04",
+  "title": "Generals rebalance: Caesar, Pompey and Augustus",
+  "bullets": [
+   "Caesar: when he attacks a force of 3 or more troops, one enemy troop flees at the start; if Caesar wins, that troop is lost and does not join him; if he loses or retreats, it returns home.",
+   "Pompey: he no longer rerolls his lowest die. The Merchant ships that join his Roads across the sea for Merchant Bonuses now cost him nothing. Sea moves and sea attacks are unchanged.",
+   "Augustus: Road Defence is removed. His Roads are free, and he adds +2 Gold to an earned Merchant Bonus (was +1).",
+   "Private build on branch generals-q273; not published yet."
+  ]
+ },
+ {
   "version": "32.29",
   "date": "2026-12-03",
   "title": "Generals rebalance: Pompey, Augustus and Caesar",

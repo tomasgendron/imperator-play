@@ -805,27 +805,6 @@ export function fightToDeathLine(f) {
   return `Germanicus, Fight to the Death: +1 to each die at 2 troops, +2 at 1 troop (once) — not yet (${f.troops} troops) (15.h)`;
 }
 /**
- * v32.29 (Q268): the Pompey reroll (15.d) and Augustus Road Defence (15.e) lines for the battle panel, up front.
- * side 'a' attacker, 'd' defender. Returns [] when neither applies on that side (Senate Decree battles have no perks).
- */
-export function q268PerkLines(state, data, side) {
-  const b = state.battle; if (!b || b.mode !== 'attack') return [];
-  const isAtt = side === 'a';
-  const pid = isAtt ? b.att.player : b.def.player;
-  if (!pid || (isAtt ? !b.att.general : !b.def.general) || !generalPerksActive(state, pid)) return [];
-  const gid = state.players.find(p => p.id === pid)?.general?.id;
-  const out = [];
-  if (gid === 'pompey') out.push(b.round <= 1
-    ? 'Pompey: in the first round he rerolls his lowest die; the new result stands (15.d)'
-    : 'Pompey: his first-round reroll of his lowest die is used (15.d)');
-  if (gid === 'augustus' && !isAtt) {
-    if (!state.provinces[b.target]?.road) out.push('Defending Augustus: Road Defence needs a Road in this province (15.e)');
-    else out.push(b.round <= 2 ? 'Defending Augustus, Road Defence: 3 dice instead of 2 in rounds 1-2 (15.e)' : 'Defending Augustus, Road Defence: only in rounds 1-2 — over now (15.e)');
-  }
-  return out;
-}
-
-/**
  * v31.13: per-die adjustment badges for the battle table. `raw` = the dice as rolled, `final` = the final dice, sorted
  * highest-first (as the engine emits them). Returns an array parallel to `final` with the +N added to each die (0 = unchanged),
  * so the table can mark the die a perk adjusted — ALL adjustments, not just Fight to the Death: Elephants! (18.b) and Moral
@@ -908,7 +887,7 @@ export function soundPlan(events, state = null) {
   return events.map(e => {
     if (e.type === 'gameWon') return [];
     if (e.type === 'diceRolled') {
-      if (['battleRound', 'battleAttack', 'battleDefence', 'pompeyReroll'].includes(e.pub.purpose)) return []; // the round sound covers them
+      if (['battleRound', 'battleAttack', 'battleDefence'].includes(e.pub.purpose)) return []; // the round sound covers them
       const k = e.pub.purpose + ':' + (e.actor ?? ''); if (seen.has(k)) return []; seen.add(k);
     }
     if (e.type === 'battleRoundRolled' && e.pub.round > 1) return [];

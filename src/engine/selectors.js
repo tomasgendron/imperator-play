@@ -339,18 +339,25 @@ export function merchantBonusGold(roads, data) {
   if (n < min) return 0;
   return (n - min + 1) * per;
 }
-/** Augustus adds +1 only to a Merchant Bonus that was actually earned. */
+/** Augustus adds +2 (v32.30, Q271/Q273; before: +1) only to a Merchant Bonus that was actually earned. */
 export function merchantBonusFor(state, data, pid, roads) {
   const base = merchantBonusGold(roads, data);
   const pl = state.players?.find(p => p.id === pid);
-  if (base > 0 && pl?.general?.id === 'augustus' && generalPerksActive(state, pid)) return base + 1;
+  if (base > 0 && pl?.general?.id === 'augustus' && generalPerksActive(state, pid)) return base + 2;   // v32.30 (Q271/Q273): +2 Gold in total on top, was +1
   return base;
 }
-/** Augustus builds Roads for 1 Gold. Everyone else pays the ruleset price. */
+/** Augustus builds Roads for free (v32.30, Q271/Q273; before: 1 Gold). Everyone else pays the ruleset price. */
 export function roadCost(state, data, pid) {
   const pl = state.players?.find(p => p.id === pid);
-  if (pl?.general?.id === 'augustus' && generalPerksActive(state, pid)) return 1;
+  if (pl?.general?.id === 'augustus' && generalPerksActive(state, pid)) return 0;   // v32.30 (Q271/Q273): Augustus's Roads are free, was 1 Gold
   return data.rules.costs.road;
+}
+/** v32.30 (Q271/Q273, 15.d): Pompey's Merchant ships — the sea links that join his Roads for Merchant Bonuses — cost him nothing.
+ * Moving a ship was already free, and sea moves and sea attacks are unchanged. */
+export function shipCost(state, data, pid) {
+  const pl = state.players?.find(p => p.id === pid);
+  if (pl?.general?.id === 'pompey' && generalPerksActive(state, pid)) return 0;
+  return data.rules.costs.merchantShip;
 }
 /** v32.14 (22.f removed): Gold a player COULD turn into Prestige by buying it (22.g) — one per full 20 Gold.
  * Used by the AI only, to judge who is closest to winning (ai.js towardWin); held Gold no longer grants

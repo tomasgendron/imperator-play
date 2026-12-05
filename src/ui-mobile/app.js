@@ -8,8 +8,9 @@
 import { loadGameData, datasetFor } from '../ui/loadData.js';
 import { resolveAsset } from '../ui/assets.js';
 import { setupChoices, checkSetup, current } from '../ui/consoleModel.js';
-import { topFrame, whoActs, saturnaliaActive, totalTroops, provincesOf as ownedBy, shipSegments, mapLinkSvg, roadNetwork, merchantBonusFor, shipBuyProvinces, sellGold, aiDifficultyLabel } from '../engine/index.js';
+import { topFrame, whoActs, saturnaliaActive, totalTroops, provincesOf as ownedBy, shipSegments, mapLinkSvg, roadNetwork, merchantBonusFor, shipCost, shipBuyProvinces, sellGold, aiDifficultyLabel } from '../engine/index.js';
 import * as G from '../ui/game/model.js';
+import { generalAdvice, adviceScrollHtml } from '../ui/game/advice.js';   // v32.31: "Advice from [General]" scroll on the player / General sheet
 import { createSound } from '../ui/game/sound.js';
 import { createController } from '../ui/core/controller.js';
 import { createMapView } from './map.js';
@@ -18,6 +19,7 @@ import { createHost, onlineSave, joinLink } from './host.js';
 import * as Chat from '../net/chat.js';   // v31.27 (Update 2): the in-game player chat (Menu → 💬 Chat)
 import { forgetSeat, parseJoin } from '../net/seats.js';
 import { renderTestSetupPage, renderTweakPanel } from '../ui/game/testSetup.js';   // v31.33 Test Mode (shared renderer with the desktop)
+const goldPrice = c => (c === 0 ? 'free' : `${c} Gold`);   // v32.30 (Q271/Q273): free Roads for Augustus, free Merchant ships for Pompey
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1056,12 +1058,12 @@ function openBuildList() {
   if (!rest.length) { if (buys.length) openShipBuy(); return; }
   openList('Build', rest, 'Roads, Walls, the Catapult, and moving a Merchant ship. A saved Road or Wall card builds for free.');
   if (!buys.length) return;
-  $('#sheet .sh-body')?.insertAdjacentHTML('afterbegin', `<button type="button" class="btn gold wide" id="mShipBuy">Buy Merchant ship · ${data.rules.costs.merchantShip} Gold</button>`);
+  $('#sheet .sh-body')?.insertAdjacentHTML('afterbegin', `<button type="button" class="btn gold wide" id="mShipBuy">Buy Merchant ship · ${goldPrice(shipCost(st(), data, whoActs(st())))}</button>`);
   const b = $('#mShipBuy'); if (b) b.onclick = () => openShipBuy();
 }
 /** Buy a Merchant ship: picture, then one of your coastal provinces, then a sea-linked partner. */
 function openShipBuy() {
-  const cost = data.rules.costs.merchantShip;
+  const cost = shipCost(st(), data, whoActs(st()));   // v32.30 (Q271/Q273): 0 = free for Pompey
   let first = null, second = null;
   const draw = () => {
     const s = st(); const pid = whoActs(s);
@@ -1071,9 +1073,9 @@ function openShipBuy() {
     const step2 = first ? shipBuyProvinces(s, data, pid, first) : [];
     if (second && !step2.includes(second)) second = null;
     const chips = (ids, step, picked) => ids.map(id => `<button type="button" class="btn${id === picked ? ' gold' : ''}" data-ship-step="${step}" data-prov="${id}">${esc(prov(id))}</button>`).join('') || `<p class="note">${step === 1 ? 'No coastal province of yours can take a new ship.' : first ? 'No open sea link from there.' : 'Pick the first province.'}</p>`;
-    openSheet('ship', `<div class="sh-head"><h2>Buy a Merchant ship<small>${cost} Gold · 1 action</small></h2><div class="spacer"></div><button class="iconbtn" data-close aria-label="Close">✕</button></div>
+    openSheet('ship', `<div class="sh-head"><h2>Buy a Merchant ship<small>${goldPrice(cost)} · 1 action</small></h2><div class="spacer"></div><button class="iconbtn" data-close aria-label="Close">✕</button></div>
       <div class="sh-body"><img class="shipart" src="assets/ships/merchant_ship.png" alt="Merchant ship"><p class="note">1 · Your coastal province</p><div class="opts" id="shipStep1">${chips(step1, 1, first)}</div><p class="note">2 · The province it connects to</p><div class="opts" id="shipStep2">${chips(step2, 2, second)}</div></div>
-      <div class="sh-foot"><button class="btn gold wide" id="shipConfirm" type="button"${first && second ? '' : ' disabled'}>Buy for ${cost} Gold</button></div>`);
+      <div class="sh-foot"><button class="btn gold wide" id="shipConfirm" type="button"${first && second ? '' : ' disabled'}>Buy${cost === 0 ? ' (free)' : ' for ' + cost + ' Gold'}</button></div>`);
     $$('#sheet [data-ship-step]').forEach(b => b.onclick = () => {
       if (b.dataset.shipStep === '1') { if (first !== b.dataset.prov) second = null; first = b.dataset.prov; }
       else second = b.dataset.prov;
@@ -1612,7 +1614,7 @@ function merchantSection(s, p) {
   const losses = (p.banditsLosses ?? []);
   const lostThisTurn = losses.filter(l => l.turn === s.turn.number).reduce((a, l) => a + l.gold, 0);
   return `<div class="sec">Merchant Bonus</div>
-    <p class="note">${roads} Road${roads === 1 ? '' : 's'} reaching Roma — expected Merchant Bonus <b>+${bonus} Gold</b> a turn (22.b)${p.general?.id === 'augustus' && bonus > 0 ? ' (includes Augustus +1)' : ''}.${p.noMerchantBonus ? ' <b>No Merchant Bonus next turn</b> — Bandits on the Road! was played on them.' : ''}${lostThisTurn ? ` <b>Lost ${lostThisTurn} Gold to Bandits on the Road! this turn.</b>` : ''}</p>
+    <p class="note">${roads} Road${roads === 1 ? '' : 's'} reaching Roma — expected Merchant Bonus <b>+${bonus} Gold</b> a turn (22.b)${p.general?.id === 'augustus' && bonus > 0 ? ' (includes Augustus +2, v32.30)' : ''}.${p.noMerchantBonus ? ' <b>No Merchant Bonus next turn</b> — Bandits on the Road! was played on them.' : ''}${lostThisTurn ? ` <b>Lost ${lostThisTurn} Gold to Bandits on the Road! this turn.</b>` : ''}</p>
     <p class="note">Merchant Bonus collected so far this game: <b>${collected} Gold</b> (22.b).</p>
     ${losses.length ? losses.map(l => `<p class="note"><b>${l.gold} Gold</b> — stolen by ${esc(pn(l.thief))} · turn ${l.turn}${l.turn === s.turn.number ? ' · <b>this turn</b>' : ''}</p>`).join('') : '<p class="note">No Gold has been stolen by Bandits on the Road! yet.</p>'}`;
 }
@@ -1644,7 +1646,8 @@ function openPlayer(pid, refresh = false) {
       ${s.config?.requiresRoma && p.prestige >= data.rules.winPrestige && s.provinces.roma.owner !== p.id ? `<p class="note" style="color:#8a6d1b">🏛 At the win target, but Roma is not held — the game goes on (12.o).</p>` : ''}
       ${btns.length ? `<div class="sec">Roll, draw and actions${gate.live ? '' : ''}</div>${gateNote(gate)}<div class="gvacts" id="gvActs">${btns.map((b, i) => `<button class="gvbtn${b.on && gate.live ? ' live' : ''}${b.k === 'roll' || b.k === 'draw' || b.k === 'answer' ? ' gold' : ''}" id="gv-${b.k}" data-gi="${i}"${b.on && gate.live ? '' : ` disabled title="${attr(b.why)}"`}><span class="ic">${b.ic}</span><span>${esc(b.t)}</span></button>`).join('')}</div>` : ''}
       ${g ? `<div class="cardrow"><img src="${attr(img('general.' + g.id))}" alt=""><div class="t"><b>${esc(g.name)} · ${esc(g.title)}</b>${esc(g.summary)}${p.general?.at ? `<div class="note">Now in ${esc(prov(p.general.at))}.</div>` : ''}</div></div>
-      ${g.perks.map(x => `<div class="gvperk"><h3>${esc(x.name)}</h3><div class="note" style="margin:0 0 4px">When: ${esc(x.when)}</div><ul>${x.detail.map(l => `<li>${esc(l.text)} <small>(${esc(l.rules)})</small></li>`).join('')}</ul></div>`).join('')}` : '<p class="note">No general yet.</p>'}${merchantSection(s, p)}${stolenSection(p)}</div>`;
+      <div class="gvdetails">${g.perks.map(x => `<details class="gvperk"><summary>${esc(x.name)}</summary><div class="note" style="margin:0 0 4px">When: ${esc(x.when)}</div><ul>${x.detail.map(l => `<li>${esc(l.text)} <small>(${esc(l.rules)})</small></li>`).join('')}</ul></details>`).join('')}</div>
+      ${adviceScrollHtml(generalAdvice(s, data, pid))}` : '<p class="note">No general yet.</p>'}${merchantSection(s, p)}${stolenSection(p)}</div>`;
   if (refresh) { $('#sheet').innerHTML = '<div class="handle"><i></i></div>' + html; $$('#sheet [data-close]').forEach(b => b.onclick = () => closeSheet()); }
   else openSheet('player', html);
   $$('#gvActs [data-gi]').forEach(el => el.onclick = () => { const b = btns[+el.dataset.gi]; if (!b?.on || !gateFor(pid).live) { SND.play('error_denied'); toast(b?.why || gateFor(pid).why); return; } SND.play('button_click'); if (!['roll', 'draw', 'end'].includes(b.k)) closeSheet(true); b.go(); });
@@ -1726,7 +1729,7 @@ function closePop() {
   if (d) d();
 }
 const whoBar = (pid, sub) => (pid ? `<div class="whobar" data-who="${attr(pid)}" style="--c:${cvar(pid)}"><b class="wb-name">${esc(pn(pid))}</b>${sub ? `<span class="wb-sub">${esc(sub)}</span>` : ''}</div>` : '');
-const BATTLE_DICE = new Set(['battleRound', 'battleAttack', 'battleDefence', 'pompeyReroll']);
+const BATTLE_DICE = new Set(['battleRound', 'battleAttack', 'battleDefence']);
 /** Game Roll / Revolt Roll / revolt / Rome Is Displeased result popups (the desktop's rollPopup). */
 async function rollSheet(p) {
   if (!p) return;
@@ -1850,7 +1853,6 @@ function refreshFightToDeath() {
       if (!(cur && /\(15\.h\): \+\d$/.test(cur))) addPerk(side, G.fightToDeathLine(f), 'germanicus', true);   // a dice adjustment already fired: keep its label
     }
     // v32.28 (Package A): the die floor is gone, so there is no standing floor line any more.
-    for (const line of G.q268PerkLines(st(), data, side)) addPerk(side, line, 'q268:' + line.slice(0, 12), true);   // v32.29 (Q268): Pompey reroll / Augustus Road Defence
   }
 }
 function renderPerks() { if (!bv || popKind !== 'battle') return; for (const k of ['a', 'd']) { const m = bv.perks[k]; $(`#${k}Perks`).innerHTML = m.size ? [...m.values()].map(x => `<li>${esc(x)}</li>`).join('') : ''; } }

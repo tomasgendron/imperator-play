@@ -26,18 +26,11 @@ function multisets(n) {
 }
 // ---- one round: distribution of (attacker losses, defender losses)
 const tables = new Map();
-// v32.29 (Q268, Vidi 2026-12-03): Pompey's reroll of his lowest die (first round). Dice in a multiset are sorted highest-first, so the last one is the lowest.
-const rerolled = (n, on) => {
-  const base = multisets(n); if (!on) return base;
-  const m = new Map();
-  for (const x of base) for (let v = 1; v <= 6; v++) { const dice = [...x.dice.slice(0, -1), v].sort((p, q) => q - p); const k = dice.join(','); const e = m.get(k); if (e) e.p += x.p / 6; else m.set(k, { dice, p: x.p / 6 }); }
-  return [...m.values()];
-};
-function roundTable(nA, nD, net, rrA = false, rrD = false) {
-  const key = `${nA},${nD},${net},${rrA ? 1 : 0}${rrD ? 1 : 0}`;
+function roundTable(nA, nD, net) {
+  const key = `${nA},${nD},${net}`;
   if (tables.has(key)) return tables.get(key);
   const acc = new Map();
-  for (const A0 of rerolled(nA, rrA)) for (const D0 of rerolled(nD, rrD)) {
+  for (const A0 of multisets(nA)) for (const D0 of multisets(nD)) {
     // net = attacker bonus - defender bonus; only relative differences decide a pairing. (v32.28: the Germanicus die floor is gone.)
     const A = A0.dice.map(v => v + net);            // net = attacker bonus - defender bonus (both apply to every die of a side)
     const D = D0.dice.map(v => v);
@@ -61,7 +54,7 @@ function roundTable(nA, nD, net, rrA = false, rrD = false) {
 export function fightOdds(q) {
   const P = { round: 1, maxA: 3, defDice: 2, wall: false, ignore: 0, defWallDice: 3, attEleOdd: false, attEleEven: false, defEleOdd: false, defEleEven: false, attMoralUntil: 0, defMoralUntil: 0, germAtt: false, germDef: false, attLost: false, defLost: false, delta: 2, ...q };
   const a0 = Math.max(0, Math.min(80, Math.round(P.a))), d0 = Math.max(0, Math.min(80, Math.round(P.d)));
-  const rMax = Math.max(P.ignore, P.attMoralUntil, P.defMoralUntil, P.round, 3) + 1;   // v32.29: keep rounds 1-2 distinct (Augustus Road Defence, Pompey's first-round reroll)
+  const rMax = Math.max(P.ignore, P.attMoralUntil, P.defMoralUntil, P.round) + 1;
   const memo = new Map();
   const f = (a, d, r, au = 0, du = 0) => {
     if (d <= 0) return a > 0 ? [1, a] : [0, 0];
@@ -69,9 +62,7 @@ export function fightOdds(q) {
     const rc = Math.min(r, rMax); const key = ((((a * 128 + d) * 64 + rc) * 2 + (r % 2)) * 2 + au) * 2 + du;
     const m = memo.get(key); if (m) return m;
     const nA = Math.min(P.maxA, a);
-    let nD = Math.min(P.wall && rc > P.ignore ? P.defWallDice : P.defDice, d);
-    if (P.augRoadDef && r <= 2) nD = Math.min(Math.max(nD, P.defWallDice), d);   // v32.29 (Q268): Augustus Road Defence — 3 dice in rounds 1-2
-    const rrA = !!P.pompRerollAtt && r === 1, rrD = !!P.pompRerollDef && r === 1;   // v32.29 (Q268): Pompey rerolls his lowest die in round 1
+    const nD = Math.min(P.wall && rc > P.ignore ? P.defWallDice : P.defDice, d);
     // v31.43 (18.b): the elephant bonus follows the round's parity — the true round r, not the clamped rc.
     let net = (r % 2 === 1 ? (P.attEleOdd ? 1 : 0) - (P.defEleOdd ? 1 : 0) : (P.attEleEven ? 1 : 0) - (P.defEleEven ? 1 : 0))
       + (rc <= P.attMoralUntil ? 1 : 0) - (rc <= P.defMoralUntil ? 1 : 0);
@@ -82,7 +73,7 @@ export function fightOdds(q) {
     if (P.germDef) { if (d === 2) net -= 1; else if (d === 1 && !du) { net -= 2; du2 = 1; } }
     net = Math.max(-7, Math.min(7, net));
     let pw = 0, sv = 0;
-    for (const o of roundTable(nA, nD, net, rrA, rrD)) {
+    for (const o of roundTable(nA, nD, net)) {
       const aL = o.aL, dL = o.dL, a2 = a - aL, d2 = d - dL;   // v32.28: no last-stand loss cap any more
       const [w, s] = a2 <= 0 ? [0, 0] : f(a2, d2, r + 1, au2, du2);   // the true round: parity must keep alternating past the clamp (v31.43, 18.b)
       pw += o.p * w; sv += o.p * s;
@@ -136,7 +127,6 @@ export function attackOdds(state, data, action, opts = {}) {
     a, d, round: 1, maxA: pv.sea ? (on('pompey') ? Math.max(R.attackerDiceSea, R.pompeyDiceSea) : R.attackerDiceSea) : R.attackerDiceLand,
     defDice: R.defenderDice, defWallDice: R.defenderDiceWithWall, wall: pv.wall, ignore: pv.wallRollsIgnored,
     attEleOdd: eleHeld >= 1, attEleEven: eleHeld >= 2, attMoralUntil: held.moral_boost?.length ?? 0, germAtt: on('germanicus'), germDef: defGen('germanicus'), delta,
-    pompRerollAtt: on('pompey'), pompRerollDef: defGen('pompey'), augRoadDef: defGen('augustus') && !!t.road,   // v32.29 (Q268)
   };
   const run = q => (action.target === 'roma' ? withLoyalty(data, q) : fightOdds(q));
   let best = { ...run(base), perk: null, params: base };
@@ -164,8 +154,6 @@ export function liveOdds(state, data, b = state.battle, over = {}) {
     wall: wallsActive(state, data, b), ignore: b.wallRollsIgnored, attEleOdd: aP.odd, attEleEven: aP.even, defEleOdd: dP.odd, defEleEven: dP.even,
     attMoralUntil: nextRound - 1 + moralLeft('att'), defMoralUntil: nextRound - 1 + moralLeft('def'),
     germAtt: b.mode === 'attack' && on('germanicus'), germDef: b.mode === 'attack' && !!(dp && b.def.general && perksOn(state, dp, 'germanicus')), delta,
-    pompRerollAtt: b.mode === 'attack' && on('pompey'), pompRerollDef: b.mode === 'attack' && !!(dp && b.def.general && perksOn(state, dp, 'pompey')),
-    augRoadDef: b.mode === 'attack' && !!(dp && b.def.general && perksOn(state, dp, 'augustus')) && !!state.provinces[b.target]?.road,   // v32.29 (Q268)
     attStart: b.att.started ?? attForce(b), defStart: b.def.started ?? defForce(state, b),
     attUsed: !!b.fttdOnce?.att, defUsed: !!b.fttdOnce?.def,   // v32.28: Fight to the Death's +2 at 1 troop is once per battle
     attLost: b.rounds.some(r => r.attackerLoss > 0), defLost: b.rounds.some(r => r.defenderLoss > 0), ...over,

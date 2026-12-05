@@ -618,3 +618,48 @@ body[data-screen="test"] #testSetup{display:block}
 /* v32.1 (Q236): the Summon General button stands out when the general can join the battle */
 .summon-hl{box-shadow:0 0 0 2px #f5c542,0 0 10px 2px rgba(245,197,66,.75);font-weight:700;animation:summonPulse 1.6s ease-in-out infinite}
 @keyframes summonPulse{50%{box-shadow:0 0 0 2px #f5c542,0 0 18px 5px rgba(245,197,66,.95)}}
+
+/* ============ v32.31: "Advice from [General]" — parchment scroll (Variant A) on the General card ============ */
+.gvdetails{display:flex;flex-direction:column;gap:1px;flex:none}
+.gvdetails details{font-size:12.5px}
+.gvdetails summary,.gvcommon summary{cursor:pointer;list-style:none}
+.gvdetails summary::-webkit-details-marker,.gvcommon summary::-webkit-details-marker{display:none}
+.gvdetails summary::before,.gvcommon summary::before{content:"▸";display:inline-block;width:12px;color:#7a1f12;font-size:11px}
+.gvdetails details[open] > summary::before,.gvcommon[open] > summary::before{content:"▾"}
+.advice-scroll{position:relative;flex:1 0 auto;display:flex;flex-direction:column;margin:4px 2px 2px}
+.advice-scroll .roller{height:13px;flex:none;border-radius:7px;margin:0 10px;position:relative;z-index:2;
+  background:linear-gradient(180deg,#6d4e28 0%,#c4a06a 14%,#f0e0bc 32%,#d7b57a 48%,#8a6234 72%,#5a3c1c 100%);
+  box-shadow:0 2px 4px rgba(60,40,10,.35),inset 0 1px 0 rgba(255,240,200,.55)}
+.advice-scroll .roller::before,.advice-scroll .roller::after{content:"";position:absolute;top:-2px;width:16px;height:17px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#f3e2c0,#b8894a 55%,#6a4520 100%);box-shadow:0 1px 2px rgba(0,0,0,.35)}
+.advice-scroll .roller::before{left:-8px}
+.advice-scroll .roller::after{right:-8px}
+.advice-scroll .roller.roller-bottom{margin-top:-1px}
+.advice-scroll .roller.roller-top{margin-bottom:-1px}
+.advice-scroll .scroll-body{position:relative;flex:1;margin:0 18px;padding:10px 16px 10px 18px;
+  background:radial-gradient(ellipse at 18% 0%,rgba(255,252,240,.7),transparent 46%),radial-gradient(ellipse at 90% 100%,rgba(150,110,50,.13),transparent 50%),linear-gradient(180deg,#f4e9cc 0%,#ead9b0 48%,#e6d2a4 100%);
+  border-left:1px solid #d7c395;border-right:1px solid #d7c395;
+  box-shadow:inset 10px 0 14px -10px rgba(90,60,20,.18),inset -10px 0 14px -10px rgba(90,60,20,.18),0 4px 14px rgba(40,25,8,.18);
+  overflow:hidden;display:flex;flex-direction:column;gap:6px}
+.advice-scroll .grain{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.09;mix-blend-mode:multiply}
+.advice-scroll .scroll-watermark{position:absolute;right:10px;bottom:4px;font-family:"Cinzel Decorative",Cinzel,Georgia,serif;font-size:42px;letter-spacing:.12em;color:rgba(138,31,34,.07);pointer-events:none;line-height:1}
+.advice-scroll .advice-kicker{display:flex;align-items:center;gap:10px;padding-bottom:4px;border-bottom:1px solid rgba(160,120,50,.28);position:relative;z-index:1}
+.advice-scroll .seal{flex:none;width:44px;height:44px;filter:drop-shadow(0 2px 2px rgba(80,20,10,.4))}
+.advice-scroll .kicker-text{min-width:0}
+.advice-scroll .kicker-text .latin{font-family:Cinzel,Georgia,serif;font-weight:700;font-size:13.5px;letter-spacing:.18em;color:#7a1f12;line-height:1.15}
+.advice-scroll .kicker-text .eng{font-family:"EB Garamond",Georgia,serif;font-style:italic;font-size:16.5px;color:#2b2118;line-height:1.15;margin-top:1px}
+.advice-scroll .laurel{margin-left:auto;flex:none;opacity:.85}
+.advice-scroll .advice-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px;position:relative;z-index:1}
+.advice-scroll .advice-list li{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start;margin:0}
+.advice-scroll .medallion{width:28px;height:28px;margin-top:1px}
+.advice-scroll .advice-list p{font-family:"EB Garamond",Georgia,"Times New Roman",serif;font-size:16.5px;line-height:1.3;color:#2a1f14;margin:0}
+.advice-scroll .advice-list p b{font-weight:700;color:#7a1f12;font-family:inherit}
+.advice-scroll .colophon{margin:auto 0 0;text-align:right;font-family:"EB Garamond",Georgia,serif;font-style:italic;font-size:14.5px;color:#6b5a3a;padding:2px 6px 2px 0;position:relative;z-index:1;line-height:1.2}
+.advice-scroll .colophon::before{content:"";display:block;width:42px;height:1px;background:rgba(138,31,34,.35);margin:0 0 5px auto}
+@media (max-width:720px){
+  .advice-scroll .scroll-body{margin:0 12px;padding:8px 10px}
+  .advice-scroll .seal{width:36px;height:36px}
+  .advice-scroll .laurel{width:34px;height:27px}
+  .advice-scroll .kicker-text .latin{font-size:12px;letter-spacing:.12em}
+  .advice-scroll .advice-list p,.advice-scroll .kicker-text .eng{font-size:15px}
+}

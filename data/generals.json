@@ -42,7 +42,7 @@
     "card": "generals/caesar.png",
     "token": "tokens/general_caesar.png"
    },
-   "text": "One enemy legion flees into the hills at the start of every battle Caesar ATTACKS in with the army (only if the enemy has 3 or more troops). If Caesar's army wins, that troop joins him (+1 troop); if it loses or retreats the troop returns home. Nothing flees when Caesar defends.",
+   "text": "One enemy legion flees into the hills at the start of every battle Caesar ATTACKS in with the army (only if the enemy has 3 or more troops). If Caesar's army wins, that troop is lost and does not join him; if it loses or retreats the troop returns home. Nothing flees when Caesar defends.",
    "perks": [
     {
      "id": "enemy_flees",
@@ -54,7 +54,7 @@
      ],
      "params": {
       "enemyLoses": 1,
-      "joinOnWin": true,
+      "joinOnWin": false,
       "returnOnLoss": true,
       "applies": [
        "attack"
@@ -71,7 +71,7 @@
        ]
       },
       {
-       "text": "Victory bonus: when Caesar's attacking army wins a battle, Caesar gains +1 troop (the troop that ran to the hills joins him). The new troop joins the victorious troops, wherever they end up.",
+       "text": "No victory bonus: if Caesar's attacking army wins a battle, the troop that ran to the hills is lost and does not join him (v32.30, decided by Vidi 2026-12-04, Q271/Q273).",
        "rule": [
         "15.b"
        ]
@@ -84,7 +84,7 @@
        ]
       },
       {
-       "text": "When Caesar attacks a force that includes borrowed troops on the other side the rule is unchanged, and a fled borrowed troop is not dead: it returns home to its province's natives if Caesar loses, and joins Caesar if he wins.",
+       "text": "When Caesar attacks a force that includes borrowed troops on the other side the rule is unchanged, and a fled borrowed troop is not dead: it returns home to its province's natives if Caesar loses, and is lost if Caesar wins (v32.30, decided by Vidi 2026-12-04, Q271/Q273).",
        "rule": [
         "15.b",
         "19.c",
@@ -93,7 +93,7 @@
        ]
       },
       {
-       "text": "Caesar's flee needs an enemy force of 3 or more troops: if the defender has only 1 or 2 troops, no troop flees, the battle is fought with dice as normal, and there is no fled-troop victory bonus (v32.29, decided by Vidi 2026-12-03, Q268).",
+       "text": "Caesar's flee needs an enemy force of 3 or more troops: if the defender has only 1 or 2 troops, no troop flees and the battle is fought with dice as normal (v32.29, decided by Vidi 2026-12-03, Q268).",
        "rule": [
         "15.b"
        ]
@@ -181,7 +181,7 @@
     "card": "generals/pompey.png",
     "token": "tokens/general_pompey.png"
    },
-   "text": "Sea attacks need no Road and roll an extra die (3 v 2), with the army. All your garrison minimums are 1 lower, always (a starting province stays at 1). Once per battle, in the first round, when Pompey is with his army, he rerolls his lowest die; the new result stands.",
+   "text": "Sea attacks need no Road and roll an extra die (3 v 2), with the army. All your garrison minimums are 1 lower, always (a starting province stays at 1). The Merchant ships that join your Roads across the sea for Merchant Bonuses cost you nothing.",
    "perks": [
     {
      "id": "sea_master",
@@ -278,29 +278,20 @@
      ]
     },
     {
-     "id": "reroll_lowest",
-     "needsWithArmy": true,
-     "hooks": [
-      "dieAdjust"
-     ],
-     "params": {
-      "rounds": 1,
-      "applies": [
-       "attack",
-       "defence"
-      ]
-     },
-     "name": "Perk (c): Reroll",
-     "when": "The first round of any battle, attacking or defending, with the army",
+     "id": "free_ships",
+     "needsWithArmy": false,
+     "modifiers": [],
+     "name": "Perk (c): Free Merchant ships",
+     "when": "Buying a Merchant ship (a sea link that joins your Roads for Merchant Bonuses, 22.c)",
      "detail": [
       {
-       "text": "Once per battle, in the first round, Pompey rerolls his lowest die; the new result stands.",
+       "text": "The ships needed to join Roads across sea for Merchant Bonuses cost Pompey nothing (v32.30, decided by Vidi 2026-12-04, Q271/Q273). This does not affect sea moves or sea attacks.",
        "rule": [
-        "15.d"
+        "15.d",
+        "22.c"
        ]
       }
-     ],
-     "modifiers": []
+     ]
     }
    ],
    "quote": "Master of the Sea, commands extreme loyalty.",
@@ -416,7 +407,7 @@
     "card": "generals/augustus.png",
     "token": "tokens/general_augustus.png"
    },
-   "text": "The builder and master of the Treasury. +1 Gold on a Merchant Bonus that was earned, and Roads cost 1 Gold. Road Defence: when Augustus is present defending a province that has a Road, he rolls 3 dice instead of 2 in the first two rounds of the battle.",
+   "text": "The builder and master of the Treasury. +2 Gold on a Merchant Bonus that was earned, and Roads are free.",
    "perks": [
     {
      "id": "treasury",
@@ -426,7 +417,7 @@
      "when": "At the Resources step, when a Merchant Bonus is earned",
      "detail": [
       {
-       "text": "+1 Gold is added to an earned Merchant Bonus. It is never granted without a qualifying Road network.",
+       "text": "+2 Gold is added to an earned Merchant Bonus (v32.30, decided by Vidi 2026-12-04, Q271/Q273) (was +1). It is never granted without a qualifying Road network.",
        "rule": [
         "22.b"
        ]
@@ -441,38 +432,12 @@
      "when": "Buying a Road",
      "detail": [
       {
-       "text": "Roads cost 1 Gold instead of 2.",
+       "text": "Roads are free (v32.30, decided by Vidi 2026-12-04, Q271/Q273) (was 1 Gold).",
        "rule": [
         "19.j"
        ]
       }
      ]
-    },
-    {
-     "id": "road_defence",
-     "needsWithArmy": true,
-     "hooks": [
-      "diceCount"
-     ],
-     "params": {
-      "dice": 3,
-      "rounds": 2,
-      "applies": [
-       "defence"
-      ],
-      "needsRoad": true
-     },
-     "name": "Perk 3: Road Defence",
-     "when": "Defending a province that has a Road, with the army, rounds 1 and 2",
-     "detail": [
-      {
-       "text": "When Augustus is present defending a province that has a Road, he rolls 3 dice instead of 2 in the first two rounds of the battle.",
-       "rule": [
-        "15.e"
-       ]
-      }
-     ],
-     "modifiers": []
     }
    ],
    "quote": "The builder and master of the Treasury",

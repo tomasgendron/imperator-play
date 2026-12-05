@@ -4,8 +4,9 @@
 import { loadGameData, datasetFor } from '../loadData.js';
 import { resolveAsset } from '../assets.js';
 import { setupChoices, checkSetup, current } from '../consoleModel.js';
-import { topFrame, whoActs, saturnaliaActive, minGarrison, totalTroops, provincesOf as ownedBy, viewFor, eventsFor, shipSegments, mapLinkSvg, roadNetwork, merchantBonusFor, shipBuyProvinces, sellGold, attackSendNote, aiDifficultyLabel } from '../../engine/index.js';
+import { topFrame, whoActs, saturnaliaActive, minGarrison, totalTroops, provincesOf as ownedBy, viewFor, eventsFor, shipSegments, mapLinkSvg, roadNetwork, merchantBonusFor, shipCost, shipBuyProvinces, sellGold, attackSendNote, aiDifficultyLabel } from '../../engine/index.js';
 import * as G from './model.js';
+import { generalAdvice, adviceScrollHtml } from './advice.js';   // v32.31: "Advice from [General]" scroll on the General card
 import { createBattleScreen, BATCH_FULL_ROUNDS, wantedForBattle, panicOneElephant } from './battle-screen.js';   // v32.20 (CDER-13): the alternate battle screen (Use animations = Yes) — presentation only
 import { createSound } from './sound.js';
 import { createAnimator, animationsOn, setAnimationsOn, DECREE_VARIANTS, ANIM_ROOT, BATTLE_MIN_SPEED } from './anim.js';   // v32.19 (CDER-12): card / decree / victory animations — presentation only
@@ -17,6 +18,7 @@ import { roomCode, normCode } from '../../net/protocol.js';
 import * as Chat from '../../net/chat.js';   // v31.27 (Update 2): the in-game player chat (replaces the Which Die? panel)
 import { createController } from '../core/controller.js';
 import { renderTestSetupPage, renderTweakPanel } from './testSetup.js';   // v31.33 Test Mode
+const goldPrice = c => (c === 0 ? 'free' : `${c} Gold`);   // v32.30 (Q271/Q273): free Roads for Augustus, free Merchant ships for Pompey
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -338,13 +340,18 @@ function pickGeneral(i, id) {
   renderSetup(); return true;
 }
 /** The general view: the full card art and every perk (what it does, when, the numbers and the rules.md labels). Leaves the text column open for a footer. */
-function generalViewHtml(id, top = '') {
+function generalViewHtml(id, top = '', advice = '') {
   const v = G.generalView(data, id); const ln = l => `<li>${esc(l.text)} <span class="rref">(${esc(l.rules)})</span></li>`;
+  // v32.31: with the advice scroll, each perk is a collapsed <details> (Variant A mockup: the scroll sits under the collapsed perk text)
+  const perks = advice
+    ? `<div class="gvdetails">${v.intro.length ? `<details class="gvperk"><summary>${esc(v.name)}’s story</summary><ul class="gvintro">${v.intro.map(ln).join('')}</ul></details>` : ''}${v.perks.map(p => `<details class="gvperk" data-perk="${p.id}"><summary>${esc(p.name)}</summary><p class="when">When: ${esc(p.when)}</p><ul>${p.detail.map(ln).join('')}</ul></details>`).join('')}</div>`
+    : `${v.intro.length ? `<ul class="gvintro">${v.intro.map(ln).join('')}</ul>` : ''}
+    ${v.perks.map(p => `<section class="gvperk" data-perk="${p.id}"><h3>${esc(p.name)}</h3><p class="when">When: ${esc(p.when)}</p><ul>${p.detail.map(ln).join('')}</ul></section>`).join('')}`;
   return `<div class="cardbig"><img src="${img('general.' + id)}" alt="${attr(v.name)} card"></div><div class="txt gvtxt" id="genView" data-gen="${id}">${top}
     <h2>${esc(v.name)} <small>· ${esc(v.title)}</small></h2><p class="quote">“${esc(v.quote)}” <span class="rref">(${esc(v.rules)})</span></p>
-    ${v.intro.length ? `<ul class="gvintro">${v.intro.map(ln).join('')}</ul>` : ''}
-    ${v.perks.map(p => `<section class="gvperk" data-perk="${p.id}"><h3>${esc(p.name)}</h3><p class="when">When: ${esc(p.when)}</p><ul>${p.detail.map(ln).join('')}</ul></section>`).join('')}
+    ${perks}
     <details class="gvcommon"><summary>Rules for every general</summary><ul>${v.common.map(ln).join('')}</ul></details>
+    ${advice}
     <p class="small artnote">The text printed on the card art can be older than the rules; the text here is the current rules (rules.md, Q51).</p>`;
 }
 function openGeneralView(id, { setup = false, player = null } = {}) {
@@ -354,7 +361,9 @@ function openGeneralView(id, { setup = false, player = null } = {}) {
     return `<button type="button" class="btn sm ${mine ? 'gold' : ''}" data-give="${i}" ${by >= 0 ? `disabled title="taken by ${attr(seats[by].name)}"` : ''}><span class="sw" style="background:${SEAT_COLORS[i]}"></span> ${mine ? '✓ ' : ''}${esc(x.name)}${x.controller === 'ai' && !/\(AI\)/.test(x.name) ? ' (AI)' : ''}</button>`; }).join('')}</div>`;
   else if (player) foot = `<p class="small">${esc(player.name)}'s general${player.general?.at ? ', now in ' + esc(prov(player.general.at)) : ''}.</p>`;
   const acts = player && !setup && C.S ? `<div class="gvacts" id="gvActs" data-pid="${attr(player.id)}">${genActsHtml(player.id)}</div>` : '';   // v29 (batch 8): every button, reachable on an iPad
-  openModal(generalViewHtml(id, acts) + `${setup ? '<p class="small">Give this general to:</p>' : ''}${foot}<button class="btn gold" data-close>Close</button></div>`, { cls: 'genview' });
+  // v32.31: in a game, the General card carries the general's advice scroll (advice only; public board information only)
+  const advice = player && !setup && C.S ? adviceScrollHtml(generalAdvice(st(), data, player.id)) : '';
+  openModal(generalViewHtml(id, acts, advice) + `${setup ? '<p class="small">Give this general to:</p>' : ''}${foot}<button class="btn gold" data-close>Close</button></div>`, { cls: 'genview' });
   $$('#modalBox [data-give]').forEach(b => b.onclick = () => { if (pickGeneral(+b.dataset.give, id)) closeModal(); });
   if (acts) wireActs($('#gvActs'), 'gv');
 }
@@ -1233,7 +1242,6 @@ function refreshFightToDeath() {
       if (!(cur && /\(15\.h\): \+\d$/.test(cur))) addPerk(side, G.fightToDeathLine(f), 'germanicus', true);   // a dice adjustment already fired: keep its label
     }
     // v32.28 (Package A): the die floor is gone, so there is no standing floor line any more.
-    for (const line of G.q268PerkLines(st(), data, side)) addPerk(side, line, 'q268:' + line.slice(0, 12), true);   // v32.29 (Q268): Pompey reroll / Augustus Road Defence
   }
 }
 // ------------------------------------------------------------------ M7 item 1: the battle popup, front and centre (the Battle tab keeps the record)
@@ -1590,7 +1598,7 @@ function buildHtml(model, inFrame) {
   const back = stepNo > 1 && !(inFrame && stepNo === 2 && !bs.province) ? '<button class="btn sm" id="bsBack">◀ Back</button>' : '';
   let body = '';
   if (!pc) {
-    body = `<div class="bs-pieces">${P.map(x => `<button class="bs-piece ${x.enabled ? '' : 'off'}" data-piece="${x.piece}" ${x.enabled ? '' : 'disabled'}><img src="${img(x.piece === 'catapult' ? 'item.catapult' : 'card.' + x.piece)}" alt=""><b>${x.name}</b><span>${x.piece === 'catapult' ? `${x.cost} Gold · 1 action · you own ${x.owned}` : `${x.cost} Gold · 1 action`}</span>${x.saved ? `<span class="bs-saved">you hold ${x.saved} saved ${x.name} card${x.saved > 1 ? 's' : ''} (free)</span>` : ''}${x.reason ? `<span class="bs-why">${esc(x.reason)}</span>` : ''}</button>`).join('')}</div>`;
+    body = `<div class="bs-pieces">${P.map(x => `<button class="bs-piece ${x.enabled ? '' : 'off'}" data-piece="${x.piece}" ${x.enabled ? '' : 'disabled'}><img src="${img(x.piece === 'catapult' ? 'item.catapult' : 'card.' + x.piece)}" alt=""><b>${x.name}</b><span>${x.piece === 'catapult' ? `${x.cost} Gold · 1 action · you own ${x.owned}` : `${x.cost === 0 ? 'free' : x.cost + ' Gold'} · 1 action`}</span>${x.saved ? `<span class="bs-saved">you hold ${x.saved} saved ${x.name} card${x.saved > 1 ? 's' : ''} (free)</span>` : ''}${x.reason ? `<span class="bs-why">${esc(x.reason)}</span>` : ''}</button>`).join('')}</div>`;
   } else if (pc.piece === 'catapult') {
     body = `<p>A Catapult is permanent: in every attack, each Catapult cancels the defender's Wall bonus for the first 2 rolls (19.u). You own ${pc.owned}.</p><div class="bs-go"><button class="btn gold" data-key="${attr(G.descKey(pc.paid))}">Buy a Catapult for ${pc.cost} Gold (1 action)</button></div>`;
   } else if (!pv) {
@@ -1599,7 +1607,7 @@ function buildHtml(model, inFrame) {
     const o = pv; const where = `${pc.name} in ${pv.name}`;
     const btns = [];
     if (o.free) btns.push(`<button class="btn gold" data-key="${attr(G.descKey(o.free))}">${inFrame ? `Build the ${esc(where)} (free)` : `Use your saved ${pc.name} card: free, no action`}</button>`);
-    if (o.paid) btns.push(`<button class="btn ${o.free ? '' : 'gold'}" data-key="${attr(G.descKey(o.paid))}">Pay ${pc.cost} Gold (1 action)</button>`);
+    if (o.paid) btns.push(`<button class="btn ${o.free ? '' : 'gold'}" data-key="${attr(G.descKey(o.paid))}">${pc.cost === 0 ? 'Build for free (1 action)' : `Pay ${pc.cost} Gold (1 action)`}</button>`);
     body = `<p><b>${esc(where)}</b></p>${o.free && o.paid ? `<p class="small">You hold a saved ${pc.name} card. Use it for free (no Gold, no action, 19.p, 20.f), or pay and keep the card?</p>` : o.free && !inFrame ? `<p class="small">Your saved ${pc.name} card builds it for free (no Gold, no action).${pc.reason ? ' Paying is not possible: ' + esc(pc.reason) + '.' : ''}</p>` : ''}<div class="bs-go">${btns.join('')}</div>`;
   }
   const foot = inFrame ? (model.save ? `<button class="btn" data-key="${attr(G.descKey(model.save))}">Save the card for later</button>` : '') : '<button class="btn" data-close>Cancel</button>';
@@ -1687,10 +1695,10 @@ function openRecallMove(list) {
 /** Buy a Merchant ship (5 Gold, 1 action) in two steps, or move one you own. */
 function openShips() {
   const move = mineNow().filter(d => d.type === 'MOVE_MERCHANT_SHIP');
-  const cost = data.rules.costs.merchantShip;
+  const cost = shipCost(st(), data, whoActs(st()));   // v32.30 (Q271/Q273): 0 = free for Pompey
   let first = null, second = null;
   const row = d => `<button class="btn" data-key="${attr(G.descKey(d))}"><b>${esc(d.label)}</b></button>`;
-  openModal(`<div class="ask menu" id="shipPick" style="display:flex;flex-direction:column;gap:8px;min-width:420px"><img class="shipart" src="assets/ships/merchant_ship.png" alt="Merchant ship"><h2>Buy a Merchant ship · ${cost} Gold</h2><p class="small">One action. Pick two provinces joined by sea. One ship of yours per link (22.c, 22.d).</p><div class="sec">1 · Your coastal province</div><div class="opts bs-list" id="shipStep1"></div><div class="sec">2 · The province it connects to</div><div class="opts bs-list" id="shipStep2"></div><div class="foot"><button class="btn gold" id="shipConfirm" type="button" disabled>Buy for ${cost} Gold</button><span class="spacer"></span><button class="btn" data-close>Cancel</button></div>${move.length ? `<div class="sec">Move · free</div><div class="opts bs-list">${move.map(row).join('')}</div>` : ''}</div>`);
+  openModal(`<div class="ask menu" id="shipPick" style="display:flex;flex-direction:column;gap:8px;min-width:420px"><img class="shipart" src="assets/ships/merchant_ship.png" alt="Merchant ship"><h2>Buy a Merchant ship · ${goldPrice(cost)}</h2><p class="small">One action. Pick two provinces joined by sea. One ship of yours per link (22.c, 22.d).</p><div class="sec">1 · Your coastal province</div><div class="opts bs-list" id="shipStep1"></div><div class="sec">2 · The province it connects to</div><div class="opts bs-list" id="shipStep2"></div><div class="foot"><button class="btn gold" id="shipConfirm" type="button" disabled>Buy for ${goldPrice(cost)}</button><span class="spacer"></span><button class="btn" data-close>Cancel</button></div>${move.length ? `<div class="sec">Move · free</div><div class="opts bs-list">${move.map(row).join('')}</div>` : ''}</div>`);
   const paint = () => {
     const s = st(); const pid = whoActs(s);
     const step1 = shipBuyProvinces(s, data, pid);
@@ -1738,7 +1746,7 @@ function openRoadsInfo(pid) {
   const losses = (p.banditsLosses ?? []);
   const lostThisTurn = losses.filter(l => l.turn === s.turn.number).reduce((a, l) => a + l.gold, 0);
   openModal(`<div class="ask" style="max-width:460px"><h2>${esc(p.name)}'s Roads</h2>
-    <p>${roads} Road${roads === 1 ? '' : 's'} reaching Roma — expected Merchant Bonus <b>+${bonus} Gold</b> a turn (22.b)${p.general?.id === 'augustus' && bonus > 0 ? ' (includes Augustus +1)' : ''}.</p>
+    <p>${roads} Road${roads === 1 ? '' : 's'} reaching Roma — expected Merchant Bonus <b>+${bonus} Gold</b> a turn (22.b)${p.general?.id === 'augustus' && bonus > 0 ? ' (includes Augustus +2, v32.30)' : ''}.</p>
     <p>Merchant Bonus collected so far this game: <b>${collected} Gold</b> (22.b).</p>
     ${p.noMerchantBonus ? `<p class="small"><b>No Merchant Bonus next turn</b> — Bandits on the Road! was played on ${esc(p.name)}.</p>` : ''}
     ${lostThisTurn ? `<p><b>Lost ${lostThisTurn} Gold to Bandits on the Road! this turn.</b></p>` : ''}
@@ -2086,7 +2094,7 @@ function turnActsHtml(pid, pre = '') {
   if (legal.some(x => x.type === 'MOVE_GENERAL')) b.push(`<button class="btn sm genbtn" id="${I('genMove')}"${dis} title="Move your general: free, as many times as you want, along your own chain (15.j)">⚑ General</button>`);
   else if (!f) b.push(`<button class="btn sm genbtn"${none(G.generalMoveWhy(s, data, pid) ?? 'Your general cannot move now.')}>⚑ General</button>`);
   const ships = legal.filter(x => x.type === 'BUY_MERCHANT_SHIP' || x.type === 'MOVE_MERCHANT_SHIP');
-  if (!f) b.push(`<button class="btn sm" id="${I('shipBuy')}"${ships.length && !C.busy ? '' : ' disabled'} title="${ships.length ? 'Buy a Merchant ship for 5 Gold, or move one you own for free. One action. Any other sea link (22.c).' : 'A Merchant ship costs 5 Gold to buy, or nothing to move. One action (22.c).'}">Ship…</button>`);
+  if (!f) b.push(`<button class="btn sm" id="${I('shipBuy')}"${ships.length && !C.busy ? '' : ' disabled'} title="${ships.length ? `Buy a Merchant ship (${goldPrice(shipCost(st(), data, whoActs(st())))}), or move one you own for free. One action. Any other sea link (22.c).` : `A Merchant ship costs ${goldPrice(shipCost(st(), data, whoActs(st())))} to buy, or nothing to move. One action (22.c).`}">Ship…</button>`);
   else if (pre) b.push(`<button class="btn sm genbtn"${none(G.generalMoveWhy(s, data, pid) ?? 'Your general cannot move now.')}>⚑ General</button>`);
   const end = c.end[0];
   if (end) b.push(`<button class="btn sm gold endturn wide" id="${I('bEnd')}" data-key="${attr(G.descKey(end))}" title="${attr(end.label)}"${dis}>End Turn ▶</button>`);
@@ -2592,7 +2600,7 @@ function renderAsk(legal) {
   if (f.kind === 'chooseBattleCards') wireCardChecks(box, legal, () => { askPeek = false; ov.classList.remove('on'); });
   $('#askPeek').onclick = () => { askPeek = !askPeek; renderAsk(mineNow()); };
 }
-const BATTLE_DICE = new Set(['battleRound', 'battleAttack', 'battleDefence', 'pompeyReroll']);
+const BATTLE_DICE = new Set(['battleRound', 'battleAttack', 'battleDefence']);
 /** Batch 4 item 3: show or hide the Provinces / Battle section under the map; the map grows into the room. The Builder still
  *  opens while the section is hidden (it is where Attack / Ally / Move are set up). */
 let tabsHidden = false; try { tabsHidden = localStorage.getItem('imperator.tabsHidden') === '1'; } catch { /* */ }

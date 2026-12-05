@@ -762,8 +762,8 @@ function renderPlayers(s) {
   $$('#players .pl').forEach(b => b.onclick = () => openPlayer(b.dataset.pid));
 }
 function renderSteps(s, legal) {
-  const act = s.phase === 'turn' ? s.turn.activePlayerId : whoActs(s); const si = G.stepIndex(s);
-  const el = $('#steps'); el.style.setProperty('--pc', `var(--${col(act)})`);
+  const actId = s.phase === 'turn' ? s.turn.activePlayerId : whoActs(s); const si = G.stepIndex(s);
+  const el = $('#steps'); el.style.setProperty('--pc', `var(--${col(actId)})`);
   const names = { resources: 'Resources', gameRoll: 'Game', revoltRoll: 'Revolt', actions: 'Actions' };
   const used = s.phase === 'turn' ? G.actionsUsedLabel(s, data) : null;
   const f0 = topFrame(s);

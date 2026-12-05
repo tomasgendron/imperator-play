@@ -551,11 +551,13 @@ export function chooseAction(state, data, opts = {}) {
   const inActions = !f && state.phase === 'turn' && state.turn.step === 'actions';
   const unused = inActions ? S.effectiveActionsPerTurn(state, data) - state.turn.actionsUsed : 0;
   const ACTION_COST = new Set(['MOVE', 'ATTACK', 'ALLY', 'BUY_TROOP', 'BUY_GAME_CARD', 'BUILD_ROAD', 'BUILD_WALL', 'BUY_CATAPULT', 'BUY_MERCHANT_SHIP', 'MOVE_MERCHANT_SHIP', 'BUY_PRESTIGE']);
+  const roadFree = S.roadNoAction(state, data, me);   // v32.32 (Q277): Augustus's Roads cost no action
+  const costsAction = type => ACTION_COST.has(type) && !(type === 'BUILD_ROAD' && roadFree);
   const scored = [];
   for (const d of legal) {
     let a = d.action; let v;
     // the Gold an action gives up from the unused-action bonus (17.o); v32.4 (18.ab): with Coin Master (Unused Actions) each unused action is worth 2
-    const cost = ACTION_COST.has(d.type) && inActions ? -(S.unusedGold(state, data, me).gold - S.unusedGold(state, data, me, state.turn.actionsUsed + 1).gold) * W.gold : ACTION_COST.has(d.type) ? -data.rules.unusedActionGold * W.gold : 0;
+    const cost = costsAction(d.type) && inActions ? -(S.unusedGold(state, data, me).gold - S.unusedGold(state, data, me, state.turn.actionsUsed + 1).gold) * W.gold : costsAction(d.type) ? -data.rules.unusedActionGold * W.gold : 0;
     switch (d.type) {
       case 'END_TURN': v = 0.5; break;
       case 'PREVIEW_TARGET': v = 3; break;
@@ -598,6 +600,9 @@ export function chooseAction(state, data, opts = {}) {
             v += (cfg.roadEarlyBonus ?? 10) * (early ? 1.5 : 1);
           }
           if (a.type === 'MOVE_MERCHANT_SHIP' && gain <= 0) v = -Infinity;
+          // v32.32 Q279 (a) (Vidi 2026-12-05): the v32.32 Q277 restriction "a Road that costs no action is only laid when it grows the
+          // Roma-reaching network" is removed — the Normal Augustus AI lays every free Road it can, because Roads are needed for
+          // attacking and allying, not just the Merchant Bonus (19.b).
         }
         break;
       }
@@ -781,7 +786,7 @@ export function chooseAction(state, data, opts = {}) {
       case 'CALL_REINFORCEMENTS': v = -1; break;
       default: v = oneply(a, cost);
     }
-    if (inActions && d.type !== 'END_TURN' && d.type !== 'PREVIEW_TARGET' && ACTION_COST.has(d.type) && unused <= 0) v = -Infinity;
+    if (inActions && d.type !== 'END_TURN' && d.type !== 'PREVIEW_TARGET' && costsAction(d.type) && unused <= 0) v = -Infinity;
     scored.push({ a, v });
   }
   if (level === 'hard' && inActions && unused >= 2 && (cfg.lookahead?.depth ?? 1) >= 2) lookaheadRescore(scored, state, data, me, base, unused, cfg, level, opts.stats);

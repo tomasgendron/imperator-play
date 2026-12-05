@@ -1598,7 +1598,7 @@ function buildHtml(model, inFrame) {
   const back = stepNo > 1 && !(inFrame && stepNo === 2 && !bs.province) ? '<button class="btn sm" id="bsBack">◀ Back</button>' : '';
   let body = '';
   if (!pc) {
-    body = `<div class="bs-pieces">${P.map(x => `<button class="bs-piece ${x.enabled ? '' : 'off'}" data-piece="${x.piece}" ${x.enabled ? '' : 'disabled'}><img src="${img(x.piece === 'catapult' ? 'item.catapult' : 'card.' + x.piece)}" alt=""><b>${x.name}</b><span>${x.piece === 'catapult' ? `${x.cost} Gold · 1 action · you own ${x.owned}` : `${x.cost === 0 ? 'free' : x.cost + ' Gold'} · 1 action`}</span>${x.saved ? `<span class="bs-saved">you hold ${x.saved} saved ${x.name} card${x.saved > 1 ? 's' : ''} (free)</span>` : ''}${x.reason ? `<span class="bs-why">${esc(x.reason)}</span>` : ''}</button>`).join('')}</div>`;
+    body = `<div class="bs-pieces">${P.map(x => `<button class="bs-piece ${x.enabled ? '' : 'off'}" data-piece="${x.piece}" ${x.enabled ? '' : 'disabled'}><img src="${img(x.piece === 'catapult' ? 'item.catapult' : 'card.' + x.piece)}" alt=""><b>${x.name}</b><span>${x.piece === 'catapult' ? `${x.cost} Gold · 1 action · you own ${x.owned}` : `${x.cost === 0 ? 'free' : x.cost + ' Gold'} · ${x.noAction ? 'no action' : '1 action'}`}</span>${x.saved ? `<span class="bs-saved">you hold ${x.saved} saved ${x.name} card${x.saved > 1 ? 's' : ''} (free)</span>` : ''}${x.reason ? `<span class="bs-why">${esc(x.reason)}</span>` : ''}</button>`).join('')}</div>`;
   } else if (pc.piece === 'catapult') {
     body = `<p>A Catapult is permanent: in every attack, each Catapult cancels the defender's Wall bonus for the first 2 rolls (19.u). You own ${pc.owned}.</p><div class="bs-go"><button class="btn gold" data-key="${attr(G.descKey(pc.paid))}">Buy a Catapult for ${pc.cost} Gold (1 action)</button></div>`;
   } else if (!pv) {
@@ -1607,7 +1607,7 @@ function buildHtml(model, inFrame) {
     const o = pv; const where = `${pc.name} in ${pv.name}`;
     const btns = [];
     if (o.free) btns.push(`<button class="btn gold" data-key="${attr(G.descKey(o.free))}">${inFrame ? `Build the ${esc(where)} (free)` : `Use your saved ${pc.name} card: free, no action`}</button>`);
-    if (o.paid) btns.push(`<button class="btn ${o.free ? '' : 'gold'}" data-key="${attr(G.descKey(o.paid))}">${pc.cost === 0 ? 'Build for free (1 action)' : `Pay ${pc.cost} Gold (1 action)`}</button>`);
+    if (o.paid) btns.push(`<button class="btn ${o.free ? '' : 'gold'}" data-key="${attr(G.descKey(o.paid))}">${pc.cost === 0 ? (pc.noAction ? 'Build for free (no action)' : 'Build for free (1 action)') : `Pay ${pc.cost} Gold (1 action)`}</button>`);
     body = `<p><b>${esc(where)}</b></p>${o.free && o.paid ? `<p class="small">You hold a saved ${pc.name} card. Use it for free (no Gold, no action, 19.p, 20.f), or pay and keep the card?</p>` : o.free && !inFrame ? `<p class="small">Your saved ${pc.name} card builds it for free (no Gold, no action).${pc.reason ? ' Paying is not possible: ' + esc(pc.reason) + '.' : ''}</p>` : ''}<div class="bs-go">${btns.join('')}</div>`;
   }
   const foot = inFrame ? (model.save ? `<button class="btn" data-key="${attr(G.descKey(model.save))}">Save the card for later</button>` : '') : '<button class="btn" data-close>Cancel</button>';

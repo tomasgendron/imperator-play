@@ -238,14 +238,16 @@ export function legalActions(state, data) {
       if (S.hasShip(state, who, link.a, link.b) || !S.shipTouchesOwnCoast(state, data, who, link.a, link.b)) continue;
       add({ type: 'MOVE_MERCHANT_SHIP', a: ship.a, b: ship.b, toA: link.a, toB: link.b }, `Move Merchant ship ${nm(data, ship.a)}–${nm(data, ship.b)} → ${nm(data, link.a)}–${nm(data, link.b)} (free)`);
     }
-    if (act) for (const id of mine) {
-      if (gold >= c.troop) add({ type: 'BUY_TROOP', province: id }, `Buy 1 troop in ${nm(data, id)} (${c.troop} Gold)`);
-      if (gold >= c.troops2) add({ type: 'BUY_TROOP', province: id, n: 2 }, `Buy 2 troops in ${nm(data, id)} (${c.troops2} Gold)`);
-      if (gold >= c.troops3) add({ type: 'BUY_TROOP', province: id, n: 3 }, `Buy 3 troops in ${nm(data, id)} (${c.troops3} Gold)`);
-      if (gold >= c.gameCardGold && state.provinces[id].troops > c.gameCardTroops) add({ type: 'BUY_GAME_CARD', fromProvince: id }, `Buy a Game Card — Cost: ${c.gameCardGold} Gold + ${c.gameCardTroops} troop (the troop from ${nm(data, id)})`);
+    for (const id of mine) {
+      if (act && gold >= c.troop) add({ type: 'BUY_TROOP', province: id }, `Buy 1 troop in ${nm(data, id)} (${c.troop} Gold)`);
+      if (act && gold >= c.troops2) add({ type: 'BUY_TROOP', province: id, n: 2 }, `Buy 2 troops in ${nm(data, id)} (${c.troops2} Gold)`);
+      if (act && gold >= c.troops3) add({ type: 'BUY_TROOP', province: id, n: 3 }, `Buy 3 troops in ${nm(data, id)} (${c.troops3} Gold)`);
+      if (act && gold >= c.gameCardGold && state.provinces[id].troops > c.gameCardTroops) add({ type: 'BUY_GAME_CARD', fromProvince: id }, `Buy a Game Card — Cost: ${c.gameCardGold} Gold + ${c.gameCardTroops} troop (the troop from ${nm(data, id)})`);
       const road = S.roadCost(state, data, who);
-      if (gold >= road && !state.provinces[id].road) add({ type: 'BUILD_ROAD', province: id }, `Build a Road in ${nm(data, id)} (${road === 0 ? 'free' : road + ' Gold'})`);
-      if (gold >= c.wall && !state.provinces[id].walls.length) add({ type: 'BUILD_WALL', province: id }, `Build a Wall in ${nm(data, id)} (${c.wall} Gold, defends from all sides, 19.k)`);
+      // v32.32 (Q277): Augustus's Roads cost no action either, so they are offered even when no actions are left
+      const roadFreeAct = S.roadNoAction(state, data, who);
+      if ((act || roadFreeAct) && gold >= road && !state.provinces[id].road) add({ type: 'BUILD_ROAD', province: id }, `Build a Road in ${nm(data, id)} (${road === 0 ? 'free' : road + ' Gold'}${roadFreeAct ? ', no action' : ''})`);
+      if (act && gold >= c.wall && !state.provinces[id].walls.length) add({ type: 'BUILD_WALL', province: id }, `Build a Wall in ${nm(data, id)} (${c.wall} Gold, defends from all sides, 19.k)`);
     }
     // cards played by hand in the Actions step (18.h): not an action, two per turn, held since an earlier turn
     if (S.cardSlotOpen(state, null) || !state.turn.forcedMarch) {   // v32.11: Forced March! itself is free, so it is listed whenever it has not been played yet — even after both slots are used

@@ -1,5 +1,16 @@
 [
  {
+  "version": "32.32",
+  "date": "2026-12-04",
+  "title": "Augustus builds Roads without spending an action",
+  "bullets": [
+   "Augustus: building a Road costs no Gold and no action, with no limit per turn (15.e, 19.j, 19.p).",
+   "Computer players: an Augustus computer player now builds every free Road it can, not only Roads that extend its network to Roma (Q279 (a), decided by Vidi 2026-12-05).",
+   "His advice scroll says so: \"my Roads cost neither Gold nor an action\".",
+   "Phones: fixed the \"act is not a function\" error on the setup roll button."
+  ]
+ },
+ {
   "version": "32.31",
   "date": "2026-12-04",
   "title": "Advice from your general",
@@ -17,7 +28,7 @@
    "Caesar: when he attacks a force of 3 or more troops, one enemy troop flees at the start; if Caesar wins, that troop is lost and does not join him; if he loses or retreats, it returns home.",
    "Pompey: he no longer rerolls his lowest die. The Merchant ships that join his Roads across the sea for Merchant Bonuses now cost him nothing. Sea moves and sea attacks are unchanged.",
    "Augustus: Road Defence is removed. His Roads are free, and he adds +2 Gold to an earned Merchant Bonus (was +1).",
-   "Private build on branch generals-q273; not published yet."
+   "Published with v32.31."
   ]
  },
  {

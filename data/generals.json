@@ -407,7 +407,7 @@
     "card": "generals/augustus.png",
     "token": "tokens/general_augustus.png"
    },
-   "text": "The builder and master of the Treasury. +2 Gold on a Merchant Bonus that was earned, and Roads are free.",
+   "text": "The builder and master of the Treasury. +2 Gold on a Merchant Bonus that was earned, and Roads cost no Gold and no action (no limit per turn).",
    "perks": [
     {
      "id": "treasury",
@@ -430,11 +430,16 @@
      "modifiers": [],
      "name": "Perk 2: The Builder",
      "when": "Buying a Road",
+     "params": {
+      "roadNoGold": true,
+      "roadNoAction": true
+     },
      "detail": [
       {
-       "text": "Roads are free (v32.30, decided by Vidi 2026-12-04, Q271/Q273) (was 1 Gold).",
+       "text": "Roads cost no Gold and no action, with no limit per turn (v32.32, decided by Vidi 2026-12-04, Q277) (was free of Gold only, v32.30, Q271/Q273; before that 1 Gold).",
        "rule": [
-        "19.j"
+        "19.j",
+        "15.e"
        ]
       }
      ]

@@ -349,8 +349,16 @@ export function merchantBonusFor(state, data, pid, roads) {
 /** Augustus builds Roads for free (v32.30, Q271/Q273; before: 1 Gold). Everyone else pays the ruleset price. */
 export function roadCost(state, data, pid) {
   const pl = state.players?.find(p => p.id === pid);
-  if (pl?.general?.id === 'augustus' && generalPerksActive(state, pid)) return 0;   // v32.30 (Q271/Q273): Augustus's Roads are free, was 1 Gold
+  const g = pl?.general ? data.generalsById?.[pl.general.id] : null;
+  if (g?.perks?.some(pk => pk.params?.roadNoGold === true) && generalPerksActive(state, pid)) return 0;   // v32.30 (Q271/Q273): Augustus's Roads are free, was 1 Gold. v32.32 (Q277): read from the perk params (roadNoGold)
   return data.rules.costs.road;
+}
+/** v32.32 (Q277, 15.e / 19.j): true when this player's Roads cost no action (no limit per turn). Read from the general's
+ * perk params in data/generals.json (Augustus, Perk 2 "The Builder": roadNoAction), so no name is hardcoded here. */
+export function roadNoAction(state, data, pid) {
+  const gid = state.players?.find(p => p.id === pid)?.general?.id;
+  const g = gid ? data.generalsById?.[gid] : null;
+  return !!g?.perks?.some(pk => pk.params?.roadNoAction === true) && generalPerksActive(state, pid);
 }
 /** v32.30 (Q271/Q273, 15.d): Pompey's Merchant ships — the sea links that join his Roads for Merchant Bonuses — cost him nothing.
  * Moving a ship was already free, and sea moves and sea attacks are unchanged. */

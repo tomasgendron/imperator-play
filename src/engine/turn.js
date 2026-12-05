@@ -583,7 +583,7 @@ define('BUILD_ROAD', {
     mustControl(ctx, a.province, pid);
     check(!state.provinces[a.province].road, 'ROAD_EXISTS', `${nm(data, a.province)} already has a Road.`, '19.f');
     check(pl.gold >= cost, 'NEED_GOLD', `A Road costs ${cost} Gold; you have ${pl.gold}.`, '19.j');
-    spendAction(ctx, 'buildRoad');
+    if (!S.roadNoAction(state, data, pid)) spendAction(ctx, 'buildRoad');   // v32.32 (Q277): Augustus's Roads cost no action
     pl.gold -= cost; buildPiece(ctx, pid, 'road', a.province, { free: false });
   },
 });

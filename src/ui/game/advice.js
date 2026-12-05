@@ -3,7 +3,7 @@
 // the rules or the engine. It uses only public board information (provinces, troops, Roads, ships, Gold, Prestige, the
 // general's position) — never a hand, a deck or the RNG — so it is safe to show on any screen, including online guests.
 import {
-  provincesOf, neighbours, isUnderGarrisoned, hasWall, roadNetwork, merchantBonusFor, merchantBonusGold, roadCost, shipCost,
+  provincesOf, neighbours, isUnderGarrisoned, hasWall, roadNetwork, merchantBonusFor, merchantBonusGold, roadCost, shipCost, roadNoAction,
   seaLinks, hasShip, shipTouchesOwnCoast, generalRecalled, generalPerksActive, totalTroops,
 } from '../../engine/index.js';
 
@@ -97,7 +97,8 @@ export function generalAdvice(state, data, pid) {
   const useful = noRoad.map(id => ({ id, gain: roadsAfter(state, data, pid, { road: id }) - net.roads })).filter(x => x.gain > 0);
   const roadPick = useful[0] ?? (noRoad.length ? { id: noRoad[0], gain: 0 } : null);
   if (roadPick) {
-    const price = rCost === 0 ? ' A Road costs us nothing.' : pl.gold >= rCost ? ` A Road costs ${gold(rCost)}, and the treasury can bear it.` : '';
+    const price = rCost === 0 ? (roadNoAction(state, data, pid) ? ' A Road costs us neither Gold nor an action.' : ' A Road costs us nothing.') :   // v32.32 (Q277)
+      pl.gold >= rCost ? ` A Road costs ${gold(rCost)}, and the treasury can bear it.` : '';
     add('road', 'road', roadPick.gain > 0 ? 62 : 50, roadPick.gain > 0
       ? `${b(pname(data, roadPick.id))} has no Road, and so cannot join the Merchant’s path to Roma.${price}`
       : `${b(pname(data, roadPick.id))} has no Road.${price || ' Lay one when we can, so it may one day join the Merchant’s path to Roma.'}`);
@@ -175,7 +176,7 @@ function perkReminder(state, data, pid, gid, active, recalled, rCost, sCost) {
   if (gid === 'augustus') {
     const bonus = merchantBonusFor(state, data, pid, 2) - merchantBonusGold(2, data);   // Augustus's extra Gold on top of the base 2-Road bonus
     const extra = Math.max(0, bonus);
-    return `Remember: ${rCost === 0 ? 'my Roads are free' : `my Roads cost ${gold(rCost)}`}${extra > 0 ? `, and I add ${word(extra)} Gold to every Merchant Bonus we earn` : ''}. Build the Merchant’s path to Roma.`;
+    return `Remember: ${rCost === 0 ? (roadNoAction(state, data, pid) ? 'my Roads cost neither Gold nor an action, however many we lay in a turn' : 'my Roads are free') : `my Roads cost ${gold(rCost)}`}${extra > 0 ? `, and I add ${word(extra)} Gold to every Merchant Bonus we earn` : ''}. Build the Merchant’s path to Roma.`;
   }
   return null;
 }

@@ -8,7 +8,7 @@
 import { loadGameData, datasetFor } from '../ui/loadData.js';
 import { resolveAsset } from '../ui/assets.js';
 import { setupChoices, checkSetup, current } from '../ui/consoleModel.js';
-import { topFrame, whoActs, saturnaliaActive, totalTroops, provincesOf as ownedBy, shipSegments, mapLinkSvg, roadNetwork, merchantBonusFor, shipCost, shipBuyProvinces, sellGold, aiDifficultyLabel } from '../engine/index.js';
+import { topFrame, whoActs, saturnaliaActive, saturnaliaUntilPhrase, totalTroops, provincesOf as ownedBy, shipSegments, mapLinkSvg, roadNetwork, merchantBonusFor, shipCost, shipBuyProvinces, sellGold, aiDifficultyLabel } from '../engine/index.js';
 import * as G from '../ui/game/model.js';
 import { generalAdvice, adviceScrollHtml } from '../ui/game/advice.js';   // v32.31: "Advice from [General]" scroll on the player / General sheet
 import { createSound } from '../ui/game/sound.js';
@@ -778,7 +778,7 @@ function renderSteps(s, legal) {
   else if (!f) p = `<b>Your turn, ${esc(pn(w))}.</b> <b class="actcount">${esc(G.actionsUsedLabel(s, data) ?? '')}</b> actions. Attack, Ally or Move, buy or build, play a card, or tap a province.`;
   else p = `<b>${esc(pn(w))}: ${esc(G.frameTitle(s, data))}.</b> ${esc(G.describePrompt(s, data).replace(/^.*?: /, ''))}`;
   const ban = saturnaliaActive(s);   // v32.16 (18.ah): the banner tells a human why Roman-on-Roman attacks are refused
-  if (ban) p += ` <span class="satban">🎉 Saturnalia! — no Roman attacks another Roman until ${esc(pn(ban.by))}'s next turn. Only neutrals and Carthage can be attacked.</span>`;
+  if (ban) p += ` <span class="satban">🎉 Saturnalia! — no Roman attacks another Roman ${esc(saturnaliaUntilPhrase(ban))}. Only neutrals and Carthage can be attacked.</span>`;
   setHTML($('#prompt'), p);
   const h = G.handFor(s, data, C.viewer);
   if (setHTML($('#handmini'), h.owner && h.cards.length ? `<span>Hand</span>${h.cards.slice(0, 4).map(c => `<button data-card="${c.uid}" style="background-image:url('${attr(img(c.art))}')" aria-label="${attr(c.name)}"></button>`).join('')}` : '')) $$('#handmini [data-card]').forEach(b => b.onclick = () => {

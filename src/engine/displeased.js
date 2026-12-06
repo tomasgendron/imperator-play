@@ -92,14 +92,16 @@ const nextOwnTurn = (state, pid) => {
   return state.turn.number + (ahead === 0 ? n : ahead);
 };
 
-// 18.ah Saturnalia! (v32.16): no Roman may attack another Roman for one complete round — until the start of the drawer's
-// next turn — and the drawer immediately draws another Rome Is Displeased card (it can chain: a second Saturnalia! means
-// back-to-back peace rounds). The ban is enforced in attackRoute (battle.js), so the AI complies automatically. A Bee
-// redirect moves the whole card (the new player draws the extra card too); a Treason!-forced Saturnalia! cannot be
+// 18.ah Saturnalia! (v32.16, stacking v32.34 / Q285): no Roman may attack another Roman for one complete round — until
+// the start of the drawer's next turn — and the drawer immediately draws another Rome Is Displeased card. If a ban is
+// already in force, it is extended by one more complete round (n = players still in turn order, the same cycle nextOwnTurn
+// uses); an expired ban starts fresh. The ban is enforced in attackRoute (battle.js), so the AI complies automatically. A
+// Bee redirect moves the whole card (the new player draws the extra card too); a Treason!-forced Saturnalia! cannot be
 // redirected, and neither can the extra draw it forces (noRedirect rides along in `extra`).
 EFFECTS.saturnalia = (ctx, pid, extra = {}) => {
   const { state } = ctx;
-  const untilTurn = nextOwnTurn(state, pid);
+  const n = state.turnOrder.filter(id => !playerOf(state, id).out || id === pid).length;
+  const untilTurn = S.saturnaliaActive(state) ? state.saturnalia.untilTurn + n : nextOwnTurn(state, pid);
   state.saturnalia = { untilTurn, by: pid };
   emit(ctx, 'saturnaliaBegan', { actor: pid, rule: '18.ah', pub: { player: pid, untilTurn } });
   pushFrame(ctx, { kind: 'draw', deck: 'displeased', reason: 'saturnalia', player: pid, ...(extra.noRedirect ? { noRedirect: true } : {}) });

@@ -1022,7 +1022,21 @@ body.screen-test .phasebar,body.screen-test .main{display:none}
 .bs-foot{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:center;min-height:40px}
 .bs-cap{color:#c4922a;font-size:.95em;letter-spacing:.08em}
 .bs-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:#f0e4c6;font-family:system-ui,sans-serif}
-@media (max-width:820px){.bs-main{grid-template-columns:1fr}.bs-stage{order:-1}}
+/* v32.34 (Q283): each side's dice history, under its name / modifier lines: oldest round on top, newest appended at the bottom, a scrollbar when it does not fit */
+.bs-dh{margin:8px 0 2px;font-family:Cinzel,Georgia,serif;font-size:.8em;letter-spacing:.08em;color:#c4922a;text-transform:uppercase;border-top:1px solid rgba(196,146,42,.45);padding-top:6px}
+.bs-dlog{max-height:clamp(120px,calc(100vh - 470px),380px);overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding:10px 4px 2px;scrollbar-width:thin;scrollbar-color:#c4922a #1c1610}
+.bs-dlog::-webkit-scrollbar{width:8px}.bs-dlog::-webkit-scrollbar-thumb{background:#c4922a;border-radius:4px}.bs-dlog::-webkit-scrollbar-track{background:#1c1610}
+.bs-dnone{font-size:.8em;opacity:.6}
+.bs-rd{display:flex;align-items:center;gap:6px;flex:none;box-sizing:border-box;height:40px;padding:0 6px;border-radius:6px;border-left:3px solid transparent}
+/* alternating parchment tints by ROUND number: round N has the same tint (and edge) on both sides; subtle, so the dice and +N badges stay readable */
+.bs-rd.odd{background:rgba(243,224,166,.13);border-left-color:rgba(243,224,166,.55)}
+.bs-rd.even{background:rgba(196,146,42,.05);border-left-color:rgba(196,146,42,.3)}
+.bs-rn{flex:none;min-width:2.2em;font-family:Cinzel,Georgia,serif;font-size:.8em;color:#c4922a}
+.bs-rd .dice{flex-wrap:nowrap;font-size:.85em}
+.bs-rd .d .adj{white-space:nowrap;width:max-content}   /* the +N badge stays on one line (it wrapped to "+" over "1" at the smaller dice size and hid the die) */
+.bs-rl{margin-left:auto;flex:none;font-size:.8em;color:#f0b3a3}
+/* the narrow (phone-sized) layout: the stage on top, the two sides in two columns underneath (attacker left, defender right) */
+@media (max-width:820px){.bs-main{grid-template-columns:1fr 1fr}.bs-stage{order:-1;grid-column:1/-1}.bs-dlog{max-height:clamp(110px,28vh,220px)}.bs-count{font-size:2em}}
 
 /* ============ v32.31: "Advice from [General]" — parchment scroll (Variant A) on the General card ============ */
 .modal.genview .gvdetails{display:flex;flex-direction:column;gap:1px;flex:none}

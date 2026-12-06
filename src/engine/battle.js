@@ -35,7 +35,7 @@ export function attackRoute(state, data, pid, from, target, opts = {}) {
   const ban = S.saturnaliaActive(state);   // v32.16 (18.ah): Saturnalia! — no Roman may attack another Roman for one complete round.
   if (ban) {   // Carthage itself is the exception (player-held Carthage may still be attacked); unowned Roma counts as a neutral.
     const owner = state.provinces[target].owner;
-    if (owner && owner !== pid && target !== 'carthage') return { ok: false, code: 'SATURNALIA', reason: `Saturnalia! (18.ah): no Roman may attack another Roman until the start of ${playerOf(state, ban.by)?.name ?? 'the drawer'}'s next turn.`, rule: '18.ah' };
+    if (owner && owner !== pid && target !== 'carthage') return { ok: false, code: 'SATURNALIA', reason: `Saturnalia! (18.ah): no Roman may attack another Roman ${S.saturnaliaUntilPhrase(ban)}.`, rule: '18.ah' };
   }
   if (opts.sneak) {   // 18.z: a Sneak Attack sails from any coastal province to any coastal province, by sea
     if (target === 'roma') return { ok: false, code: 'NO_SNEAK_ON_ROMA', reason: 'Sneak Attack from the Sea! can never target Roma (18.z, 12.h; Vidi 2026-11-29): attack Roma by its normal land and sea links with a Battlefield Imperator (18.w).', rule: '18.z' };   // v32.12

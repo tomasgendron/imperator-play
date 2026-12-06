@@ -4,7 +4,7 @@
 import { loadGameData, datasetFor } from '../loadData.js';
 import { resolveAsset } from '../assets.js';
 import { setupChoices, checkSetup, current } from '../consoleModel.js';
-import { topFrame, whoActs, saturnaliaActive, minGarrison, totalTroops, provincesOf as ownedBy, viewFor, eventsFor, shipSegments, mapLinkSvg, roadNetwork, merchantBonusFor, shipCost, shipBuyProvinces, sellGold, attackSendNote, aiDifficultyLabel } from '../../engine/index.js';
+import { topFrame, whoActs, saturnaliaActive, saturnaliaUntilPhrase, minGarrison, totalTroops, provincesOf as ownedBy, viewFor, eventsFor, shipSegments, mapLinkSvg, roadNetwork, merchantBonusFor, shipCost, shipBuyProvinces, sellGold, attackSendNote, aiDifficultyLabel } from '../../engine/index.js';
 import * as G from './model.js';
 import { generalAdvice, adviceScrollHtml } from './advice.js';   // v32.31: "Advice from [General]" scroll on the General card
 import { createBattleScreen, BATCH_FULL_ROUNDS, wantedForBattle, panicOneElephant } from './battle-screen.js';   // v32.20 (CDER-13): the alternate battle screen (Use animations = Yes) — presentation only
@@ -1316,7 +1316,7 @@ function addBattleCard(e) {
   if (bv) { const nm = data.cardDefsById[e.pub.def].name; const k = side === '#dCards' ? 'D' : 'A'; (bv['cards' + k] ??= []).push(nm); if (e.pub.def === 'elephants') bv['ele' + k] = Math.min(2, (bv['ele' + k] ?? 0) + 1); bsInfo(); }   // v32.20: the screen's chips + war elephants (max 2 a side)
   $(side).insertAdjacentHTML('beforeend', `<span class="cbadge ${e.pub.def === 'moral_boost' ? 'moral' : ''}">${esc(data.cardDefsById[e.pub.def].name)}<span class="bclabel">${G.BATTLE_LABEL}</span></span>`);
 }
-const diceHtml = (arr, cls, roll) => `<span class="dice">${arr.map(v => `<span class="d ${cls}${roll ? ' rolling' : ''}">${v}</span>`).join('')}</span>`;
+const diceHtml = G.diceHtml;   // v32.34 (Q283): one dice renderer (model.js), shared with the animated screen's dice history
 async function animRoundRolled(e) {
   if (!bv) bv = { title: 'Battle', att: pn(e.pub.attacker.player), attCls: col(e.pub.attacker.player), def: 'Defender', defCls: 'nat', rounds: [], borrowed: 0, attId: e.pub.attacker.player, defId: e.pub.defender.player };
   openBattlePop();
@@ -1379,7 +1379,8 @@ function bsRoundRolled(e) {
  *  is completed exactly as the classic popup completes it (same row text, same fallen tokens, same counts). */
 async function bsRoundResolved(e, fast) {
   const p = e.pub;
-  await BS.round(p, { fast });
+  const tr0 = $(`#rt tbody tr[data-r="${p.round}"]`);   // v32.34 (Q283): the dice as rolled (public, from battleRoundRolled) give the screen's dice history its +N badges
+  await BS.round(p, { fast, raw: { a: tr0?._rawA, d: tr0?._rawD } });
   const tr = $(`#rt tbody tr[data-r="${p.round}"]`);
   if (tr) {
     const dA = $$('.ca .d', tr), dD = $$('.cd .d', tr);
@@ -1572,7 +1573,7 @@ function renderPhase(legal) {
   }
   $('#phActions').innerHTML = html;
   const ban = saturnaliaActive(s);   // v32.16 (18.ah): the banner tells a human why Roman-on-Roman attacks are refused
-  if (ban) prompt += ` <span class="satban" title="Saturnalia! (18.ah): no Roman may attack another Roman until the start of ${esc(pn(ban.by))}'s next turn (turn ${ban.untilTurn}). Only neutrals and Carthage can be attacked.">🎉 Saturnalia! — no Roman attacks another Roman until ${esc(pn(ban.by))}'s next turn</span>`;
+  if (ban) prompt += ` <span class="satban" title="Saturnalia! (18.ah): no Roman may attack another Roman ${esc(saturnaliaUntilPhrase(ban))}. Only neutrals and Carthage can be attacked.">🎉 Saturnalia! — no Roman attacks another Roman ${esc(saturnaliaUntilPhrase(ban))}</span>`;
   $('#phPrompt').innerHTML = prompt;
   const pz = $('#bPause'); if (pz) pz.onclick = () => { C.aiPaused = !C.aiPaused; render(); schedule(); };
   const bo = $('#bOver'); if (bo) bo.onclick = () => { overShown = false; showGameOver(); };

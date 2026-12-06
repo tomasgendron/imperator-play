@@ -1,5 +1,17 @@
 [
  {
+  "version": "32.34",
+  "date": "2026-12-06",
+  "title": "Dice history in the animated battles, and Saturnalia! stacks",
+  "bullets": [
+   "The animated battle screen now keeps a dice history in each side panel: the attacker's on the left, the defender's on the right, oldest round on top and the newest at the bottom.",
+   "The dice look like the ones in the normal battle table, and a die changed by a perk or card shows its +1 or +2 badge.",
+   "Rows alternate a soft parchment colour by round, so round 5 on the left matches round 5 on the right; the two lists stay level and scroll together.",
+   "The history stays up on the result screen until you close it, and it is complete after Fast-forward or Skip.",
+   "If Saturnalia! is already in force when another Saturnalia! is drawn, the ban is extended by one more complete round, so two cards in a row mean two rounds of no Roman-on-Roman attacks (18.ah)."
+  ]
+ },
+ {
   "version": "32.33",
   "date": "2026-12-05",
   "title": "The AI turn summary names who was hit",

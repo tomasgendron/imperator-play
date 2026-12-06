@@ -816,6 +816,35 @@ export function dieBadges(raw, final) {
   return final.map((v, i) => Math.max(0, v - (r[i] ?? 0)));
 }
 
+/** v32.34 (Q283): the battle dice markup — ONE renderer for the classic battle popup's table and the animated screen's dice history,
+ *  so both draw a die the same way: `<span class="d a|n">value</span>`, `a` = attacker (red), `n` = defender (cream). */
+export const diceHtml = (arr, cls, roll) => `<span class="dice">${arr.map(v => `<span class="d ${cls}${roll ? ' rolling' : ''}">${v}</span>`).join('')}</span>`;
+/** v32.34 (Q283): one side's resolved dice, die by die, from PUBLIC round data only: the value shown (the final die, as the engine paired it),
+ *  `adj` = the +N a perk or card added to it (dieBadges: `raw` = the dice as rolled, from battleRoundRolled), and `state` = win / lose
+ *  (its pair) or unused (a die with no opposite number). `side` is 'a' (attacker) or 'd' (defender); `p` is a battleRoundResolved pub. */
+export function dieStates(side, raw, p) {
+  const fin = [...((side === 'a' ? p?.attackerFinal : p?.defenderFinal) ?? [])];
+  const adj = Array.isArray(raw) ? dieBadges(raw, fin) : fin.map(() => 0);
+  const pairs = p?.pairs ?? [];
+  return fin.map((v, i) => {
+    const q = pairs[i];
+    const state = !q ? 'unused' : ((q.winner === 'attacker') === (side === 'a') ? 'win' : 'lose');
+    return { v, adj: adj[i] > 0 ? adj[i] : 0, state };
+  });
+}
+/** The same die markup as the classic table after it resolves a round (`boost` + the `+N` badge on a die a perk adjusted, win / lose / unused). */
+export function resolvedDiceHtml(side, raw, p) {
+  const cls = side === 'a' ? 'a' : 'n';
+  return `<span class="dice">${dieStates(side, raw, p).map(d => `<span class="d ${cls}${d.adj ? ' boost' : ''} ${d.state}">${d.v}${d.adj ? `<span class="adj">+${d.adj}</span>` : ''}</span>`).join('')}</span>`;
+}
+/** Row colour of round N in the dice history: `odd` / `even` by the round NUMBER, so round N has the same colour on both sides (Q283). */
+export const diceRowParity = round => ((Number(round) | 0) % 2 ? 'odd' : 'even');
+/** One round of the animated screen's dice history for one side: "R3  [dice]  -1". Public data only (the dice the classic battle shows too). */
+export function diceLogRowHtml(side, raw, p) {
+  const loss = side === 'a' ? p?.attackerLoss : p?.defenderLoss;
+  return `<div class="bs-rd ${diceRowParity(p?.round)}" data-round="${p?.round ?? ''}"><b class="bs-rn">R${p?.round ?? '?'}</b>${resolvedDiceHtml(side, raw, p)}<span class="bs-rl" title="troops lost this round">${loss ? '-' + loss : '0'}</span></div>`;
+}
+
 /**
  * v31.13: why the general cannot move now (15.j), or null when the move is available. Used for the greyed-out ⚑ General button
  * (desktop + mobile) and the general-token tap, so the button stays visible until End Turn instead of vanishing when the move
@@ -1374,7 +1403,7 @@ export function aiTurnSummary(events, state, data, playerId) {
       else if (d.type === 'provinceRemoved') fx.push(`lost ${prov(d.pub.province)}`);
       else if (d.type === 'troopsStolen') fx.push(`${troops(d.pub.total)} taken to Roma`);
       else if (d.type === 'cardsTaxed') fx.push(`${plural(d.pub.n, 'saved card')} taxed`);
-      else if (d.type === 'saturnaliaBegan') fx.push('no Roman may attack another Roman for a round');
+      else if (d.type === 'saturnaliaBegan') fx.push(`no Roman may attack another Roman until turn ${d.pub.untilTurn}`);
       else if (d.type === 'displeasedNoEffect') fx.push(`no effect (${d.pub.reason})`);
       else if (d.type === 'displeasedDeferred') fx.push('takes effect at the next Resources step');
       else continue;

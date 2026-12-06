@@ -7,6 +7,8 @@
 // Every public call resolves — on the end of the round, on a skip / fast-forward, on a hard timeout — so an AI turn, an online
 // guest or the host can never stall behind it.
 
+import { diceLogRowHtml, dieStates } from './model.js';
+
 export const BATTLE_FILE = 'battle/battle.js';
 export const BATTLE_SOUNDS = 'battle/sounds/';
 export const FONT_FILE = 'battle/fonts/Cinzel-VariableFont_wght.ttf';
@@ -133,9 +135,9 @@ export function createBattleScreen({ doc = document, root = 'assets/animations/'
       + '<button type="button" class="bs-btn" id="bsSkip" title="Jump to the end of this round (Esc)">Skip round ⏭</button></div>'
       + '<div class="bs-brief" id="bsBrief"></div>'
       + '<div class="bs-main">'
-      + '<div class="bs-side sa"><h4 id="bsAName">Attacker</h4><div class="bs-count" id="bsACount">–</div><div class="bs-note" id="bsANote"></div><div class="bs-gen" id="bsAGen"></div><div class="bs-cards" id="bsACards"></div><ul class="bs-perks" id="bsAPerks"></ul></div>'
+      + '<div class="bs-side sa"><h4 id="bsAName">Attacker</h4><div class="bs-count" id="bsACount">–</div><div class="bs-note" id="bsANote"></div><div class="bs-gen" id="bsAGen"></div><div class="bs-cards" id="bsACards"></div><ul class="bs-perks" id="bsAPerks"></ul><h5 class="bs-dh">Dice rolled</h5><div class="bs-dlog" id="bsADice" role="log" aria-label="Attacker dice history"><div class="bs-dnone">no rolls yet</div></div></div>'
       + '<div class="bs-stage" id="bsStage"><div class="bs-wait">The armies are gathering…</div></div>'
-      + '<div class="bs-side sd"><h4 id="bsDName">Defender</h4><div class="bs-count" id="bsDCount">–</div><div class="bs-note" id="bsDNote"></div><div class="bs-gen" id="bsDGen"></div><div class="bs-cards" id="bsDCards"></div><ul class="bs-perks" id="bsDPerks"></ul></div>'
+      + '<div class="bs-side sd"><h4 id="bsDName">Defender</h4><div class="bs-count" id="bsDCount">–</div><div class="bs-note" id="bsDNote"></div><div class="bs-gen" id="bsDGen"></div><div class="bs-cards" id="bsDCards"></div><ul class="bs-perks" id="bsDPerks"></ul><h5 class="bs-dh">Dice rolled</h5><div class="bs-dlog" id="bsDDice" role="log" aria-label="Defender dice history"><div class="bs-dnone">no rolls yet</div></div></div>'
       + '</div>'
       + '<div class="bs-foot"><div class="bs-cap" id="bsCap" aria-live="polite"></div><div class="bs-ctl" id="bsCtlSlot"></div></div>';
     ov.appendChild(el); ov.classList.add('bsmode');
@@ -143,22 +145,25 @@ export function createBattleScreen({ doc = document, root = 'assets/animations/'
     const home = ctl ? { parent: ctl.parentNode, next: ctl.nextSibling } : null;
     if (ctl && slot) slot.appendChild(ctl);
     ui = { el, ov, ctl, home, stage: el.querySelector('#bsStage') };
-    st = { inst: null, field: null, rounds: 0, ff: false, skip: false, pending: null, wake: null, mismatches: 0, last: null, log: [], closed: false };
+    st = { inst: null, field: null, rounds: 0, ff: false, skip: false, pending: null, wake: null, mismatches: 0, last: null, log: [], dice: [], closed: false };
+    { const la = el.querySelector('#bsADice'), ld = el.querySelector('#bsDDice'); if (la && ld) { syncScroll(la, ld); syncScroll(ld, la); } }
+    onResize = () => { alignLogs(); for (const b of [el.querySelector('#bsADice'), el.querySelector('#bsDDice')]) if (b && b.dataset.pinned !== '0') b.scrollTop = b.scrollHeight; };   // a resize keeps the newest round in view unless the player scrolled up
+    win.addEventListener?.('resize', onResize);
     el.querySelector('#bsFf').onclick = () => setFf(!st.ff);
     el.querySelector('#bsSkip').onclick = () => skipRound();
     onKey = e => { if (e.key === 'Escape' && ui) { skipRound(); } };
     doc.addEventListener('keydown', onKey, true);
   }
-  let onKey = null;
+  let onKey = null, onResize = null;
 
   function close() {
     if (!ui) return;
-    lastStats = { rounds: st.rounds, mismatches: st.mismatches, ff: st.ff, mounted: !!st.inst, scaled: !!st.scaled, log: st.log };
+    lastStats = { rounds: st.rounds, mismatches: st.mismatches, ff: st.ff, mounted: !!st.inst, scaled: !!st.scaled, log: st.log, dice: st.dice };
     st.closed = true; wake();
     try { st.inst?.destroy(); } catch { /* */ }
     try { win.ImperatorBattle?.setMuted(true); } catch { /* */ }
     if (ui.ctl && ui.home?.parent) { try { ui.home.parent.insertBefore(ui.ctl, ui.home.next); } catch { ui.home.parent.appendChild(ui.ctl); } }
-    doc.removeEventListener('keydown', onKey, true);
+    doc.removeEventListener('keydown', onKey, true); if (onResize) win.removeEventListener?.('resize', onResize);
     ui.el.remove(); ui.ov.classList.remove('bsmode');
     ui = null; st = null;
   }
@@ -180,6 +185,7 @@ export function createBattleScreen({ doc = document, root = 'assets/animations/'
     }
     st.field = { ...(st.field ?? {}), aColor: snap.att?.color, dColor: snap.def?.color, aLabel: (snap.att?.name ?? 'ATTACKERS').toUpperCase(), dLabel: (snap.def?.name ?? 'DEFENDERS').toUpperCase(), aEle: elephantCount(snap.att?.elephants), dEle: elephantCount(snap.def?.elephants), a: st.rounds === 0 ? (snap.att?.count ?? st.field?.a) : st.field?.a, d: st.rounds === 0 ? (snap.def?.count ?? st.field?.d) : st.field?.d };
     ensureStage();
+    alignLogs();
   }
   function caption(text) { if (ui) ui.el.querySelector('#bsCap').textContent = text ?? ''; }
 
@@ -223,8 +229,46 @@ export function createBattleScreen({ doc = document, root = 'assets/animations/'
   /** What the component believes is left on each side after the rounds it has been given. */
   const remainOf = c => (c?.remain && Number.isFinite(c.remain.a) ? { a: c.remain.a, d: c.remain.d } : null);
 
+  /** v32.34 (Q283): keep the two panels level. Every row has one fixed height, so round N is as tall on both sides; what can differ is how far
+   *  down each panel's history starts (the modifier lists above it differ), so the shorter header gets padding until both histories start
+   *  at the same height. The two histories also scroll together (same scrollTop: the same rounds are in view on both sides). */
+  function alignLogs() {
+    if (!ui) return;
+    const a = ui.el.querySelector('#bsADice'), d = ui.el.querySelector('#bsDDice');
+    const ha = a?.previousElementSibling, hd = d?.previousElementSibling; if (!ha || !hd) return;
+    ha.style.marginTop = ''; hd.style.marginTop = '';
+    const diff = Math.round(a.getBoundingClientRect().top - d.getBoundingClientRect().top);
+    if (diff > 0) hd.style.marginTop = `${8 + diff}px`; else if (diff < 0) ha.style.marginTop = `${8 - diff}px`;
+  }
+  function syncScroll(from, to) {
+    let busy = false;
+    from.addEventListener('scroll', () => { from.dataset.pinned = from.scrollTop + from.clientHeight >= from.scrollHeight - 4 ? '1' : '0'; if (busy) return; busy = true; to.scrollTop = from.scrollTop; to.dataset.pinned = from.dataset.pinned; busy = false; });
+  }
+
+  /** v32.34 (Q283): add a finished round to both sides' dice history (oldest at the top, newest appended at the bottom, scrolled into view).
+   *  `raw` = { a, d }: the dice as rolled (public: battleRoundRolled), so a die a perk changed carries its +N badge, as in the classic table.
+   *  Called for every round on every path (played, fast-forwarded, skipped, background tab), once per round number. */
+  function addDice(p, raw) {
+    if (!st || st.closed || !p || st.dice.some(x => x.round === p.round)) return;
+    st.dice.push({ round: p.round, a: dieStates('a', raw?.a, p), d: dieStates('d', raw?.d, p), aLoss: p.attackerLoss | 0, dLoss: p.defenderLoss | 0 });
+    if (!ui) return;
+    for (const [side, id] of [['a', 'bsADice'], ['d', 'bsDDice']]) {
+      const box = ui.el.querySelector('#' + id); if (!box) continue;
+      box.querySelector('.bs-dnone')?.remove();
+      box.insertAdjacentHTML('beforeend', diceLogRowHtml(side, raw?.[side], p));
+      box.scrollTop = box.scrollHeight;
+    }
+    alignLogs();
+    const sa = ui.el.querySelector('#bsADice'), sd = ui.el.querySelector('#bsDDice'); if (sa && sd) sd.scrollTop = sa.scrollTop;
+  }
+
   /** Play one REAL resolved round (the page has the engine's `battleRoundResolved` pub). Resolves true when the round was drawn. */
-  async function round(p, { fast = false } = {}) {
+  async function round(p, opts = {}) {
+    const mine = st; let ok = false;
+    try { ok = await playRound(p, opts); } finally { if (st && st === mine) addDice(p, opts.raw); }
+    return ok;
+  }
+  async function playRound(p, { fast = false } = {}) {
     if (!ui || !st || st.closed) return false;
     try {
       const spec = roundSpec(p), start = roundStart(p);
@@ -264,6 +308,6 @@ export function createBattleScreen({ doc = document, root = 'assets/animations/'
   return {
     preload, wants, isOpen, open, close, info, caption, round, ensureStage,
     setFf, skip: skipRound,
-    stats: () => (st ? { rounds: st.rounds, mismatches: st.mismatches, ff: st.ff, mounted: !!st.inst, scaled: !!st.scaled, scale: timeScale(speed()), log: st.log } : lastStats),
+    stats: () => (st ? { rounds: st.rounds, mismatches: st.mismatches, ff: st.ff, mounted: !!st.inst, scaled: !!st.scaled, scale: timeScale(speed()), log: st.log, dice: st.dice } : lastStats),
   };
 }

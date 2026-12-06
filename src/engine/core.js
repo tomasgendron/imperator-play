@@ -107,7 +107,7 @@ export function toThrowaway(state, uid) { (state.throwaway ??= { game: [], resou
  * The Q78 path in turn.js (discards shuffled UNDER a non-empty pile) is not a rebuild, so it never releases them.
  */
 export function drawTop(ctx, deck) {
-  const { state } = ctx;
+  const { state, data } = ctx;
   if (!state.decks[deck].length && state.discards[deck].length) {
     state.decks[deck] = shuffle(state.rng, state.discards[deck]); state.discards[deck] = [];
     if (deck === 'game' && state.withheld?.game?.length) {
@@ -124,6 +124,13 @@ export function drawTop(ctx, deck) {
       emit(ctx, 'withheldCardsReleased', { rule: '18.a', pub: { deck, cards: state.decks.game.length, released: byDef } });
     }
     emit(ctx, 'deckReshuffled', { rule: '18.l', pub: { deck, cards: state.decks[deck].length } });
+    if (deck === 'game') {
+      // v32.37 (17.ab): a completed Game-deck rebuild raises the unused-action Gold rate by +1 (no cap). Only this true
+      // exhaustion + reshuffle counts — not the initial shuffle, not the Q78 "discards shuffled under" path, not other decks.
+      const from = data.rules.unusedActionGold + (state.gameDeckReshuffles ?? 0);
+      state.gameDeckReshuffles = (state.gameDeckReshuffles ?? 0) + 1;
+      emit(ctx, 'unusedActionRateRose', { rule: '17.ab', pub: { reshuffles: state.gameDeckReshuffles, from, to: from + 1 } });
+    }
   }
   return state.decks[deck].shift() ?? null;
 }

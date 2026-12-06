@@ -131,6 +131,7 @@ export function createBlankState(data, { seed, players = [], gameId = 'g-' + see
     turn: { number: 0, round: 0, activePlayerId: null, step: 'resources', actionsUsed: 0, forcedMarch: false, cardPlays: 0, nonBattleCardPlayed: false, gameCardBought: false, bonusTroopsGained: [], revoltRollsExtra: 0, generalMoved: false, aiHumanAttacks: {}, sub: {} },
     provinces, roma: { goldPile: 0, holder: null, heldSinceTurn: null }, carthage: { defeated: false, neutral: false, decreeLegionsLost: 0, destroyedForGood: false },
     cards, decks, discards: { game: [], resource: [], displeased: [] }, throwaway: { game: [], resource: [], displeased: [] }, withheld, ships: [], pending: [], winner: null, eventSeq: 0, frameSeq: 0, setup: null, log: [],
+    gameDeckReshuffles: 0,   // v32.37 (17.ab): completed Game-deck rebuilds (draw pile used up, discards shuffled into a new one). Each adds +1 to the unused-action Gold rate. Old saves default to 0 (readSave).
   };
 }
 
@@ -268,6 +269,8 @@ export function validateState(state, data, opts = {}) {
     for (const k of provinceKeys) if (f[k] !== undefined && f[k] !== null && !data.provincesById[f[k]]) err(`frame ${f.id}: unknown province ${f[k]}`);
     if (f.kind === 'chooseProvince' && Array.isArray(f.options)) for (const o of f.options) if (typeof o === 'string' && !data.provincesById[o]) err(`frame ${f.id}: unknown option ${o}`);
   }
+  // v32.37 (17.ab): the Game-deck reshuffle count is a non-negative integer (absent on old saves = 0)
+  if (state.gameDeckReshuffles !== undefined && !(Number.isInteger(state.gameDeckReshuffles) && state.gameDeckReshuffles >= 0)) err(`gameDeckReshuffles must be a non-negative integer, got ${state.gameDeckReshuffles}`);
   // turn / winner
   if (state.turn.actionsUsed > effectiveActionsPerTurn(state, data)) err(`actionsUsed ${state.turn.actionsUsed} > ${effectiveActionsPerTurn(state, data)}`);
   if (state.turn.step !== undefined && !STEPS.includes(state.turn.step)) err('bad turn.step ' + state.turn.step);

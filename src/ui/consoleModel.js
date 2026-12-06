@@ -148,6 +148,7 @@ const T = {
   revoltImmune: (e, st, d) => e.pub.general ? `${prov(d, e.pub.province)} is protected by the general and does not revolt.` : `${prov(d, e.pub.province)} has ${e.pub.troops} troops and does not revolt.`,
   romaCapLost: (e) => `Roma is full (${e.pub.cap}): ${e.pub.lost} troop(s) lost${e.pub.reason ? ' (' + e.pub.reason + ')' : ''}.`,
   deckReshuffled: (e) => `The ${e.pub.deck} discard pile is shuffled into a new draw pile (${e.pub.cards} cards).`,
+  unusedActionRateRose: (e) => `The Game deck has been reshuffled ${e.pub.reshuffles === 1 ? 'once' : e.pub.reshuffles + ' times'}: unused actions now pay +${e.pub.to} Gold each (was +${e.pub.from}) (17.ab).`,
   withheldCardsReleased: (e, st, d) => `The withheld cards join the Game deck at the first reshuffle: ${Object.entries(e.pub.released ?? {}).map(([def, n]) => `${n} ${d.cardDefsById[def]?.name ?? def}`).join(' and ')} (now ${e.pub.cards} cards in the draw pile).`,
   cardReshuffled: (e, st) => `${pn(st, e.pub.player)} may hold only one ${e.pub.def}: it is shuffled back and ${pn(st, e.pub.player)} draws again.`,
   discardShuffledUnder: (e, st) => `Only cards ${pn(st, e.pub.player)} may not hold are left in the draw pile: the discard pile is shuffled, ${pn(st, e.pub.player)} draws a card from it and the other ${e.pub.underneath} go under the draw pile (Q78).`,

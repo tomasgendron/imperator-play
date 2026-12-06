@@ -1,7 +1,7 @@
 // Pure model of the M5 game page: no DOM, so `node --test` drives exactly what the page shows and clicks.
 // The page keeps a console session (src/ui/consoleModel.js) and asks this module who looks at the screen, what a human may do
 // now (grouped for the phase bar, the map and the builder), what a card looks like, which sounds an event plays, and how a save file reads.
-import { legalActions, whoActs, topFrame, validateState, SCHEMA_VERSION, battlefieldImperatorCopies, redactEvents, minGarrison, cardBlock, attackBlock, attackOriginBlock, roadNetwork, shipSegments, alliedRewardNeed, roadCost, roadNoAction, shuffleIn, attForce, defForce, generalPerksActive, generalRecalled, generalMoveTargets, recallMoveTargets, fleeOptions, effectiveActionsPerTurn, canRevolt, isSmallEmpire, rewardNeed, cardSlotOpen, cardPlaysLeft, AI_DIFFICULTIES } from '../../engine/index.js';
+import { legalActions, whoActs, topFrame, validateState, SCHEMA_VERSION, battlefieldImperatorCopies, redactEvents, minGarrison, cardBlock, attackBlock, attackOriginBlock, roadNetwork, shipSegments, alliedRewardNeed, roadCost, roadNoAction, shuffleIn, attForce, defForce, generalPerksActive, generalRecalled, generalMoveTargets, recallMoveTargets, fleeOptions, effectiveActionsPerTurn, canRevolt, isSmallEmpire, rewardNeed, cardSlotOpen, cardPlaysLeft, AI_DIFFICULTIES, gameDeckStatus } from '../../engine/index.js';
 import { newSession, play, aiToMove, aiMove, stateOf, current, formatEvent, describePrompt, playVersionNote } from '../consoleModel.js';
 
 export { newSession, play, aiToMove, aiMove, stateOf, describePrompt, gameCreatedLine, seatLogLabel, playVersionNote } from '../consoleModel.js';
@@ -15,6 +15,25 @@ export const HOW_TO_WIN = {
   ],
   prestige: 'How to earn Prestige: 1 for your starting province at the start of the game; 1 per conquered province except Carthage/Roma; Carthage 2 TOTAL; Roma 3 TOTAL; 1 per Prestige Game Card; 1 per 20 Gold held counted at end of turn.',
 };
+/** v32.37 (17.ab): the top-bar unused-action Gold pill and Game-deck counter, for classic and mobile. Public data only:
+ *  the deck count and reshuffle count are public; the Coin Master line looks only at the VIEWER's own hand (a guest view
+ *  already hides other hands), so nobody learns who else holds it. Works on a full state or a guest view. */
+export function unusedGoldInfo(state, data, viewer = null) {
+  const d = gameDeckStatus(state, data);
+  const me = viewer ? state?.players?.find(p => p.id === viewer) : null;
+  const hasCM = !!(me && Array.isArray(me.hand) && me.hand.some(c => state.cards?.[c.uid]?.def === 'coin_master_unused'));
+  const per = n => `+${n} Gold`;
+  const lines = [
+    `Base: ${per(d.base)} per unused action (17.o).`,
+    `Game-deck reshuffles so far: ${d.reshuffles} → ${per(d.reshuffles)} (17.ab: +1 per reshuffle, no cap).`,
+    `Now: ${per(d.rate)} per unused action.`,
+    `Game deck: ${d.left} card${d.left === 1 ? '' : 's'} left before the next reshuffle; then ${per(d.next)} per unused action.`,
+    hasCM ? `You hold Coin Master (Unused Actions): +1 more Gold per unused action on top (${per(d.rate + 1)} each) (18.ab).`
+      : 'Coin Master (Unused Actions) adds +1 more Gold per unused action for whoever holds it (18.ab).',
+  ];
+  return { ...d, coinMaster: hasCM, label: `Unused action: ${per(d.rate)}`, short: `Unused ${per(d.rate)}`,
+    deckLabel: `Deck pass ${d.pass} · ${d.left} left`, deckShort: `Pass ${d.pass} · ${d.left}`, lines };
+}
 export function fullLogText(state, data, { uiLabel = null } = {}) {
   const events = state?.log ?? [];
   const lines = [];
@@ -449,6 +468,7 @@ export function readSave(input, data) {
   }
   if (!Array.isArray(state.ships)) state.ships = [];   // v31.5: saves from before Merchant ships
   if (!state.throwaway) state.throwaway = { game: [], resource: [], displeased: [] };   // v31.11: saves from before the throwaway pile
+  if (state.gameDeckReshuffles === undefined) state.gameDeckReshuffles = 0;   // v32.37 (17.ab): saves from before the reshuffle count start at the base rate
   if (!state.withheld) state.withheld = { game: [] };   // v31.30: saves from before the withheld pile load as already released — the 5 cards are in the deck/discards/hands already, so nothing is held back mid-game
   for (const p of state.players) if (!AI_DIFFICULTIES.includes(p.difficulty)) p.difficulty = 'normal';   // v31.12 / v32.5: saves from before AI difficulty (or an unknown value) default to Normal; Hard is kept
   for (const p of state.players) if (p.pendingStealToRoma === undefined) p.pendingStealToRoma = null;

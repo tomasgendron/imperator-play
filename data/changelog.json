@@ -1,5 +1,16 @@
 [
  {
+  "version": "32.37",
+  "date": "2026-12-06",
+  "title": "Unused actions pay more as the Game deck cycles",
+  "bullets": [
+   "Unused actions now pay +1 Gold each, plus +1 more for every time the Game deck has run out and been reshuffled: +2 after the first reshuffle, +3 after the second, and so on, with no cap (rule 17.ab).",
+   "Coin Master (Unused Actions) still adds its own +1 per unused action on top.",
+   "A gold pill shows the current rate, with a deck counter beside it (which pass through the deck and how many cards are left). Hover or tap it for the breakdown.",
+   "The game log says when the rate goes up. Older saves start at the base +1."
+  ]
+ },
+ {
   "version": "32.36",
   "date": "2026-12-06",
   "title": "Normal and Hard AI keep Elephants! for battle",

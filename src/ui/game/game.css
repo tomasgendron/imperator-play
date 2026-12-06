@@ -1082,3 +1082,17 @@ body.screen-test .phasebar,body.screen-test .main{display:none}
   .advice-scroll .kicker-text .latin{font-size:12px;letter-spacing:.12em}
   .advice-scroll .advice-list p,.advice-scroll .kicker-text .eng{font-size:15px}
 }
+
+/* v32.37 (17.ab): unused-action Gold pill + Game-deck counter in the top bar, parchment popover with the breakdown */
+.ugwrap{position:relative;display:flex;align-items:center;gap:6px;flex:none}
+.ugwrap.ph{margin-left:auto;font-size:13px}
+.ugwrap[hidden]{display:none}
+.ugpill{background:linear-gradient(#f6e7b8,#e7cf8a);color:#3b2a10;border:1px solid #b8913a;font-weight:700;cursor:pointer;white-space:nowrap;font-size:.82em}
+.ugpill:hover,.ugwrap.open .ugpill{border-color:var(--gold);box-shadow:0 0 0 2px rgba(201,163,74,.35)}
+.deckpill{background:#52463f;color:#f3e7c4;border-color:#6d5e55;white-space:nowrap;cursor:help}
+.ugpop{display:none;position:absolute;top:calc(100% + 6px);right:0;z-index:60;width:340px;max-width:80vw;background:#f8efd4;color:#2e2310;border:1px solid #b8913a;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.35);padding:8px 10px;font-size:.85em;line-height:1.35}
+.ugpop b{display:block;margin-bottom:4px;color:#5a3d0c}
+.ugpop ul{margin:0;padding-left:16px}
+.ugpop li{margin:2px 0}
+.ugwrap:hover .ugpop,.ugwrap:focus-within .ugpop,.ugwrap.open .ugpop{display:block}
+

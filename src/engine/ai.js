@@ -572,7 +572,7 @@ export function chooseAction(state, data, opts = {}) {
   for (const d of legal) {
     let a = d.action; let v;
     // the Gold an action gives up from the unused-action bonus (17.o); v32.4 (18.ab): with Coin Master (Unused Actions) each unused action is worth 2
-    const cost = costsAction(d.type) && inActions ? -(S.unusedGold(state, data, me).gold - S.unusedGold(state, data, me, state.turn.actionsUsed + 1).gold) * W.gold : costsAction(d.type) ? -data.rules.unusedActionGold * W.gold : 0;
+    const cost = costsAction(d.type) && inActions ? -(S.unusedGold(state, data, me).gold - S.unusedGold(state, data, me, state.turn.actionsUsed + 1).gold) * W.gold : costsAction(d.type) ? -S.unusedActionRate(state, data) * W.gold : 0;   // v32.37 (17.ab): the current rate, +1 per Game-deck reshuffle
     switch (d.type) {
       case 'END_TURN': v = 0.5; break;
       case 'PREVIEW_TARGET': v = 3; break;

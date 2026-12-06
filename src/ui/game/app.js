@@ -1545,6 +1545,19 @@ function renderTop() {
   const s = st();
   $('#tbInfo').textContent = s.phase === 'setup' ? `Setup · seed ${C.S.seed.split('#')[0]}` : `Turn ${s.turn.number} · round ${s.turn.round} · seed ${C.S.seed.split('#')[0]} · ${elapsedMinutes()} min${C.S.test ? ' · 🧪 TEST' : ''}`;   // v31.33: a test game is never confused with a real one; v32.6: elapsed game time in minutes
   const bt = $('#bTestSetup'); if (bt) bt.hidden = !C.S.test;
+  renderUnusedPill(s);
+}
+/** v32.37 (17.ab): the top-bar unused-action Gold pill, its breakdown popover and the Game-deck counter (public data only). */
+function renderUnusedPill(s) {
+  const w = $('#tbUgWrap'); if (!w) return;
+  w.hidden = !s || s.phase === 'setup';
+  if (w.hidden) return;
+  const u = G.unusedGoldInfo(s, data, C.viewer);
+  $('#tbUnused').textContent = u.label; $('#tbDeck').textContent = u.deckLabel;
+  $('#tbUgPop').innerHTML = `<b>${esc(u.label)} per unused action</b><ul>${u.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`;
+  if (!w.dataset.wired) { w.dataset.wired = '1'; const b = $('#tbUnused');
+    b.onclick = e => { e.stopPropagation(); const o = !w.classList.contains('open'); w.classList.toggle('open', o); b.setAttribute('aria-expanded', String(o)); };
+    document.addEventListener('click', e => { if (!w.contains(e.target)) { w.classList.remove('open'); b.setAttribute('aria-expanded', 'false'); } }); }
 }
 function renderPhase(legal) {
   const s = st(); const f = topFrame(s); const a = s.phase === 'turn' ? s.turn.activePlayerId : whoActs(s);

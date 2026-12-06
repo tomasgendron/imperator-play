@@ -86,7 +86,23 @@ export function unusedGold(state, data, pid, used = state.turn.actionsUsed) {
   const unused = Math.max(0, effectiveActionsPerTurn(state, data) - used);
   if (!unused) return { unused, gold: 0, coinMaster: 0 };
   const cm = holdsInHand(state, pid, 'coin_master_unused') ? unused : 0;
-  return { unused, gold: unused * data.rules.unusedActionGold + cm, coinMaster: cm };
+  return { unused, gold: unused * unusedActionRate(state, data) + cm, coinMaster: cm };
+}
+/** v32.37 (17.ab): completed Game-deck reshuffles so far (0 on old saves). Public. */
+export const gameDeckReshuffles = state => state?.gameDeckReshuffles ?? 0;
+/** v32.37 (17.ab): the base unused-action Gold per unused action — 17.o's base plus +1 per completed Game-deck reshuffle, no cap.
+ *  Coin Master (Unused Actions) (18.ab) is NOT included here; it adds its own +1 per unused action on top (unusedGold). */
+export function unusedActionRate(state, data) {
+  return data.rules.unusedActionGold + gameDeckReshuffles(state);
+}
+/** v32.37 (17.ab): public Game-deck status for the top bar — which pass through the deck this is, cards left in the draw pile
+ *  (works on a full state or a guest view where decks are { count }), the current rate and the rate after the next reshuffle. */
+export function gameDeckStatus(state, data) {
+  const d = state?.decks?.game;
+  const left = Array.isArray(d) ? d.length : (d?.count ?? 0);
+  const reshuffles = gameDeckReshuffles(state);
+  const rate = unusedActionRate(state, data);
+  return { pass: reshuffles + 1, left, reshuffles, base: data.rules.unusedActionGold, rate, next: rate + 1 };
 }
 export const hasGarrisonCard = (state, pid) => state.players.find(x => x.id === pid)?.inPlay.some(c => state.cards[c.uid].def === 'garrison_requirement') ?? false;
 export const pompeyLowers = (state, pid) => state.players.find(x => x.id === pid)?.general?.id === 'pompey' && generalPerksActive(state, pid);

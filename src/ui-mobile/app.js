@@ -637,6 +637,19 @@ function askLeave() {
 
 // ------------------------------------------------------------------ the game screen
 let selected = null, overShown = false, lastRoll = null, askSeen = null;
+/** v32.37 (17.ab): compact unused-action Gold pill + Game-deck counter in the header; tap for the breakdown (public data only). */
+function renderUnusedPill(s) {
+  const w = $('#mUgWrap'); if (!w) return;
+  w.hidden = !s || s.phase === 'setup';
+  if (w.hidden) return;
+  const u = G.unusedGoldInfo(s, data, C.viewer);
+  $('#mUnused').textContent = u.label; $('#mDeck').textContent = u.deckLabel;
+  $('#mUgPop').innerHTML = `<b>${esc(u.label)} per unused action</b><div class="dk">${esc(u.deckLabel)}</div><ul>${u.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`;
+  if (!w.dataset.wired) { w.dataset.wired = '1'; const b = $('#mUnused');
+    const tog = e => { e.stopPropagation(); const o = !w.classList.contains('open'); w.classList.toggle('open', o); b.setAttribute('aria-expanded', String(o)); };
+    b.onclick = tog; $('#mDeck').onclick = tog;
+    document.addEventListener('click', e => { if (!w.contains(e.target)) { w.classList.remove('open'); b.setAttribute('aria-expanded', 'false'); } }); }
+}
 function render() {
   if (!C.S || document.body.dataset.screen !== 'game') return;
   const s = st();
@@ -648,6 +661,7 @@ function render() {
   document.body.dataset.humanTurn = legal.length ? '1' : '';
   $('#topInfo').textContent = topInfoText(s);
   const bt = $('#bTestSetup'); if (bt) bt.hidden = !C.S.test;   // v31.33: the tweak panel's button, only in a test game
+  renderUnusedPill(s);
   $('#dieVal').textContent = lastRoll ? lastRoll.value : '–';
   const t0 = performance.now();
   renderPlayers(s); renderSteps(s, legal); renderTokens(s, legal); renderActs(s, legal); renderLogPeek(s);

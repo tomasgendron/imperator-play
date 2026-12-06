@@ -445,7 +445,7 @@ function startGame() {
   if (host && !NETH.readiness(seats).ok) { SND.play('error_denied'); toast(NETH.readiness(seats).why); renderStart(); return; }
   // v30.4 (as the desktop's seedNow): an online game's seed has the room's secret salt, so a guest cannot replay the dice
   setMap(data.mapId, winTarget());   // v31.39: the session is built on the dataset with the chosen win target, so config.winPrestige records it
-  try { C.S = G.newSession(data, { seed: (seed.trim() || 'game') + (host ? '#' + C.NET.salt : ''), mode: startMode, seats: engineSeats(), requiresRoma: romaReq, allowNativeBorrow: borrowAllowed }); }
+  try { C.S = G.newSession(data, { seed: (seed.trim() || 'game') + (host ? '#' + C.NET.salt : ''), mode: startMode, seats: engineSeats(), requiresRoma: romaReq, allowNativeBorrow: borrowAllowed, uiLabel: C.uiLabel }); }
   catch (e) { $('#mErr').textContent = e.message; return; }
   if (host) NETH.started(0);
   SND.play('deck_shuffle'); enterGame(true);
@@ -958,7 +958,7 @@ function renderActs(s, legal) {
 }
 function freezeControls() { htmlCache.delete($('#acts')); $$('#acts .act, #sheet .arow, #sheet .btn.gold, #pop #bCtl .btn, #pop .bccheck, #pop .arow, #gvActs .gvbtn').forEach(b => { b.disabled = true; }); }
 function renderLogPeek(s) {
-  const l = G.logFor(s, data, 1, C.viewer)[0];
+  const l = G.logFor(s, data, 1, C.viewer, { uiLabel: C.uiLabel })[0];
   setHTML($('#logLast'), l ? `<span class="sw" style="--c:${l.cls === 'sys' ? 'var(--muted)' : `var(--${l.cls})`};margin-right:6px"></span>${esc(l.text)}` : 'The game log');
 }
 
@@ -1277,7 +1277,7 @@ const LOG_KINDS = [['all', 'All'], ['battle', '⚔ Battles'], ['card', '🂠 Car
 const logKind = t => (/battle|attack|retreat|conquer|decree|fled|horn|survivor/i.test(t) ? 'battle' : /card|displeased|assassin|bribe|resource|sell/i.test(t) ? 'card' : /dice|roll|revolt/i.test(t) ? 'roll' : 'other');
 let logFilter = 'all', logLimit = 150;
 function logRows(s, limit) {
-  const lines = G.logFor(s, data, limit, C.viewer);
+  const lines = G.logFor(s, data, limit, C.viewer, { uiLabel: C.uiLabel });
   const raw = s.log.slice(-limit * 2).filter(e => e.type !== 'actionSpent' && !(e.type === 'hornSkipped' && !(C.viewer && e.privTo?.includes(C.viewer) && e.priv))).reverse().slice(0, limit);
   return lines.map((l, i) => ({ ...l, turn: raw[i]?.turn ?? 0, kind: logKind(raw[i]?.type ?? ''), actor: raw[i]?.actor ?? null }));
 }
@@ -1320,7 +1320,7 @@ async function showChangelog() {
 }
 function exportFullLog() {
   if (!C.S) { toast('No game to export yet'); return; }
-  const exp = G.fullLogText(st(), data);
+  const exp = G.fullLogText(st(), data, { uiLabel: C.uiLabel });
   const name = `imperator-log-${st().gameId ?? 'game'}.txt`;
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([exp.text], { type: 'text/plain' })); a.download = name; document.body.append(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);

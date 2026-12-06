@@ -466,7 +466,7 @@ function startGame() {
   const mode = $('#startMode').value;
   setMap(data.mapId, winTarget());   // v31.39: the session is built on the dataset with the chosen win target, so config.winPrestige records it
   try {
-    C.S = G.newSession(data, { seed: seedNow(), mode, seats: engineSeats().map(x => ({ ...x, startProvince: mode === 'selected' ? x.startProvince : undefined })), requiresRoma: romaReq, allowNativeBorrow: borrowAllowed });
+    C.S = G.newSession(data, { seed: seedNow(), mode, seats: engineSeats().map(x => ({ ...x, startProvince: mode === 'selected' ? x.startProvince : undefined })), requiresRoma: romaReq, allowNativeBorrow: borrowAllowed, uiLabel: C.uiLabel });
     if (mode === 'selected' && pickOrder().length) C.S = G.playRollOff(C.S);   // Q110: already rolled on the setup screen (same seed, same dice): not asked again
   } catch (e) { $('#setupErrors').textContent = e.message; return; }
   if (C.NET?.role === 'host') { C.NET.me = G.stateOf(C.S).players[seats.findIndex(x => x.controller === 'human')].id; C.NET.room.start(G.stateOf(C.S).players.map(p => p.id)); }
@@ -2388,7 +2388,7 @@ function openCardView(uid) {
   const sb = $('#sellThis'); if (sb) sb.onclick = () => { closeModal(); SND.play('gold_gain'); human(sell); };
 }
 function renderLog() {
-  $('#log').innerHTML = G.logFor(st(), data, 150, C.viewer).map(l => `<li class="${l.cls}">${esc(l.text)}${l.rule ? `<span class="r">${esc(l.rule)}</span>` : ''}</li>`).join('');
+  $('#log').innerHTML = G.logFor(st(), data, 150, C.viewer, { uiLabel: C.uiLabel }).map(l => `<li class="${l.cls}">${esc(l.text)}${l.rule ? `<span class="r">${esc(l.rule)}</span>` : ''}</li>`).join('');
 }
 function showHowToWin() {
   const w = G.HOW_TO_WIN;
@@ -2414,7 +2414,7 @@ async function showChangelog() {
 }
 function exportFullLog() {
   if (!C.S) { toast('No game to export yet'); return; }
-  const exp = G.fullLogText(st(), data);
+  const exp = G.fullLogText(st(), data, { uiLabel: C.uiLabel });
   const name = `imperator-log-${st().gameId ?? 'game'}.txt`;
   download(name, exp.text);
   toast(`Exported ${exp.count} log lines`);

@@ -1,5 +1,15 @@
 [
  {
+  "version": "32.35",
+  "date": "2026-12-06",
+  "title": "Game log names the version and who is playing",
+  "bullets": [
+   "The first line of the game log now shows the version being played and each player in seat order, with their name, general, and AI skill if they are an AI.",
+   "If you load a saved game on a different version, the original line stays and a second line says which version you are playing on now.",
+   "Older saves that have no version line get a short “Loaded on …” note and still open as before."
+  ]
+ },
+ {
   "version": "32.34",
   "date": "2026-12-06",
   "title": "Dice history in the animated battles, and Saturnalia! stacks",

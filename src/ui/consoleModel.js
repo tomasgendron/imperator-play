@@ -1,6 +1,6 @@
 // Pure model of the throwaway engine console (M1.4): a session is an immutable history of states; nothing here touches the DOM,
 // so the Node tests drive exactly what the page drives. Dev tool only: it shows private events too (hot-seat debugging), unlike viewFor.
-import { createGame, applyAction, legalActions, whoActs, minGarrison, isUnderGarrisoned, topFrame, chooseAction, validateSetup, summonGeneralTarget, fleeOptions } from '../engine/index.js';
+import { createGame, applyAction, legalActions, whoActs, minGarrison, isUnderGarrisoned, topFrame, chooseAction, validateSetup, summonGeneralTarget, fleeOptions, aiDifficultyLabel } from '../engine/index.js';
 
 const pn = (state, id) => state.players.find(p => p.id === id)?.name ?? id ?? 'nobody';
 const prov = (data, id) => data.provincesById[id]?.name ?? id;
@@ -9,11 +9,11 @@ const prov = (data, id) => data.provincesById[id]?.name ?? id;
  * A new console session. Either `names` (all Human) or `seats` = [{name, controller: 'human'|'ai', general?: id|'random', startProvince?}]
  * (M4 setup screen). mode = 'random' | 'selected' | 'pick' (v31: no general-based starts, 15.i, 21.h). Throws an EngineError-like Error when the setup is invalid.
  */
-export function newSession(data, { seed = 'console', names = ['Vidi', 'Boardicca'], seats = null, mode = 'random', requiresRoma = false, allowNativeBorrow } = {}) {
+export function newSession(data, { seed = 'console', names = ['Vidi', 'Boardicca'], seats = null, mode = 'random', requiresRoma = false, allowNativeBorrow, uiLabel } = {}) {
   // v29.1: 'random' and startSide are passed on (they were dropped: a "Random general" human was asked again, a chosen side was lost)
   const players = seats ? seats.map(x => ({ name: x.name, controller: x.controller ?? 'human', ...(x.difficulty ? { difficulty: x.difficulty } : {}), ...(x.general ? { general: x.general } : {}), ...(x.startProvince ? { startProvince: x.startProvince } : {}), ...(x.startSide ? { startSide: x.startSide } : {}) }))
     : names.map(name => ({ name }));
-  const { state, events } = createGame(data, { seed, players, options: { startProvinceMode: mode, requiresRoma, allowNativeBorrow } });   // v32.14 (19.c): the borrowing toggle is forwarded — an absent option keeps the engine default (on), the start screen passes its checkbox
+  const { state, events } = createGame(data, { seed, players, options: { startProvinceMode: mode, requiresRoma, allowNativeBorrow, ...(uiLabel ? { uiLabel } : {}) } });   // v32.14 (19.c): the borrowing toggle is forwarded — an absent option keeps the engine default (on), the start screen passes its checkbox
   return { data, seed, steps: [{ state, events, action: null, error: null }] };
 }
 /** 'Elephants!, Moral boost! x2' from a list of card defs. */
@@ -109,7 +109,7 @@ const T = {
   survivorsLost: (e, st, d) => `${e.pub.n} survivor(s) of ${prov(d, e.pub.from)} are lost (${e.pub.reason}).`,
   taxTroopSkipped: (e, st) => `${pn(st, e.pub.player)} pays nothing (${e.pub.reason}).`,
   deckEmpty: (e) => `The ${e.pub.deck} deck is empty: nothing is drawn.`,
-  gameCreated: (e, st) => `Game created (seed ${e.pub.seed}): ${e.pub.players.map(p => p.name).join(', ')}.`,
+  gameCreated: (e, st, data) => gameCreatedLine(e, st, data),
   testTweak: e => `TEST: ${e.pub.text}`,   // v31.33 Test Mode board edit (no rule, no dice)
   diceRolled: (e, st) => `${pn(st, e.actor)} rolled ${e.pub.value} on ${e.pub.die} (${e.pub.purpose}).`,
   turnStarted: (e, st) => `--- Turn ${e.pub.number}, round ${e.pub.round}: ${pn(st, e.pub.player)} ---`,
@@ -230,6 +230,35 @@ const T = {
   merchantShipMoved: (e, st, d) => `${pn(st, e.pub.player)} moves a Merchant ship from ${prov(d, e.pub.fromA)}–${prov(d, e.pub.fromB)} to ${prov(d, e.pub.a)}–${prov(d, e.pub.b)} (free, 1 action).`,
 };
 export const FORMATTED_EVENT_TYPES = Object.keys(T);
+/** v32.35: one seat in the game-log header — "Vidi (Germanicus)" or "Marcus (Caesar, AI, Normal)". General, controller and
+ *  skill are taken from the live state when present (generals may be chosen after gameCreated; an AI's skill can change),
+ *  falling back to the public fields stored on the event. Never includes the seed or a hand. */
+export function seatLogLabel(p, state, data) {
+  const pl = state?.players?.find(x => x.id === p?.id) ?? p ?? {};
+  const name = pl.name ?? p?.name ?? p?.id ?? 'a player';
+  const genId = pl.general?.id ?? pl.general ?? p?.general ?? null;
+  const gen = (genId && data?.generalsById?.[genId]?.name) || null;
+  const ai = (pl.controller ?? p?.controller) === 'ai';
+  const bits = [gen, ai ? 'AI' : null, ai ? aiDifficultyLabel(pl.difficulty ?? p?.difficulty) : null].filter(Boolean);
+  return bits.length ? `${name} (${bits.join(', ')})` : name;
+}
+/** The log's first line for a game: "Imperator <uiLabel> · Vidi (Germanicus), Marcus (Caesar, AI, Normal)".
+ *  An old event with no uiLabel is "Imperator · …" so we never invent a version. */
+export function gameCreatedLine(e, state, data) {
+  const roster = Array.isArray(e?.pub?.players) ? e.pub.players : (state?.players ?? []);
+  const seats = roster.map(p => (typeof p === 'object' && p ? seatLogLabel(p, state, data) : null)).filter(Boolean);
+  const who = seats.length ? seats.join(', ') : 'a game';
+  return e?.pub?.uiLabel ? `Imperator ${e.pub.uiLabel} · ${who}` : `Imperator · ${who}`;
+}
+/** A follow-on line when this session is not running on the version that created the game (or the save has no version).
+ *  Returns null when the current label is missing or is already the one on the original line. */
+export function playVersionNote(bornLabel, nowLabel) {
+  if (!nowLabel) return null;
+  if (!bornLabel) return `Loaded on ${nowLabel}.`;
+  if (bornLabel !== nowLabel) return `Now playing on ${nowLabel}.`;
+  return null;
+}
+
 export function formatEvent(e, state, data) {
   const f = T[e.type];
   let text; try { text = f ? f(e, state, data) : `${e.type} ${JSON.stringify(e.pub)}`; } catch { text = `${e.type} ${JSON.stringify(e.pub)}`; }

@@ -175,7 +175,8 @@ export function createGame(data, { seed, players, options = {} }) {
   const picks = mode === 'pick' || !!fixedStartsFor(data, ps.length);   // 21.f: fixed starts are always picked in roll-off order, whatever the start setting
   state.setup = { ...(randomGenerals.length ? { randomGenerals } : {}), ...(randomStarts.length && picks ? { randomStarts } : {}), presetStarts: Object.fromEntries(ps.filter(p => p.startProvince).map(p => [p.id, p.startProvince])), ...(Object.keys(presetSides).length ? { presetSides } : {}), stage: 'rollOff', rollOff: { round: 1, queue: ps.map(p => p.id), keys: Object.fromEntries(ps.map(p => [p.id, []])) } };
   const ctx = makeCtx(state, data, {});
-  emit(ctx, 'gameCreated', { rule: '4.a', pub: { seed, players: ps.map(p => ({ id: p.id, name: p.name })), startProvinceMode: mode, ...(data.mapId && data.mapId !== 'small1' ? { map: data.mapId } : {}) } });
+  // v32.35: the log's first line names the version (uiLabel) and each seat (name, general if already chosen, AI skill). Public fields only — the seed stays in pub for the host and is stripped for guests (eventsFor).
+  emit(ctx, 'gameCreated', { rule: '4.a', pub: { seed, players: ps.map(p => ({ id: p.id, name: p.name, controller: p.controller, ...(p.controller === 'ai' ? { difficulty: p.difficulty } : {}), ...(p.general ? { general: p.general } : {}) })), startProvinceMode: mode, ...(options.uiLabel ? { uiLabel: options.uiLabel } : {}), ...(data.mapId && data.mapId !== 'small1' ? { map: data.mapId } : {}) } });
   settle(ctx);
   return { state, events: ctx.events };
 }

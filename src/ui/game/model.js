@@ -2,9 +2,9 @@
 // The page keeps a console session (src/ui/consoleModel.js) and asks this module who looks at the screen, what a human may do
 // now (grouped for the phase bar, the map and the builder), what a card looks like, which sounds an event plays, and how a save file reads.
 import { legalActions, whoActs, topFrame, validateState, SCHEMA_VERSION, battlefieldImperatorCopies, redactEvents, minGarrison, cardBlock, attackBlock, attackOriginBlock, roadNetwork, shipSegments, alliedRewardNeed, roadCost, roadNoAction, shuffleIn, attForce, defForce, generalPerksActive, generalRecalled, generalMoveTargets, recallMoveTargets, fleeOptions, effectiveActionsPerTurn, canRevolt, isSmallEmpire, rewardNeed, cardSlotOpen, cardPlaysLeft, AI_DIFFICULTIES } from '../../engine/index.js';
-import { newSession, play, aiToMove, aiMove, stateOf, current, formatEvent, describePrompt } from '../consoleModel.js';
+import { newSession, play, aiToMove, aiMove, stateOf, current, formatEvent, describePrompt, playVersionNote } from '../consoleModel.js';
 
-export { newSession, play, aiToMove, aiMove, stateOf, describePrompt };
+export { newSession, play, aiToMove, aiMove, stateOf, describePrompt, gameCreatedLine, seatLogLabel, playVersionNote } from '../consoleModel.js';
 export { roadNetwork, shipSegments, recallMoveTargets };
 export const HOW_TO_WIN = {
   title: 'How to Win',
@@ -15,13 +15,18 @@ export const HOW_TO_WIN = {
   ],
   prestige: 'How to earn Prestige: 1 for your starting province at the start of the game; 1 per conquered province except Carthage/Roma; Carthage 2 TOTAL; Roma 3 TOTAL; 1 per Prestige Game Card; 1 per 20 Gold held counted at end of turn.',
 };
-export function fullLogText(state, data) {
+export function fullLogText(state, data, { uiLabel = null } = {}) {
   const events = state?.log ?? [];
-  const lines = events.map(e => {
-    const f = formatEvent(e, state, data);
-    return `T${e.turn ?? 0}\t#${e.seq}\t${e.type}\t${f.text}${e.rule ? ' (' + e.rule + ')' : ''}`;
-  });
-  return { count: events.length, text: lines.join('\n') + (lines.length ? '\n' : ''), truncated: false };
+  const lines = [];
+  const push = (e, text, type = e.type) => lines.push(`T${e.turn ?? 0}\t#${e.seq}\t${type}\t${text}${e.rule && type === e.type ? ' (' + e.rule + ')' : ''}`);
+  if (!events.some(e => e.type === 'gameCreated')) {
+    const note = playVersionNote(null, uiLabel); if (note) lines.push(`T0\t#0\tgameLoaded\t${note}`);
+  }
+  for (const e of events) {
+    push(e, formatEvent(e, state, data).text);
+    if (e.type === 'gameCreated') { const note = playVersionNote(e.pub?.uiLabel, uiLabel); if (note) push(e, note, 'gameLoaded'); }
+  }
+  return { count: lines.length, text: lines.join('\n') + (lines.length ? '\n' : ''), truncated: false };
 }
 export const SAVE_SCHEMA = 'imperator.save.v1';
 /** Rolls every seat's roll-off die (Q2, ties again) in a new session; the game then goes on to the generals and the starts. */
@@ -226,12 +231,25 @@ export function handFor(state, data, viewer) {
 }
 
 /** Shared-screen log lines (8.3 log hygiene: the public view, so a private draw never prints its card). Newest first. */
-export function logFor(state, data, limit = 250, viewer = null) {
+export function logFor(state, data, limit = 250, viewer = null, { uiLabel = null } = {}) {
   // the log is public, except a 'Horn not offered' line, which only its holder sees (it tells what is in the hand, Q95)
   const raw = state.log.slice(-limit * 2);
   const ev = redactEvents(raw, null).map((e, i) => (e.type === 'hornSkipped' && viewer && raw[i].privTo?.includes(viewer) ? { ...e, priv: raw[i].priv } : e))
     .filter(e => e.type !== 'actionSpent' && !(e.type === 'hornSkipped' && !e.priv));
-  return ev.map(e => ({ ...formatEvent(e, state, data), cls: e.actor ? colorClass(state, e.actor) : 'sys' })).reverse().slice(0, limit);
+  const lines = [];
+  // v32.35: after the original gameCreated line, a "Now playing on …" / "Loaded on …" note when this session's uiLabel differs (or the save has none).
+  if (!ev.some(e => e.type === 'gameCreated')) {
+    const note = playVersionNote(null, uiLabel);
+    if (note) lines.push({ seq: 0, text: note, rule: null, type: 'gameLoaded', cls: 'sys' });
+  }
+  for (const e of ev) {
+    lines.push({ ...formatEvent(e, state, data), cls: e.actor ? colorClass(state, e.actor) : 'sys' });
+    if (e.type === 'gameCreated') {
+      const note = playVersionNote(e.pub?.uiLabel, uiLabel);
+      if (note) lines.push({ seq: e.seq, text: note, rule: null, type: 'gameLoaded', cls: 'sys' });
+    }
+  }
+  return lines.reverse().slice(0, limit);
 }
 
 /** Sounds for one event (PLAN 14 audio names; the page picks a random variant for names like card_draw). */

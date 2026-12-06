@@ -1,5 +1,15 @@
 [
  {
+  "version": "32.36",
+  "date": "2026-12-06",
+  "title": "Normal and Hard AI keep Elephants! for battle",
+  "bullets": [
+   "On Normal and Hard, the AI no longer sells an Elephants! card — it keeps it to play in battle.",
+   "The one exception: if the Gold from selling it is exactly what the AI needs to buy the Prestige point that wins the game, it will sell the card.",
+   "Easy AI is unchanged, and other battle cards can still be sold as before."
+  ]
+ },
+ {
   "version": "32.35",
   "date": "2026-12-06",
   "title": "Game log names the version and who is playing",

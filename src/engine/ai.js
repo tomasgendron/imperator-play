@@ -10,7 +10,7 @@
 //   * It never peeks: buying a Game Card is valued by its average, and a Revolt! is judged as if it is not blocked (the rival's hand is hidden).
 //   * Deterministic: no Math.random; ties break by a hash of (seed, state.eventSeq, candidate), so two seeds can play differently.
 import { applyAction } from './apply.js';
-import { topFrame, playerOf, difficultyOf } from './core.js';
+import { topFrame, playerOf, difficultyOf, winEligible } from './core.js';
 import { legalActions, whoActs } from './legal.js';
 import { defForce, attackTargets, summonGeneralTarget, wallsActive, battleCardsHeld, attForce } from './battle.js';
 import * as S from './selectors.js';
@@ -384,6 +384,21 @@ export function easyCardRestrained(state, seed, cfg, cardUid) {
  * opts.seed varies tie-breaks; opts.legal may pass a precomputed legalActions list; opts.level is a key of AI_LEVELS and defaults
  * to the acting seat's difficulty in the game state (per-seat, set at setup, v31.12).
  */
+
+/** v32.36: would selling this Elephants! give the Gold that lets this player buy the final, game-winning Prestige point
+ *  this turn? Uses the engine's win threshold, prestige cost, sale Gold (20.p / Coin Master), unused-action count, and
+ *  the Roma gate (12.o). Not a hardcoded 8 / 20 / 2. */
+export function elephantsSaleEnablesWin(state, data, pid, uid) {
+  if (state.cards[uid]?.def !== 'elephants') return false;
+  const pl = playerOf(state, pid);
+  if (!pl) return false;
+  const cost = data.rules.costs.prestige;
+  const sale = S.sellGold(state, data, pid, uid);
+  if (pl.gold >= cost || pl.gold + sale < cost) return false;
+  if ((state.turn?.actionsUsed ?? 0) >= S.effectiveActionsPerTurn(state, data)) return false;
+  return winEligible(state, data, pid, pl.prestige + 1);
+}
+
 export function chooseAction(state, data, opts = {}) {
   const seed = opts.seed ?? 'ai';
   const legal = opts.legal ?? legalActions(state, data);
@@ -576,8 +591,18 @@ export function chooseAction(state, data, opts = {}) {
       case 'SELL_CARD': {      // conservative (20.p): only trims a big hand (the Emperor's tax, 18.u) by its least useful card
         const pl = playerOf(state, me); const all = [...pl.hand, ...pl.savedResources];
         const val = uid => (pl.savedResources.some(c => c.uid === uid) ? W.saved : CARD_VALUE[state.cards[uid].def] ?? W.card);
-        const worst = all.reduce((m, c) => (val(c.uid) < val(m.uid) ? c : m), all[0]);
-        const passive = data.cardDefsById[state.cards[a.cardUid].def]?.kind === 'passive';   // v31.37: never sell a Coin Master (the bonus ends)
+        const def = state.cards[a.cardUid].def;
+        const passive = data.cardDefsById[def]?.kind === 'passive';   // v31.37: never sell a Coin Master (the bonus ends)
+        // v32.36: Normal and Hard never sell Elephants! (they keep it for battle), except when the sale's Gold is
+        // exactly what lets them buy the final, game-winning Prestige point this turn. Easy is unchanged. Other battle cards are unchanged.
+        // When trimming a big hand, Elephants! is skipped so the next-least-useful card can still be sold.
+        if (level !== 'easy' && def === 'elephants') {
+          v = elephantsSaleEnablesWin(state, data, me, a.cardUid) ? W.prestige : -Infinity;
+          break;
+        }
+        const pool = level === 'easy' ? all : all.filter(c => state.cards[c.uid].def !== 'elephants');
+        const trim = pool.length ? pool : all;
+        const worst = trim.reduce((m, c) => (val(c.uid) < val(m.uid) ? c : m), trim[0]);
         v = !passive && all.length >= 5 && a.cardUid === worst.uid ? 0.6 : -Infinity;
         break;
       }

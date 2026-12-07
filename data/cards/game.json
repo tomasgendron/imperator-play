@@ -586,7 +586,7 @@
    "text": "The Prestige leader's general is recalled to Rome, and the leader draws a different Rome is Displeased Card (never Recall General — it is drawn again if it comes up). Cannot redirect punishment!",
    "subtitle": "You have been accused of treason!",
    "art": {
-    "front": "cards/backs/game_back.png"
+    "front": "cards/game/treason.png"
    },
    "effect": {
     "handler": "treason"

@@ -224,11 +224,11 @@
    "kind": "card"
   },
   "card.treason": {
-   "path": "cards/backs/game_back.png",
+   "path": "cards/game/treason.png",
    "kind": "card"
   },
   "card.saturnalia": {
-   "path": "cards/backs/game_back.png",
+   "path": "cards/displeased/saturnalia.png",
    "kind": "card",
    "fallback": "cards/displeased/front_generic.png"
   },

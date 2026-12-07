@@ -130,7 +130,7 @@
    ],
    "text": "No roman may attack another roman for one complete round (only neutrals and Carthage can be attacked). Player must draw another Rome is Displeased Card",
    "art": {
-    "front": "cards/backs/game_back.png"
+    "front": "cards/displeased/saturnalia.png"
    },
    "effect": {
     "handler": "saturnalia"

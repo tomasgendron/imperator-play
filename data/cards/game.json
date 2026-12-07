@@ -77,7 +77,7 @@
   {
    "id": "revolt",
    "deck": "game",
-   "copies": 3,
+   "copies": 2,
    "name": "Revolt!",
    "kind": "action",
    "type": "other",
@@ -92,7 +92,7 @@
     "delayTurns": 1,
     "usesTurnCardSlot": true
    },
-   "text": "Inspire a revolt in a rival's conquered province (not a starting or allied province, never Roma, never a province with 10 or more troops or where its owner's general stands, never a player with 2 or fewer provinces): half its minimum garrison + 1 troops die and the owner loses 1 Prestige. The owner may block it with Kill Revolt leader.",
+   "text": "Inspire a revolt in a rival's conquered province (not a starting or allied province, never Roma, never a province with 10 or more troops or where its owner's general stands, never a player with 2 or fewer provinces): half its minimum garrison + 1 troops die and the owner loses 1 Prestige. The province's natives are reset to 5. The owner may block it with Kill Revolt leader.",
    "art": {
     "front": "cards/game/revolt.png"
    },
@@ -149,7 +149,7 @@
   {
    "id": "kill_revolt_leader",
    "deck": "game",
-   "copies": 3,
+   "copies": 2,
    "name": "Kill Revolt leader!",
    "kind": "reaction",
    "type": "other",
@@ -583,7 +583,7 @@
     "delayTurns": 1,
     "usesTurnCardSlot": true
    },
-   "text": "The Prestige leader draws a Rome is Displeased Card. Cannot redirect punishment!",
+   "text": "The Prestige leader's general is recalled to Rome, and the leader draws a different Rome is Displeased Card (never Recall General — it is drawn again if it comes up). Cannot redirect punishment!",
    "subtitle": "You have been accused of treason!",
    "art": {
     "front": "cards/backs/game_back.png"

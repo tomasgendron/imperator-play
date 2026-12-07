@@ -96,6 +96,21 @@ function drawCard(ctx, f) {
   popFrame(ctx);
   let uid = drawTop(ctx, f.deck);                                     // an empty pile is rebuilt from its discard pile first (18.l)
   if (uid === null) { emit(ctx, 'deckEmpty', { actor: pid, rule: '18.l, Q46', pub: { deck: f.deck, player: pid } }); return; }
+  // v32.38 (18.ag): a Treason!-forced draw must be a DIFFERENT punishment from Recall General — a Recall that comes up is
+  // set aside and drawn again. Set aside, don't shuffle back at once: each Recall drawn shrinks the pile, and drawTop
+  // rebuilds it from the discards when empty (18.l), so the loop always terminates (10 of the 12 RID cards are not
+  // Recall, and they are always in the draw pile or the discards, never held). The set-aside cards are shuffled back after.
+  if (f.deck === 'displeased' && f.excludeDef) {
+    const aside = [];
+    for (let guard = 0; state.cards[uid].def === f.excludeDef; guard++) {
+      aside.push(uid);
+      emit(ctx, 'treasonRedrawn', { actor: pid, rule: '18.ag', pub: { player: pid, def: f.excludeDef } });
+      if (guard > 200) { for (const u of aside) shuffleIn(state, u); emit(ctx, 'deckEmpty', { actor: pid, rule: '18.ag', pub: { deck: f.deck, player: pid, reason: 'guard' } }); return; }
+      uid = drawTop(ctx, f.deck);
+      if (uid === null) { for (const u of aside) shuffleIn(state, u); emit(ctx, 'deckEmpty', { actor: pid, rule: '18.l, Q46', pub: { deck: f.deck, player: pid } }); return; }
+    }
+    for (const u of aside) shuffleIn(state, u);
+  }
   // max 1 held: a 2nd Garrison Requirement, Battlefield Imperator or Horn of Titus Pullus is shuffled back and the player draws again (18.t, 18.w)
   const blockedFor = u => data.rules.uniqueHeldCards.includes(state.cards[u].def) && S.holdsUnique(state, pid, state.cards[u].def);
   for (let guard = 0; f.deck === 'game' && blockedFor(uid); guard++) {
@@ -397,12 +412,18 @@ export function resolveRevolt(ctx, pid, id, rest, source = 'revoltRoll', by = nu
   const generalHere = pl.general?.at === id;
   Object.assign(p, { owner: null, status: 'native', startingOf: null, troops: 0, healAtTurn: null });   // roads and walls stay (17.c)
   if (p.native.count !== null) p.native.present = p.native.count;
+  // v32.38 (18.m): a revolt fired by the Revolt! card resets the province's natives to 5 — harder to retake than the
+  // province's own count (3–5, 17.h). The dice Revolt Roll (17.c) and extra revolt rolls are unchanged: natives restore
+  // to the province's own count. Carthage keeps its own rule below: a revolted Carthage regains its spirit with 10
+  // (16.n), which overrides this reset.
+  const nativesReset = source === 'revoltCard' ? 5 : null;
+  if (nativesReset !== null) p.native = { rolled: nativesReset, count: nativesReset, present: nativesReset };
   let regained = false;
   if (id === 'carthage' && state.carthage.defeated) {
     state.carthage.defeated = false; state.carthage.decreeLegionsLost = 0;
     const n = data.rules.carthageNative[0]; p.native = { rolled: n, count: n, present: n }; regained = true;
   }
-  emit(ctx, 'provinceRevolted', { actor: pid, rule: '17.c', pub: { player: pid, province: id, minimum: min, killed, survivors, carthageRegainedSpirit: regained, source, by, general: generalHere } });
+  emit(ctx, 'provinceRevolted', { actor: pid, rule: '17.c', pub: { player: pid, province: id, minimum: min, killed, survivors, carthageRegainedSpirit: regained, source, by, general: generalHere, ...(nativesReset !== null && !regained ? { nativesReset } : {}) } });
   if (regained) emit(ctx, 'carthageRegainedSpirit', { rule: '16.n', pub: {} });
   // v31.28 (Tomas 2026-11-14, 12.f): losing Carthage to a revolt costs 2 Prestige, not 1.
   awardPrestige(ctx, pid, -(id === 'carthage' ? data.rules.prestige.carthage : data.rules.prestige.loss), 'revolt', '12.f');

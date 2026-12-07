@@ -6,7 +6,7 @@
 import { fail, check, emit, roll, pushFrame, popFrame, topFrame, mustPlayer, playerOf, toDiscard, toThrowaway, onSettle, awardPrestige } from './core.js';
 import { int } from './rng.js';
 import { define, defineRoll } from './actions.js';
-import { registerEffect } from './registry.js';
+import { registerEffect, getEffect } from './registry.js';
 import { changeTroops, processRevolts, resolveRevolt, moveSurvivors, provinceChoiceHandlers, responseWindows } from './turn.js';
 import { attackBlock, declareAttack } from './battle.js';
 import { OWNED_STATUSES } from './state.js';
@@ -201,7 +201,7 @@ export function cardBlock(state, data, pid, uid) {
   }
   if (def === 'bandits_on_the_road' && !banditTargets(state, data, pid).length) return B('NO_LEGAL_TARGET', 'no other player has a Merchant Bonus to steal right now', '18.ae', 'No other player has a Merchant Bonus right now: Bandits on the Road! cannot be played and stays in your hand (18.ae).');
   if (def === 'spy_in_the_tent' && !spyTargets(state, data, pid).length) return B('NO_LEGAL_TARGET', 'no other player holds a Game Card to steal', '18.af', 'No other player holds a Game Card: Spy in the Tent! cannot be played and stays in your hand (18.af).');
-  if (def === 'treason' && !treasonTargets(state, data, pid).length) return B('NO_LEGAL_TARGET', 'you are the game leader: Treason! strikes the leader, never yourself', '18.ag', 'You are the game leader: Treason! forces the leader to draw a Rome Is Displeased card, so it cannot be played while you lead (18.ag).');
+  if (def === 'treason' && !treasonTargets(state, data, pid).length) return B('NO_LEGAL_TARGET', 'you are the game leader: Treason! strikes the leader, never yourself', '18.ag', 'You are the game leader: Treason! recalls the leader\'s general and forces the leader to draw a different Rome Is Displeased card, so it cannot be played while you lead (18.ag).');
   if (def === 'sneak_attack_sea' && state.turn.actionsUsed >= S.effectiveActionsPerTurn(state, data)) return B('NO_ACTIONS_LEFT', `you have already used your ${S.effectiveActionsPerTurn(state, data)} actions this turn`, '17.e', `You have already used your ${S.effectiveActionsPerTurn(state, data)} actions this turn (17.e).`);   // v32.7: TURN_PLAYS.sneak_attack_sea.validate refuses the play with no action left (v31.14, the attack costs 1 action), so cardBlock must say so too — otherwise the card looks playable while the dry run in legalActions drops it
   if (def === 'sneak_attack_sea' && !sneakAttacks(state, data, pid).length) return B('NO_LEGAL_TARGET', 'no coastal province of yours with a Road can sail to a coastal province (Germanica and Swiss have no sea link)', '18.z', 'No coastal province of yours with a Road can sail to a coastal province (Pompey with the army needs no Road): Sneak Attack from the Sea! cannot be played and stays in your hand (18.z).');
   return null;
@@ -486,10 +486,13 @@ TURN_PLAYS.bandits_on_the_road = {
     emit(ctx, 'banditsPlayed', { actor: pid, rule: '18.ae', pub: { player: pid, victim: plan.victim, gold: plan.gold } });
   },
 };
-// ---- Treason! (18.ag, v32.14): force the game leader to draw a Rome Is Displeased card — Busy Little Bee!
-// cannot redirect it. The leader is judged by board Prestige + what Gold could buy (22.g); the forced draw
-// bypasses the 16.m qualification (the card's text is absolute), and the RID pile reshuffles when it runs
-// out (18.l), so there is no empty-pile case. The draw frame carries noRedirect, so the Bee window never opens.
+// ---- Treason! (18.ag, v32.14; v32.38: double punishment with a guaranteed Recall): force the game leader to draw a
+// Rome Is Displeased card — Busy Little Bee! cannot redirect it. The leader is judged by board Prestige + what Gold
+// could buy (22.g); the forced draw bypasses the 16.m qualification (the card's text is absolute), and the RID pile
+// reshuffles when it runs out (18.l), so there is no empty-pile case. The draw frame carries noRedirect, so the Bee
+// window never opens. v32.38: the leader's general is recalled to Rome FIRST (the Recall punishment applies
+// automatically, via the registered recallGeneral effect — its own generalRecalled log line, 18.o), and the forced draw
+// then excludes recalled_to_rome (excludeDef: a Recall that comes up is shuffled back and drawn again, turn.js drawCard).
 TURN_PLAYS.treason = {
   validate(ctx, pid, a) {
     const { state, data } = ctx;
@@ -500,7 +503,8 @@ TURN_PLAYS.treason = {
   },
   apply(ctx, pid, plan) {
     emit(ctx, 'treasonPlayed', { actor: pid, rule: '18.ag', pub: { player: pid, leader: plan.leader } });
-    pushFrame(ctx, { kind: 'draw', deck: 'displeased', reason: 'treason', player: plan.leader, noRedirect: true });
+    getEffect('recallGeneral')(ctx, plan.leader);   // v32.38 (18.ag): the Recall applies automatically, no draw needed
+    pushFrame(ctx, { kind: 'draw', deck: 'displeased', reason: 'treason', player: plan.leader, noRedirect: true, excludeDef: 'recalled_to_rome' });
   },
 };
 

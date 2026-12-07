@@ -1,5 +1,16 @@
 [
  {
+  "version": "32.38",
+  "date": "2026-12-06",
+  "title": "Revolt! is rarer but hits harder; Treason! strikes twice",
+  "bullets": [
+   "Revolt! and Kill Revolt leader! are now 2 copies each instead of 3, so the Game deck is 43 cards in a 2-player game and 44 in a 3-player game.",
+   "When a province revolts because of the Revolt! card, its native troops are reset to 5 — harder to retake than the province's own count. Revolts from the dice (Revolt Roll) are unchanged, and a revolted Carthage still regains its spirit with 10 legions.",
+   "Treason! now strikes the game leader twice: the leader's general is recalled to Rome at once, and the leader then draws a different Rome Is Displeased card — if Recall General comes up, it is shuffled back and drawn again.",
+   "Busy Little Bee! still cannot redirect either punishment from Treason!."
+  ]
+ },
+ {
   "version": "32.37",
   "date": "2026-12-06",
   "title": "Unused actions pay more as the Game deck cycles",

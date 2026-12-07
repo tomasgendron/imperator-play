@@ -387,6 +387,51 @@ export function backfillNewCards(state, data) {
     }
   }
 }
+/** v32.38 (18.a): saves from before a card's copy count was REDUCED hold surplus copies — the registry count no longer
+ * matches, so the save would be refused as unloadable. Remove the surplus (one 3rd Revolt! and one 3rd Kill Revolt
+ * leader!): from the draw pile, discards, withheld and throwaway first, and from a player's hand, in-play or saved
+ * cards only when no unpossessed copy is left — losing one card from a hand beats losing the whole save. The mirror
+ * of backfillNewCards above; runs in readSave right after it, before validation. */
+export function backfillRemovedCards(state, data) {
+  if (!state || typeof state !== 'object' || !state.cards || !state.decks) return;
+  const have = {};
+  for (const c of Object.values(state.cards)) have[c.def] = (have[c.def] ?? 0) + 1;
+  const removeUid = uid => {
+    delete state.cards[uid];
+    for (const list of Object.values(state.decks ?? {})) { const i = list.indexOf(uid); if (i >= 0) list.splice(i, 1); }
+    for (const list of Object.values(state.discards ?? {})) { const i = list.indexOf(uid); if (i >= 0) list.splice(i, 1); }
+    for (const list of Object.values(state.withheld ?? {})) { const i = list.indexOf(uid); if (i >= 0) list.splice(i, 1); }
+    for (const list of Object.values(state.throwaway ?? {})) { const i = list.indexOf(uid); if (i >= 0) list.splice(i, 1); }
+    for (const p of state.players ?? []) for (const k of ['hand', 'inPlay', 'savedResources']) { const i = (p[k] ?? []).findIndex(c => c.uid === uid); if (i >= 0) p[k].splice(i, 1); }
+  };
+  for (const deck of ['game', 'resource', 'displeased']) {
+    for (const def of data.decks[deck]) {
+      const want = def.id === 'battlefield_imperator' ? battlefieldImperatorCopies(data, state.players.length) : def.copies;
+      let surplus = (have[def.id] ?? 0) - want;
+      if (surplus <= 0) continue;
+      // Unpossessed copies first (draw pile, discards, withheld, throwaway), then a held copy only if nothing else is left.
+      for (const list of [...Object.values(state.decks ?? {}), ...Object.values(state.discards ?? {}), ...Object.values(state.withheld ?? {}), ...Object.values(state.throwaway ?? {})]) {
+        for (const uid of [...list]) {
+          if (surplus <= 0) break;
+          if (state.cards[uid]?.def === def.id) { removeUid(uid); surplus--; }
+        }
+        if (surplus <= 0) break;
+      }
+      if (surplus > 0) {
+        for (const p of state.players ?? []) {
+          for (const k of ['hand', 'inPlay', 'savedResources']) {
+            for (const c of [...(p[k] ?? [])]) {
+              if (surplus <= 0) break;
+              if (c.uid && state.cards[c.uid]?.def === def.id) { removeUid(c.uid); surplus--; }
+            }
+            if (surplus <= 0) break;
+          }
+          if (surplus <= 0) break;
+        }
+      }
+    }
+  }
+}
 /** v32.0 (21.a): saves from before a province was added to the map (Illyrium on Large Map 2) gain it as a fresh native province —
  * unowned, no troops, natives unrolled — so the old save keeps loading (validateState requires the save's provinces to match the
  * map). Its number is the least-assigned number so far, ties broken by the lowest value (one number covers four provinces on
@@ -475,6 +520,7 @@ export function readSave(input, data) {
   if (state.carthage && state.carthage.destroyedForGood === undefined) state.carthage.destroyedForGood = false;   // v31.36 (16.o): saves from before the flag load as not destroyed for good   // v31.24 (18.r, 18.x): saves from before the deferred steal
   if (!state.turn.aiHumanAttacks) state.turn.aiHumanAttacks = {};   // v31.12: saves from before the Easy attack budget
   backfillNewCards(state, data);   // v31.9 (18.z): saves from before a card was added to a deck gain the new cards, shuffled into that deck (v31.11)
+  backfillRemovedCards(state, data);   // v32.38 (18.a): saves from before a card's copy count was cut lose the surplus copies, so the registry count matches again
   backfillMissingProvinces(state, data);   // v32.0 (21.a): saves from before a province was added to the map gain it as a fresh native province
   backfillStartingPrestige(state, o.meta?.appVersion);   // v32.13 (4.c): saves from before v32.13 gain the starting-Prestige point for a held start province
   backfillAllowNativeBorrow(state, o.meta?.appVersion);   // v32.14 (19.c): saves from before the borrowing toggle keep borrowing on
@@ -1469,8 +1515,12 @@ export function aiTurnSummary(events, state, data, playerId) {
       return hits.map(([, x]) => {
         const leader = x.pub.leader;
         const drew = []; for (let j = evs.indexOf(x) + 1; j < evs.length; j++) { const d = evs[j]; if (d.type === 'cardPlayed' || d.type === 'turnEnded') break; if (d.type === 'displeasedDrawn' && d.pub?.player === leader) { drew.push(d); used.add(j); } }
-        const fx = drew.length ? displeasedFx(evs.indexOf(drew[0]), leader) : [];
-        const what = drew.length ? `made ${pname(leader)} draw ${drew.map(d => card(d.pub.def)).join(', ')}${fx.length ? ` (${fx.join('; ')})` : ''}` : `made the game leader, ${pname(leader)}, draw a Rome Is Displeased card`;
+        // v32.38 (18.ag): the automatic Recall fires BEFORE the forced draw, so the generalRecalled for the leader sits
+        // between treasonPlayed and the first draw — displeasedFx (which scans from the draw) would miss it. Scan the
+        // whole turn segment, so the recall is named even while the draw is still pending.
+        const recalled = (() => { for (let j = evs.indexOf(x) + 1; j < evs.length; j++) { const d = evs[j]; if (d.type === 'cardPlayed' || d.type === 'turnEnded') break; if (d.type === 'generalRecalled' && d.pub?.player === leader) return true; } return false; })();
+        const fx = [...(recalled ? ['the general is recalled to Roma'] : []), ...(drew.length ? displeasedFx(evs.indexOf(drew[0]), leader) : [])];
+        const what = drew.length ? `made ${pname(leader)} draw ${drew.map(d => card(d.pub.def)).join(', ')}${fx.length ? ` (${fx.join('; ')})` : ''}` : `made the game leader, ${pname(leader)}, draw a Rome Is Displeased card${recalled ? ' (the general is recalled to Roma)' : ''}`;
         return `Played ${nm} on ${pname(leader)}: ${what}.`;
       }).join(' ');
     }
@@ -1484,7 +1534,7 @@ export function aiTurnSummary(events, state, data, playerId) {
           const d = evs[j]; if (d.type === 'turnEnded') break;
           if (d.pub?.province !== provId) continue;
           if (d.type === 'revoltBlocked') { res = `${pname(d.pub.player)} blocked it with Kill Revolt leader!`; used.add(j); break; }
-          if (d.type === 'provinceRevolted') { res = `it revolted (${d.pub.killed} killed, ${d.pub.survivors} survived)`; used.add(j); break; }
+          if (d.type === 'provinceRevolted') { res = `it revolted (${d.pub.killed} killed, ${d.pub.survivors} survived${d.pub.nativesReset ? `, natives reset to ${d.pub.nativesReset}` : ''})`; used.add(j); break; }
           if (d.type === 'revoltImmune') { res = `it did not revolt (${d.pub.reason ?? 'immune'})`; used.add(j); break; }
         }
         return `Played ${nm} on ${ownerText(owner)}${prov(provId)}: ${res}.`;
@@ -1574,7 +1624,7 @@ export function aiTurnSummary(events, state, data, playerId) {
       case 'decreeResolved': if (sawDecree) rolls.push(`Senate Decree result: ${p.result}.`); break;
       case 'revoltRoll': if (mine(e)) rolls.push(p.provinces?.length ? `Revolt Roll ${p.value}: ${p.provinces.map(prov).join(', ')} revolt.` : `Revolt Roll ${p.value}: nothing revolts.`); break;
       case 'revoltRollSkipped': if (p.player === playerId) rolls.push('No Revolt Roll.'); break;
-      case 'provinceRevolted': if (p.player === playerId) rolls.push(`${prov(p.province)} revolted (${p.killed} killed, ${p.survivors} survived).`); break;
+      case 'provinceRevolted': if (p.player === playerId) rolls.push(`${prov(p.province)} revolted (${p.killed} killed, ${p.survivors} survived${p.nativesReset ? `, natives reset to ${p.nativesReset}` : ''}).`); break;
       case 'displeasedDrawn': if (p.player === playerId && !used.has(ei)) {
         const redirected = evs.slice(ei + 1).find(x => x.type === 'displeasedRedirected' && x.pub?.player === playerId && x.pub?.def === p.def);
         const fx = redirected ? [] : displeasedFx(ei, playerId);

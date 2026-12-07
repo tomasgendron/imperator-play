@@ -222,7 +222,7 @@ export function validateState(state, data, opts = {}) {
   // cards: conserved across decks + hands + inPlay + savedResources
   const uids = Object.keys(state.cards);
   const baseBattlefield = data.decks.game.find(d => d.id === 'battlefield_imperator')?.copies ?? 2;
-  // v32.7 (18.w): a 3-player game holds a 3rd Battlefield Imperator! — one per player — so the registry is 77, not 76 (v32.14: 45 game + 21 resource + 10 displeased, plus the 3rd Imperator).
+  // v32.7 (18.w): a 3-player game holds a 3rd Battlefield Imperator! — one per player — so the registry is 77, not 76 (v32.38: 43 game + 21 resource + 12 displeased, plus the 3rd Imperator).
   const expected = data.rules.deckSizes.game + data.rules.deckSizes.resource + data.rules.deckSizes.displeased
     + Math.max(0, state.players.length - baseBattlefield);
   if (uids.length !== expected) err(`card registry has ${uids.length} cards, expected ${expected}`);

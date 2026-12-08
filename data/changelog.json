@@ -1,10 +1,12 @@
 [
  {
-  "version": "32.39",
-  "date": "2026-12-06",
-  "title": "Treason! and Saturnalia! get their card faces",
+  "version": "32.40",
+  "date": "2026-12-07",
+  "title": "Treason! plays its scene and shout",
   "bullets": [
-   "Treason! and Saturnalia! now show their painted card faces instead of the generic card back."
+   "Playing Treason! now shows its animation: the white senator turns toward you and shouts, a TRAITOR! banner slams in, the hooded conspirator flinches back, and the closing line names the prestige leader who has been accused of treason.",
+   "The shout is the 'Traitor! Traitor!' sound with dramatic music underneath — low drums and a dark swell that build under each shout.",
+   "The animation plays when the card is played, never when it is drawn."
   ]
  },
  {

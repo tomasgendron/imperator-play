@@ -19,7 +19,7 @@ export const GRACE_MS = 2500;
  * assets/animations/card_play/displeased/scenes/ (Rome Is Displeased) and add the id here — tests/anim.test.js checks the files exist.
  */
 export const SCENES = {
-  game: ['bandits_on_the_road', 'battlefield_imperator', 'bribe_the_ally', 'busy_little_bee', 'coin_master_selling', 'coin_master_unused', 'elephant_panic', 'elephants', 'forced_march', 'garrison_requirement', 'horn_of_titus_pullus', 'kill_revolt_leader', 'moral_boost', 'revolt', 'sneak_attack_sea', 'spy_in_the_tent'],
+  game: ['bandits_on_the_road', 'battlefield_imperator', 'bribe_the_ally', 'busy_little_bee', 'coin_master_selling', 'coin_master_unused', 'elephant_panic', 'elephants', 'forced_march', 'garrison_requirement', 'horn_of_titus_pullus', 'kill_revolt_leader', 'moral_boost', 'revolt', 'sneak_attack_sea', 'spy_in_the_tent', 'treason'],
   displeased: ['confiscates_gold', 'recalled_to_rome', 'removed_from_province', 'steals_troops', 'taxes_you'],
 };
 /**
@@ -142,8 +142,10 @@ export function createAnimator({ doc = document, root = ANIM_ROOT, enabled = () 
     });
   }
 
-  /** A Game or Rome Is Displeased card was played (or resolved). Resolves true when a scene ran, false when nothing played. */
-  async function card(deck, id, face) {
+  /** A Game or Rome Is Displeased card was played (or resolved). Resolves true when a scene ran, false when nothing played.
+   * `extra` (v32.40) is passed through to the scene's play opts — scenes that need more than the face use it
+   * (Treason! passes { leaderName } for its subtitle). */
+  async function card(deck, id, face, extra) {
     try {
       if (!canPlay()) return false;
       const sc = sceneFor(deck, id, root);
@@ -153,7 +155,7 @@ export function createAnimator({ doc = document, root = ANIM_ROOT, enabled = () 
       if (!canPlay()) return false;
       return await overlay({
         label: `${deck}:${id}`, maxMs: (Number(scene.duration) || 4000) + GRACE_MS,
-        build: stage => scene.play(stage, { face, muted: !soundOn() }),
+        build: stage => scene.play(stage, { face, muted: !soundOn(), ...(extra || {}) }),
         stop: stage => { try { win[sc.global]?.[id]?.destroy?.(stage); stage.__cardScene?.destroy?.(); } catch { /* */ } },
       });
     } catch { return false; }

@@ -4,7 +4,7 @@
 import { loadGameData, datasetFor } from '../loadData.js';
 import { resolveAsset } from '../assets.js';
 import { setupChoices, checkSetup, current } from '../consoleModel.js';
-import { topFrame, whoActs, saturnaliaActive, saturnaliaUntilPhrase, minGarrison, totalTroops, provincesOf as ownedBy, viewFor, eventsFor, shipSegments, mapLinkSvg, roadNetwork, merchantBonusFor, shipCost, shipBuyProvinces, sellGold, attackSendNote, aiDifficultyLabel } from '../../engine/index.js';
+import { topFrame, whoActs, saturnaliaActive, saturnaliaUntilPhrase, minGarrison, totalTroops, provincesOf as ownedBy, viewFor, eventsFor, shipSegments, mapLinkSvg, roadNetwork, merchantBonusFor, shipCost, shipBuyProvinces, sellGold, attackSendNote, aiDifficultyLabel, treasonTargets } from '../../engine/index.js';
 import * as G from './model.js';
 import { generalAdvice, adviceScrollHtml } from './advice.js';   // v32.31: "Advice from [General]" scroll on the General card
 import { createBattleScreen, BATCH_FULL_ROUNDS, wantedForBattle, panicOneElephant } from './battle-screen.js';   // v32.20 (CDER-13): the alternate battle screen (Use animations = Yes) — presentation only
@@ -73,13 +73,24 @@ function decreeBattleView({ legions, carthage }) {
   };
 }
 if (animationsOn()) BS.preload();
-/** Play the scene of a card that was just PLAYED (never one that was only drawn). A card without a scene is a no-op. Always resolves. */
-const cardAnim = def => { const d = data.cardDefsById[def]; return d ? ANIM.card(d.deck, def, img('card.' + def)) : Promise.resolve(false); };
+/** Play the scene of a card that was just PLAYED (never one that was only drawn). A card without a scene is a no-op. Always resolves. `extra` is passed through to the scene (Treason! passes the leader name). */
+const cardAnim = (def, extra) => { const d = data.cardDefsById[def]; return d ? ANIM.card(d.deck, def, img('card.' + def), extra) : Promise.resolve(false); };
+/** v32.40: Treason! names the prestige leader in its scene subtitle (18.ag). The leader is the target the engine
+ * picked: the treasonPlayed event in the same batch names it exactly (ties included); otherwise recompute with the
+ * same rule the engine uses (treasonTargets on the post-play state — the play costs no prestige or gold, so the
+ * leader is unchanged). Null when no leader can be found; the scene then uses the generic line. Never a hard-coded name. */
+function treasonLeaderName(e, events, i) {
+  try {
+    const played = (events ?? []).slice((i ?? 0) + 1).find(x => x.type === 'treasonPlayed');
+    const leader = played?.pub?.leader ?? treasonTargets(st(), data, e.pub.player)?.[0];
+    return leader ? pn(leader) : null;
+  } catch { return null; }
+}
 /** v32.19: the scene for the event that is about to be shown, played BEFORE its popup / log line / sound (never for a draw). Never throws, always resolves. */
-async function eventAnimation(e) {
+async function eventAnimation(e, events, i) {
   try {
     switch (e.type) {
-      case 'cardPlayed': if (e.pub.source !== 'queue') await cardAnim(e.pub.def); break;   // played / committed; a queued Moral Boost! of a later round repeats the committed play, so no second scene
+      case 'cardPlayed': if (e.pub.source !== 'queue') await cardAnim(e.pub.def, e.pub.def === 'treason' ? { leaderName: treasonLeaderName(e, events, i) } : undefined); break;   // played / committed; a queued Moral Boost! of a later round repeats the committed play, so no second scene
       case 'coinMasterBonus': await cardAnim(e.pub.def); break;   // Coin Master shown (sold / unused actions)
       case 'senateDecree': await ANIM.decree(DECREE_VARIANTS.rolled, e.pub.number); break;   // Carthage Must Be Destroyed!: the scroll
       case 'decreeResolved': if (e.pub.result === 'destroyed') await ANIM.decree(DECREE_VARIANTS.destroyed); break;   // Carthage burns
@@ -983,7 +994,7 @@ async function playEvents(events, before = null) {
       if (G.battleChromeClear(e, s, true)) { $('#arrows').innerHTML = ''; if ($('#ovBattle')?.classList.contains('on')) closeBattlePop(); clearBattle(); }
       continue;
     }
-    await eventAnimation(e);
+    await eventAnimation(e, events, i);
     if (!(BS.isOpen() && e.type === 'diceRolled' && BATTLE_DICE.has(e.pub.purpose))) for (const n of plan[i]) SND.play(n, { vol: e.type === 'diceRolled' ? 0.7 : 1 });   // v32.20: the screen's own dice sound plays instead
     switch (e.type) {
       case 'gameRollResolved': await rollPopup(G.gameRollPopup(events, i, s, data)); break;

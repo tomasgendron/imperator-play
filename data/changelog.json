@@ -1,5 +1,15 @@
 [
  {
+  "version": "32.41",
+  "date": "2026-12-08",
+  "title": "Split troop placement",
+  "bullets": [
+   "Buying 2 or 3 troops now opens a small chooser: pick how many go where, and split them across provinces — or send them all to one province, as before.",
+   "The same chooser places the +2 troops from a Resource card.",
+   "A map click picks the province in the chooser."
+  ]
+ },
+ {
   "version": "32.40",
   "date": "2026-12-07",
   "title": "Treason! plays its scene and shout",

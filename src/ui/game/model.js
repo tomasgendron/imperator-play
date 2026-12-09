@@ -1,7 +1,7 @@
 // Pure model of the M5 game page: no DOM, so `node --test` drives exactly what the page shows and clicks.
 // The page keeps a console session (src/ui/consoleModel.js) and asks this module who looks at the screen, what a human may do
 // now (grouped for the phase bar, the map and the builder), what a card looks like, which sounds an event plays, and how a save file reads.
-import { legalActions, whoActs, topFrame, validateState, SCHEMA_VERSION, battlefieldImperatorCopies, redactEvents, minGarrison, cardBlock, attackBlock, attackOriginBlock, roadNetwork, shipSegments, alliedRewardNeed, roadCost, roadNoAction, shuffleIn, attForce, defForce, generalPerksActive, generalRecalled, generalMoveTargets, recallMoveTargets, fleeOptions, effectiveActionsPerTurn, canRevolt, isSmallEmpire, rewardNeed, cardSlotOpen, cardPlaysLeft, AI_DIFFICULTIES, gameDeckStatus } from '../../engine/index.js';
+import { legalActions, whoActs, topFrame, validateState, SCHEMA_VERSION, battlefieldImperatorCopies, redactEvents, minGarrison, romaRoom, cardBlock, attackBlock, attackOriginBlock, roadNetwork, shipSegments, alliedRewardNeed, roadCost, roadNoAction, shuffleIn, attForce, defForce, generalPerksActive, generalRecalled, generalMoveTargets, recallMoveTargets, fleeOptions, effectiveActionsPerTurn, canRevolt, isSmallEmpire, rewardNeed, cardSlotOpen, cardPlaysLeft, AI_DIFFICULTIES, gameDeckStatus } from '../../engine/index.js';
 import { newSession, play, aiToMove, aiMove, stateOf, current, formatEvent, describePrompt, playVersionNote } from '../consoleModel.js';
 
 export { newSession, play, aiToMove, aiMove, stateOf, describePrompt, gameCreatedLine, seatLogLabel, playVersionNote } from '../consoleModel.js';
@@ -1067,6 +1067,16 @@ export function buySteps(state, data, legal) {
   const short = cost => `needs ${cost} Gold, you have ${gold}${sellable ? ` (selling a card gives ${data.rules.sellCard?.gold ?? 2} Gold)` : ''}`;
   const why = (list, cost, extra) => (list.some(x => x.enabled) ? '' : left <= 0 ? noAct : gold < cost ? short(cost) : extra() || 'not possible right now');
   const pack = (n, cost) => {
+    if (n > 1) {
+      // v32.41 (#40): a pack is one menu entry — the provinces are picked in the chooser that follows, so the
+      // item carries no provinces (buyHtml/drawBuy skip "Where" for items with no provinces, like Buy Prestige)
+      // and the pack descriptor itself as `paid`.
+      const d = legal.find(x => x.type === 'BUY_TROOP' && x.action.n === n) ?? null;
+      const item = { item: 'troops' + n, name: `${n} troops`, n, cost, costText: `${cost} Gold · 1 action`, provinces: [], paid: d };
+      item.reason = left <= 0 ? noAct : gold < cost ? short(cost) : d ? '' : (!mine.length ? 'you control no province' : 'not possible right now');
+      item.enabled = !item.reason;
+      return item;
+    }
     const provs = mine.map(id => {
       const d = legal.find(x => x.type === 'BUY_TROOP' && (x.action.n ?? 1) === n && x.action.province === id) ?? null;
       const p = state.provinces[id];
@@ -1252,6 +1262,65 @@ export function placeSurvivorsHtml(state, data, f) {
     </div>
     ${genRow}
     <button type="button" class="btn gold sv-confirm" data-sv="confirm"></button>
+  </div>`;
+}
+
+/** v32.41 (#40): the split troop placement chooser (approved mockup). The wiring on each page keeps a `tc`
+ *  object `{ placed: [{ province, n }], n, province }` per frame and re-renders this HTML on every change;
+ *  the chooser submits one full split when the last troop is placed. `placed` is what is already chosen,
+ *  `n` how many go to the chosen province this step, `province` the chosen province. */
+
+// Troops still to place in this frame, given what is already chosen.
+export const troopChooserRemaining = (f, placed) => f.count - placed.reduce((t, x) => t + x.n, 0);
+// Whether putting `n` more troops in `province` is a legal next step: it must fit what is left, and Roma
+// only takes what fits under its cap (12.k) after what is already placed there.
+export const troopChooserFits = (state, data, f, placed, n, province) => {
+  if (!Number.isInteger(n) || n < 1 || n > troopChooserRemaining(f, placed)) return false;
+  if (province === 'roma') return n <= romaRoom(state, data) - placed.filter(x => x.province === 'roma').reduce((t, x) => t + x.n, 0);
+  return f.allowed.includes(province);
+};
+// Provinces the dropdown may offer for a step of `n` troops, in frame order.
+export const troopChooserProvinces = (state, data, f, placed, n) =>
+  f.allowed.filter(id => troopChooserFits(state, data, f, placed, n, id));
+// Placements in the frame's canonical order (the order the legal actions enumerate them in), so the submitted
+// action matches a legal descriptor by descKey.
+export const troopChooserCanonical = (f, placements) => {
+  const order = new Map(f.allowed.map((id, i) => [id, i]));
+  return [...placements].sort((a, b) => (order.get(a.province) ?? 99) - (order.get(b.province) ?? 99));
+};
+// Normalise a chooser state for rendering: the count defaults to all that is left, the province to the first
+// one that fits that count (the largest count that fits anywhere, when the full remainder fits nowhere).
+export function troopChooserView(state, data, f, tc) {
+  const remaining = troopChooserRemaining(f, tc.placed);
+  let n = Number.isInteger(tc.n) && tc.n >= 1 && tc.n <= remaining ? tc.n : remaining;
+  let provinces = troopChooserProvinces(state, data, f, tc.placed, n);
+  if (!provinces.length) {
+    for (let m = n - 1; m >= 1; m--) { provinces = troopChooserProvinces(state, data, f, tc.placed, m); if (provinces.length) { n = m; break; } }
+  }
+  const province = provinces.includes(tc.province) ? tc.province : provinces[0] ?? null;
+  const placedText = tc.placed.length ? `Placed ${tc.placed.map(x => `${x.n} in ${provName(data, x.province)}`).join(', ')}.` : '';
+  const numbers = [];
+  for (let m = 1; m <= remaining; m++) numbers.push({ n: m, label: m === remaining ? (remaining === 1 ? '1' : remaining === 2 ? 'Both' : 'All') : String(m), on: m === n, disabled: !troopChooserFits(state, data, f, tc.placed, m, province) });
+  return { remaining, n, province, provinces, numbers, placedText, canPlace: !!province };
+}
+// The chooser panel HTML (desktop ask box and mobile sheet share it; each page wires its own controls).
+export function troopChooserHtml(state, data, f, tc) {
+  const v = troopChooserView(state, data, f, tc);
+  const title = v.remaining === f.count
+    ? `Place troops — ${v.remaining} to place`
+    : `Place troops — ${v.remaining} left to place`;
+  const sub = f.reason === 'buyTroops'
+    ? `Bought ${f.count} troop${f.count === 1 ? '' : 's'} for ${f.gold} Gold.`
+    : `+${f.count} troops from a Resource card.`;
+  return `<div class="tc" data-tc="root">
+    <div class="q" data-tc="title">${escHtml(title)}</div>
+    <div class="small" data-tc="sub">${escHtml(sub)}${v.placedText ? ` ${escHtml(v.placedText)}` : ''}</div>
+    <div class="tc-row">
+      <span class="tc-nums" data-tc="nums">${v.numbers.map(x => `<button type="button" class="btn sm${x.on ? ' gold' : ''}" data-tc-n="${x.n}"${x.disabled ? ' disabled' : ''}>${escHtml(x.label)}</button>`).join('')}</span>
+      <span data-tc="label">${v.remaining === 1 ? 'Troop goes to' : 'Troops go to'}</span>
+      <select data-tc="prov" aria-label="Province">${v.provinces.map(id => `<option value="${escHtml(id)}"${id === v.province ? ' selected' : ''}>${escHtml(provName(data, id))} (${state.provinces[id].troops})</option>`).join('')}</select>
+      <button type="button" class="btn gold" data-tc="place"${v.canPlace ? '' : ' disabled'}>Place</button>
+    </div>
   </div>`;
 }
 
@@ -1636,7 +1705,7 @@ export function aiTurnSummary(events, state, data, playerId) {
       case 'wallBuilt': if (p.player === playerId) actions.push(`Built a Wall in ${prov(p.province)}.`); break;
       case 'catapultBought': if (p.player === playerId) actions.push('Bought a Catapult.'); break;
       case 'merchantShipBought': if (p.player === playerId) actions.push(`Bought a Merchant ship on ${prov(p.a)}–${prov(p.b)}.`); break;
-      case 'troopsBought': if (p.player === playerId) actions.push(`Bought ${plural(p.n ?? 1, 'troop')} in ${prov(p.province)} for ${p.gold} Gold.`); break;
+      case 'troopsBought': if (p.player === playerId) actions.push(p.placements?.length > 1 ? `Bought ${plural(p.n ?? 1, 'troop')} (${p.placements.map(x => `${x.n} in ${prov(x.province)}`).join(', ')}) for ${p.gold} Gold.` : `Bought ${plural(p.n ?? 1, 'troop')} in ${prov(p.province)} for ${p.gold} Gold.`); break;
       case 'prestigeBought': if (p.player === playerId) actions.push(`Bought 1 Prestige for ${p.gold} Gold.`); break;
       case 'gameCardBought': if (p.player === playerId) actions.push('Bought a Game Card.'); break;
       case 'cardPlayed': if (p.player === playerId) actions.push(cardLine(ei, e)); break;

@@ -931,6 +931,11 @@ body:not([data-screen="game"]) #bTables{display:none}
 .sv-gsub{display:block;margin-top:2px;font-size:.92rem;color:#6d5c40}
 .sv-confirm{margin-top:14px;width:100%;min-height:52px;font-size:1.04rem}
 
+/* ------------------------------------------------------------------ v32.41 (#40) split troop placement chooser */
+.tc-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.tc-nums{display:flex;gap:6px}
+.tc select{padding:8px 6px;font:inherit;border:1.5px solid #c9b98f;border-radius:8px;background:#fffdf6;color:#2a2118;max-width:220px}
+
 /* ------------------------------------------------------------------ v31.33 Test Mode */
 .testsetup{display:none;flex:1;align-items:center;justify-content:center;background:url(../../../assets/ui/title.jpg) center/cover no-repeat;border-radius:8px;min-height:0;overflow:auto}
 body.screen-test .testsetup{display:flex}

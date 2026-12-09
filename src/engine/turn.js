@@ -139,8 +139,10 @@ function drawCard(ctx, f) {
       pl.gold += gold;
       emit(ctx, 'resourceApplied', { actor: pid, rule: '20.g', pub: { player: pid, def: defId, gold, troops } });
       toDiscard(state, uid);
-      const allowed = S.provincesOf(state, pid).filter(id => id !== 'roma' || S.romaRoom(state, data) > 0);
-      if (troops > 0 && allowed.length) pushFrame(ctx, { kind: 'placeTroops', player: pid, count: troops, allowed, reason: 'resourceCard' });
+      // v32.41 (#40): the chooser only opens when every troop fits somewhere — a lone Roma with less room than
+      // the count cannot take them, so the troops are lost to the cap like the old no-allowed case (12.k).
+      const room = S.troopPlaceRoom(state, data, pid);
+      if (troops > 0 && room.total >= troops) pushFrame(ctx, { kind: 'placeTroops', player: pid, count: troops, allowed: room.allowed, reason: 'resourceCard' });
       else if (troops > 0) emit(ctx, 'romaCapLost', { rule: '12.k', pub: { lost: troops, cap: data.rules.romaMaxTroops, reason: 'resourceCard' } });
     } else {   // freeBuild: build now or save (20.f); the card waits in savedResources so it is never lost (13.1)
       pl.savedResources.push({ uid, drawnOnTurn: state.turn.number });
@@ -194,6 +196,9 @@ define('PLACE_TROOPS', {
       emit(ctx, 'troopsPlaced', { actor: f.player, rule: '20.j', pub: { player: f.player, province: x.province, n: x.n, reason: f.reason } });
       if (f.reason === 'resourceCard' && f.player === state.turn.activePlayerId && n) state.turn.bonusTroopsGained.push({ province: x.province, n, source: 'resourceCard' });   // 18.r, Q41
     }
+    // v32.41 (#40): a bought pack is paid for up front and placed through this frame, so the purchase is only
+    // logged once the troops land — with the split, so the summary can name every province (17.p).
+    if (f.reason === 'buyTroops') emit(ctx, 'troopsBought', { actor: f.player, rule: '17.p', pub: { player: f.player, province: a.placements[0].province, n: total, gold: f.gold, placements: a.placements } });
   },
 });
 
@@ -560,12 +565,24 @@ define('BUY_TROOP', {
     const n = a.n ?? 1;
     const cost = n === 3 ? c.troops3 : n === 2 ? c.troops2 : c.troop;
     check(n === 1 || n === 2 || n === 3, 'BAD_PACK', 'Buy 1 troop (2 Gold), 2 troops (5 Gold) or 3 troops (10 Gold).', '17.p');
-    mustControl(ctx, a.province, pid);
     check(pl.gold >= cost, 'NEED_GOLD', `${n} troop${n === 1 ? '' : 's'} cost ${cost} Gold; you have ${pl.gold}.`, '17.p');
-    checkRomaRoom(ctx, a.province, n);
+    if (n === 1) {   // a single troop still goes straight to its province, as before
+      mustControl(ctx, a.province, pid);
+      checkRomaRoom(ctx, a.province, n);
+      spendAction(ctx, 'buyTroop');
+      pl.gold -= cost; changeTroops(ctx, a.province, n);
+      emit(ctx, 'troopsBought', { actor: pid, rule: '17.p', pub: { player: pid, province: a.province, n, gold: cost } });
+      return;
+    }
+    // v32.41 (#40): a pack is paid for here and placed through the chooser frame (17.p) — the player picks
+    // where each troop goes, split across provinces if they like. The purchase is logged when the troops land
+    // (PLACE_TROOPS, reason 'buyTroops'), so the frame must be resolvable: refuse the buy when the troops
+    // cannot all fit (a lone Roma with too little room under the cap).
+    const room = S.troopPlaceRoom(state, data, pid);
+    check(room.total >= n, 'ROMA_CAP', `Those ${n} troops need somewhere to go; Roma has room for ${S.romaRoom(state, data)} more (12.k).`, '12.k');
     spendAction(ctx, 'buyTroop');
-    pl.gold -= cost; changeTroops(ctx, a.province, n);
-    emit(ctx, 'troopsBought', { actor: pid, rule: '17.p', pub: { player: pid, province: a.province, n, gold: cost } });
+    pl.gold -= cost;
+    pushFrame(ctx, { kind: 'placeTroops', player: pid, count: n, allowed: room.allowed, reason: 'buyTroops', gold: cost });
   },
 });
 

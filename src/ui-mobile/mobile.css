@@ -556,6 +556,10 @@ button.pchip{min-height:var(--tap);color:var(--ink)}
 .sv-gtitle{font-weight:700;font-size:.95rem;display:block}
 .sv-gsub{display:block;margin-top:2px;font-size:.86rem;color:#6d5c40}
 .sv-confirm{margin-top:12px;width:100%;min-height:50px;font-size:.96rem}
+/* ------------------------------------------------------------------ v32.41 (#40) split troop placement chooser */
+.tc-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.tc-nums{display:flex;gap:6px}
+.tc select{min-height:44px;font-size:16px;border-radius:10px;border:1px solid #b8a06a;background:#fffdf6;color:#2b2016;padding:0 8px;max-width:180px}
 @media (max-width:360px){
   .sv-card h3{font-size:.86rem}
   .sv-big{font-size:1.32rem}

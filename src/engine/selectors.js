@@ -229,6 +229,15 @@ export function nearestOwned(state, data, pid, from) {
 
 /** Room left under Roma's cap of 20 (12.k). */
 export const romaRoom = (state, data) => Math.max(0, data.rules.romaMaxTroops - state.provinces.roma.troops);
+/** v32.41 (#40): where a player's troops may be placed, and how many fit in total. `allowed` is every owned province
+ *  that can take at least 1 troop (Roma only while it has room under the cap); `total` is the number that fits —
+ *  unbounded when any non-Roma province is owned (no other province has a cap), else Roma's remaining room.
+ *  The buy flow and the +2 Resource card both refuse to open the chooser when total < count. */
+export const troopPlaceRoom = (state, data, pid) => {
+  const allowed = provincesOf(state, pid).filter(id => id !== 'roma' || romaRoom(state, data) > 0);
+  const total = allowed.some(id => id !== 'roma') ? Infinity : romaRoom(state, data);
+  return { allowed, total };
+};
 /** A province is protected from revolt and from being bribed when its OWNER'S general is stationed there (muse batch, 2026-11-07).
  * A recalled general protects nothing (18.o, v31.17): his perks are off AND his token is in Roma — the perks check here is the
  * second layer, so a recalled general left on a province by an old save still protects nothing. */

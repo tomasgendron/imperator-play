@@ -978,6 +978,7 @@ function renderLogPeek(s) {
 
 // ------------------------------------------------------------------ bottom sheets
 let sheetKind = null, sheetSticky = false;
+let tc = null;   // {frame, placed: [{province, n}], n, province} — v32.41 (#40): the troop chooser state, reset when the frame changes
 function openSheet(kind, html, { half = false, side = false, sticky = false } = {}) {
   if (sheetKind === 'testpanel' && closeHook) { const h = closeHook; closeHook = null; h(); }   // v31.33: a sheet replacing the test panel resumes the AI
   const sh = $('#sheet'); sheetKind = kind; sheetSticky = sticky;
@@ -1065,6 +1066,43 @@ function wireSurvivors(root, legal, sp, after) {
   };
   sync();
 }
+
+/** v32.41 (#40): the split troop placement chooser (approved mockup). Mirrors the desktop wiring, but submits
+ *  through act(d), which validates the final action against the legal list — so the submitted split must
+ *  match a legal descriptor (canonical order, see G.troopChooserCanonical). */
+function wireTroopChooser(root, legal, f, after) {
+  if (!root) return;
+  const sync = () => {
+    const s = st();
+    root.innerHTML = G.troopChooserHtml(s, data, f, tc);
+    $$('[data-tc-n]', root).forEach(b => b.onclick = () => { if (C.busy) return; tc.n = +b.dataset.tcN; SND.play('button_click'); sync(); });
+    const sel = root.querySelector('[data-tc="prov"]');
+    if (sel) sel.onchange = () => { tc.province = sel.value; sync(); };
+    const place = root.querySelector('[data-tc="place"]');
+    if (place) place.onclick = () => {
+      if (C.busy) return;
+      const s2 = st();
+      const view = G.troopChooserView(s2, data, f, tc);
+      if (!view.province) { SND.play('error_denied'); return; }
+      const placements = G.troopChooserCanonical(f, [...tc.placed, { province: view.province, n: view.n }]);
+      const total = placements.reduce((t, x) => t + x.n, 0);
+      SND.play('button_click');
+      if (total === f.count) {
+        const d = G.findDesc(legal, { type: 'PLACE_TROOPS', playerId: f.player, placements });   // the descriptor's action carries playerId (legal.js add), so the query must too
+        if (!d) { SND.play('error_denied'); return; }
+        if (after) after();
+        tc = null;
+        act(d);
+      } else {
+        tc.placed = placements;
+        tc.n = f.count - total;
+        tc.province = null;
+        sync();
+      }
+    };
+  };
+  sync();
+}
 function openBuildList() {
   const all = G.categorize(mineNow()).build;
   const buys = all.filter(d => d.type === 'BUY_MERCHANT_SHIP');
@@ -1124,7 +1162,7 @@ function drawBuy() {
   const pv = it && buySel.province ? it.provinces.find(x => x.id === buySel.province) : null;
   const stepNo = !it ? 1 : it.provinces.length === 0 ? 3 : !pv ? 2 : 3;
   const n = it?.n ?? 1;
-  const what = stepNo === 3 ? it.item === 'prestige' ? '1 Prestige — banked and permanent (22.g)' : it.item === 'gameCard' ? `1 Game Card, paying a troop from ${pv.name}` : `${n} troop${n === 1 ? '' : 's'} in ${pv.name}` : '';
+  const what = stepNo === 3 ? it.item === 'prestige' ? '1 Prestige — banked and permanent (22.g)' : it.item === 'gameCard' ? `1 Game Card, paying a troop from ${pv.name}` : pv ? `${n} troop${n === 1 ? '' : 's'} in ${pv.name}` : `${n} troops — choose where they go` : '';   // v32.41 (#40): a pack has no province yet — the chooser follows
   const head = stepNo === 1 ? `Buy<small>${m.gold} Gold · ${m.actionsLeft} action${m.actionsLeft === 1 ? '' : 's'} left · step 1 of 3: what?</small>`
     : stepNo === 2 ? `Buy ${esc(it.name)}<small>step 2 of 3: where does it go?</small>`
     : `Buy ${esc(what)}<small>step 3 of 3: pay</small>`;
@@ -1275,6 +1313,7 @@ function openAsk(auto = false) {
     <div class="sh-body" id="askBody" data-ask="${attr(kind)}">${gateNote(g)}${askBody(s, f, legal, g)}${half ? '<p class="note">You can also tap a glowing province on the map.</p>' : ''}<p class="note">Hidden for now? The gold “Answer” button opens this again.</p></div>`, { half });
   wireRows($('#sheet'), legal);
   if (f.kind === 'placeSurvivors') wireSurvivors($('#sheet'), legal, G.survivorsSplit(s, data, f), () => closeSheet(true));   // v31.22
+  if (f.kind === 'placeTroops') wireTroopChooser($('#tcBox'), legal, f, () => closeSheet(true));   // v32.41 (#40)
   $$('#sheet [data-ai]').forEach(b => b.onclick = () => { closeSheet(true); act(legal[+b.dataset.ai]); });
   $$('#sheet [data-ak]').forEach(b => b.onclick = () => { const d = legal.find(x => G.descKey(x) === b.dataset.ak); if (d) { closeSheet(true); act(d); } });
   document.body.dataset.askFrame = f.id;
@@ -1685,9 +1724,14 @@ function askBody(s, f, legal, g) {
   const threat = (s.battle?.def?.player && (f.player === s.battle.def.player || (f.kind === 'chooseBattleCards' && f.role === 'defender'))) ? incomingHtml(f.player) : '';
   const threatBox = threat ? `<div class="incoming" id="incomingAsk">${threat}</div>` : '';
   if (f.kind === 'placeSurvivors') return G.placeSurvivorsHtml(s, data, f);   // v31.22: the slider popup (approved mockup), wired in openAsk
+  if (f.kind === 'placeTroops') {   // v32.41 (#40): the split placement chooser, wired in openAsk
+    if (!tc || tc.frame !== f.id) tc = { frame: f.id, placed: [], n: f.count, province: null };
+    const note = [...new Set(f.allowed ?? [])].map(id => G.garrisonStayText(s, data, id)).filter(Boolean).join(' ');
+    return `${note ? `<p class="note garrison-note" id="garStay">${esc(note)}</p>` : ''}<div id="tcBox">${G.troopChooserHtml(s, data, f, tc)}</div>`;
+  }
   // v31.27 (18.v): the bribe leaves just 1 troop in the new ally — this prompt moves more in, from any one province.
   if (f.kind === 'chooseProvince' && f.purpose === 'bribeReinforce') return `${threatBox}<p class="note">The bribe leaves just 1 troop in ${esc(prov(f.target))} — move more in now from any ONE of your provinces, however far away (no route needed). Set 0 to move none. Part of the bribe, not a second action (18.v).</p>${rowsHtml(legal, !g.live)}`;
-  if (f.kind === 'returnReinforcements' || f.kind === 'placeTroops') {
+  if (f.kind === 'returnReinforcements') {
     const ids = [f.target, f.origin, f.from, ...(f.allowed ?? [])].filter(Boolean);
     const note = [...new Set(ids)].map(id => G.garrisonStayText(s, data, id)).filter(Boolean).join(' ');
     return `${note ? `<p class="note garrison-note" id="garStay">${esc(note)}</p>` : ''}${f.kind === 'returnReinforcements' ? '<p class="note">Sending them home is optional: 0 leaves every survivor in the defended province (18.y).</p>' : ''}${rowsHtml(legal, !g.live)}`;

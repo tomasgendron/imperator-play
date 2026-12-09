@@ -111,9 +111,25 @@ export function legalActions(state, data) {
       case 'setupStartProvince': for (const id of data.provinceIds) add({ type: 'CHOOSE_START_PROVINCE', province: id }, `Start in ${nm(data, id)}`); break;
       case 'draw': add({ type: 'DRAW_CARD' }, `Draw a ${f.deck === 'displeased' ? 'Rome Is Displeased' : f.deck === 'resource' ? 'Resource' : 'Game'} card`); break;
       case 'placeTroops': {
-        for (const id of f.allowed) add({ type: 'PLACE_TROOPS', placements: [{ province: id, n: f.count }] }, `Place ${f.count} troop(s) in ${nm(data, id)}`);
+        // v32.41 (#40): the chooser submits one full split, so every split the player can build must be a legal
+        // action — all-in-one, 1+1 pairs (count 2), and for count 3 the 2+1 ordered pairs and 1+1+1 triples.
+        // A placement in Roma is only offered when it fits under the cap (12.k).
+        const room = S.romaRoom(state, data);
+        const fits = (id, n) => id !== 'roma' || n <= room;
+        const split = (placements, label) => { if (placements.every(x => fits(x.province, x.n))) add({ type: 'PLACE_TROOPS', placements }, label); };
+        for (const id of f.allowed) split([{ province: id, n: f.count }], `Place ${f.count} troop(s) in ${nm(data, id)}`);
         if (f.count === 2) for (let i = 0; i < f.allowed.length; i++) for (let j = i + 1; j < f.allowed.length; j++)
-          add({ type: 'PLACE_TROOPS', placements: [{ province: f.allowed[i], n: 1 }, { province: f.allowed[j], n: 1 }] }, `Place 1 in ${nm(data, f.allowed[i])} and 1 in ${nm(data, f.allowed[j])}`);
+          split([{ province: f.allowed[i], n: 1 }, { province: f.allowed[j], n: 1 }], `Place 1 in ${nm(data, f.allowed[i])} and 1 in ${nm(data, f.allowed[j])}`);
+        if (f.count === 3) {
+          for (let i = 0; i < f.allowed.length; i++) for (let j = 0; j < f.allowed.length; j++) { if (i === j) continue;
+            // the placements sit in allowed order (the chooser's canonical order, so findDesc matches) even
+            // though the 2 goes to the i-th province and the 1 to the j-th
+            const pair = [{ province: f.allowed[i], n: 2 }, { province: f.allowed[j], n: 1 }];
+            pair.sort((a, b) => f.allowed.indexOf(a.province) - f.allowed.indexOf(b.province));
+            split(pair, `Place 2 in ${nm(data, f.allowed[i])} and 1 in ${nm(data, f.allowed[j])}`); }
+          for (let i = 0; i < f.allowed.length; i++) for (let j = i + 1; j < f.allowed.length; j++) for (let k = j + 1; k < f.allowed.length; k++)
+            split([{ province: f.allowed[i], n: 1 }, { province: f.allowed[j], n: 1 }, { province: f.allowed[k], n: 1 }], `Place 1 in ${nm(data, f.allowed[i])}, 1 in ${nm(data, f.allowed[j])} and 1 in ${nm(data, f.allowed[k])}`);
+        }
         break;
       }
       case 'resourceBuild': {
@@ -238,10 +254,14 @@ export function legalActions(state, data) {
       if (S.hasShip(state, who, link.a, link.b) || !S.shipTouchesOwnCoast(state, data, who, link.a, link.b)) continue;
       add({ type: 'MOVE_MERCHANT_SHIP', a: ship.a, b: ship.b, toA: link.a, toB: link.b }, `Move Merchant ship ${nm(data, ship.a)}–${nm(data, ship.b)} → ${nm(data, link.a)}–${nm(data, link.b)} (free)`);
     }
+    // v32.41 (#40): troop packs are one menu entry each — the provinces are picked in the chooser that follows
+    // (17.p). Offered only when the troops can all fit somewhere (a lone Roma with too little room under the
+    // cap cannot take them).
+    const placeRoom = S.troopPlaceRoom(state, data, who);
+    if (act && gold >= c.troops2 && placeRoom.total >= 2) add({ type: 'BUY_TROOP', n: 2 }, `Buy 2 troops (${c.troops2} Gold) — choose where they go`);
+    if (act && gold >= c.troops3 && placeRoom.total >= 3) add({ type: 'BUY_TROOP', n: 3 }, `Buy 3 troops (${c.troops3} Gold) — choose where they go`);
     for (const id of mine) {
       if (act && gold >= c.troop) add({ type: 'BUY_TROOP', province: id }, `Buy 1 troop in ${nm(data, id)} (${c.troop} Gold)`);
-      if (act && gold >= c.troops2) add({ type: 'BUY_TROOP', province: id, n: 2 }, `Buy 2 troops in ${nm(data, id)} (${c.troops2} Gold)`);
-      if (act && gold >= c.troops3) add({ type: 'BUY_TROOP', province: id, n: 3 }, `Buy 3 troops in ${nm(data, id)} (${c.troops3} Gold)`);
       if (act && gold >= c.gameCardGold && state.provinces[id].troops > c.gameCardTroops) add({ type: 'BUY_GAME_CARD', fromProvince: id }, `Buy a Game Card — Cost: ${c.gameCardGold} Gold + ${c.gameCardTroops} troop (the troop from ${nm(data, id)})`);
       const road = S.roadCost(state, data, who);
       // v32.32 (Q277): Augustus's Roads cost no action either, so they are offered even when no actions are left

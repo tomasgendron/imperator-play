@@ -426,6 +426,22 @@ export function chooseAction(state, data, opts = {}) {
   const byType = t => legal.filter(d => d.type === t);
   const base = evaluate(st, data, me);
   const oneply = (action, adjust = 0) => { const s = after(st, data, action); return s ? evaluate(s, data, me) - base + adjust : -Infinity; };
+  // v32.41 (#40): the AI's best full troop placement from a list of PLACE_TROOPS descriptors, scored from
+  // `from` against the current `base`. All-in-one placements are scored first; splits are only tried among the
+  // best three provinces — the full split list is up to 220 actions for a 3-pack and the value differences
+  // between splits are small, so the cap keeps the decision fast (see the 50 ms bar in tests/engine/ai.test.js).
+  const bestPlacement = (from, places) => {
+    const score = a => { const s = after(from, data, a); return s ? evaluate(s, data, me) - base : -Infinity; };
+    const singles = places.filter(d => d.action.placements.length === 1);
+    const scored = singles.map(d => ({ d, v: score(d.action) })).sort((x, y) => y.v - x.v);
+    let best = scored[0] ? { v: scored[0].v, a: scored[0].d.action } : null;
+    const top = scored.slice(0, 3).map(x => x.d.action.placements[0].province);
+    for (const d of places.filter(d => d.action.placements.length > 1 && d.action.placements.every(x => top.includes(x.province)))) {
+      const v = score(d.action);
+      if (!best || v > best.v) best = { v, a: d.action };
+    }
+    return best;
+  };
 
   if (f) switch (f.kind) {
     case 'roll': return byType('ROLL')[0]?.action ?? legal[0].action;
@@ -468,6 +484,11 @@ export function chooseAction(state, data, opts = {}) {
       return swing * stakes > need ? all.action : none.action;
     }
     case 'choosePerk': return legal[0].action;   // Scipio (15.c): only the extra die is left (an old save)
+    case 'placeTroops': {   // v32.41 (#40): packs and the +2 Resource card place through the chooser — the AI
+      // places in one go, best full split by 1-ply (never a partial: the frame must resolve in full).
+      const best = bestPlacement(st, byType('PLACE_TROOPS'));
+      return best?.a ?? legal[0].action;
+    }
     case 'returnReinforcements': {
       const tries = [...new Set([0, f.max, Math.ceil((f.max ?? 0) / 2)])].filter(n => n >= 0 && n <= (f.max ?? 0));
       const gens = f.general ? [false, true] : [undefined];
@@ -635,10 +656,19 @@ export function chooseAction(state, data, opts = {}) {
       }
       case 'BUY_TROOP': {    // surplus Gold (about 20+) and a free action: buy troops instead of sitting on the pile. Packs (2 for 5, 3 for 10) are one action. Gold and troop counts are public.
         const n = a.n ?? 1;
-        v = oneply(a, cost);
         const gold = playerOf(state, me).gold;
+        let bestPlace = null;   // v32.41 (#40): the pack's best placement, for the Hard border bias below
+        if (n === 1) v = oneply(a, cost);
+        else {
+          // v32.41 (#40): a pack is scored WITH its best placement — scoring the buy alone looks worthless
+          // (Gold spent, no troops on the board yet; the chooser frame follows).
+          const s1 = after(st, data, a);
+          const best = s1 ? bestPlacement(s1, legalActions(s1, data).filter(x => x.type === 'PLACE_TROOPS')) : null;
+          bestPlace = best?.a ?? null;
+          v = !best ? -Infinity : best.v + cost;
+        }
         if (unused > 0 && gold >= (cfg.spend?.surplusGold ?? 20)) v += (cfg.spend?.troopBias ?? 6) * n;
-        else if (n > 1 && unused > 0) {
+        else if (n > 1 && unused > 0 && a.province) {
           const pr = state.provinces[a.province];
           const need = pr?.status === 'allied' ? S.alliedRewardNeed(state, data, a.province) : S.minGarrison(state, data, a.province).min;
           const closed = Math.max(0, Math.min(n, need - pr.troops));
@@ -655,8 +685,10 @@ export function chooseAction(state, data, opts = {}) {
             if (Math.floor((meP.gold - pay) / per) < Math.floor(meP.gold / per)) v = -Infinity;
             else if (meP.gold < per && meP.gold + 4 >= per) v -= 10;
           } else if (unused > 0) v += 3 * n;
-          if (isBorderProvince(state, data, me, a.province, { strong: true })) v += (cfg.borderBias ?? 6);
-          else if (!isBorderProvince(state, data, me, a.province)) v -= 2;
+          // v32.41 (#40): a pack has no single province — judge its best placement instead.
+          const borderProvs = a.province ? [a.province] : (bestPlace?.placements ?? []).map(x => x.province);
+          if (borderProvs.some(id => isBorderProvince(state, data, me, id, { strong: true }))) v += (cfg.borderBias ?? 6);
+          else if (!borderProvs.some(id => isBorderProvince(state, data, me, id))) v -= 2;
         }
         break;
       }

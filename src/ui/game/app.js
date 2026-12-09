@@ -1614,6 +1614,7 @@ function openMenu(k, legal) {
 }
 // ------------------------------------------------------------------ the step-by-step Build screen (M6 item 9): what -> where (-> border) -> pay or use the saved card
 let bs = null;   // {piece, province} — v31.30 (19.k): no facing any more, a Wall defends from all sides
+let tc = null;   // {frame, placed: [{province, n}], n, province} — v32.41 (#40): the troop chooser state, reset when the frame changes
 function openBuild(piece = null, fromCard = null) { bs = { piece, province: null, fromCard }; openModal('<div id="buildBox"></div>', { cls: 'buildmodal' }).then(() => { bs = null; }); renderBuild(); }
 function buildHtml(model, inFrame) {
   const P = model.pieces; const pc = bs.piece ? P.find(x => x.piece === bs.piece) : null;
@@ -1673,7 +1674,7 @@ function buyHtml(m) {
   } else {
     const n = it.n ?? 1;
     const paid = pv?.paid ?? it.paid;
-    const what = it.item === 'prestige' ? '1 Prestige — banked and permanent (22.g)' : it.item === 'gameCard' ? `1 Game Card, paying a troop from ${pv.name}` : `${n} troop${n === 1 ? '' : 's'} in ${pv.name}`;
+    const what = it.item === 'prestige' ? '1 Prestige — banked and permanent (22.g)' : it.item === 'gameCard' ? `1 Game Card, paying a troop from ${pv.name}` : pv ? `${n} troop${n === 1 ? '' : 's'} in ${pv.name}` : `${n} troops — choose where they go`;   // v32.41 (#40): a pack has no province yet — the chooser follows
     body = `<p><b>${esc(what)}</b></p><p class="small">${it.item === 'prestige' ? 'Bought Prestige is banked and permanent — it is never lost when the Gold is spent or confiscated (22.g).' : 'No card makes this free, so it is paid in Gold.'} The whole purchase uses 1 of your ${data.rules.actionsPerTurn} actions.</p><div class="bs-go"><button class="btn gold" data-key="${attr(G.descKey(paid))}">Pay ${it.cost} Gold${it.item === 'gameCard' ? ' + 1 troop' : ''} (1 action) ▶</button></div><p class="small">You have ${m.gold} Gold; ${m.gold - it.cost} left after.</p>`;
   }
   return `<div class="ask build" id="buyScreen" data-step="${stepNo}"><h2>Buy · ${m.gold} Gold · ${m.actionsLeft} action${m.actionsLeft === 1 ? '' : 's'} left</h2><div class="bd-steps">${chips}</div><div class="bs-body">${body}</div><div class="foot">${back}${stepNo === 1 ? sellHint : ''}<span class="spacer"></span><button class="btn" data-close>Cancel</button></div></div>`;
@@ -2017,6 +2018,43 @@ function wireSurvivors(root, legal, sp, after) {
   sync();
 }
 
+/** v32.41 (#40): the split troop placement chooser (approved mockup). The panel re-renders on every change
+ *  from the shared `tc` state (`{ frame, placed: [{ province, n }], n, province }`, reset when the frame
+ *  changes); a Place click adds one step to `placed`, and when the last troop is placed the matching
+ *  PLACE_TROOPS descriptor (canonical order, so findDesc matches) is sent. */
+function wireTroopChooser(root, legal, f, after) {
+  const sync = () => {
+    const s = st();
+    root.innerHTML = G.troopChooserHtml(s, data, f, tc);
+    $$('[data-tc-n]', root).forEach(b => b.onclick = () => { if (C.busy) return; tc.n = +b.dataset.tcN; SND.play('button_click'); sync(); });
+    const sel = root.querySelector('[data-tc="prov"]');
+    if (sel) sel.onchange = () => { tc.province = sel.value; sync(); };
+    const place = root.querySelector('[data-tc="place"]');
+    if (place) place.onclick = () => {
+      if (C.busy) return;
+      const s2 = st();
+      const view = G.troopChooserView(s2, data, f, tc);
+      if (!view.province) { SND.play('error_denied'); return; }
+      const placements = G.troopChooserCanonical(f, [...tc.placed, { province: view.province, n: view.n }]);
+      const total = placements.reduce((t, x) => t + x.n, 0);
+      SND.play('button_click');
+      if (total === f.count) {
+        const d = G.findDesc(legal, { type: 'PLACE_TROOPS', playerId: f.player, placements });   // the descriptor's action carries playerId (legal.js add), so the query must too
+        if (!d) { SND.play('error_denied'); return; }
+        if (after) after();
+        tc = null;
+        human(d);
+      } else {
+        tc.placed = placements;
+        tc.n = f.count - total;
+        tc.province = null;
+        sync();
+      }
+    };
+  };
+  sync();
+}
+
 function renderPlayers() {
   const s = st(); const host = $('#players'); const f = topFrame(s);
   const trayPid = f?.kind === 'roll' || f?.kind === 'draw' ? (f.player ?? whoActs(s)) : s.phase === 'turn' ? s.turn.activePlayerId : null;
@@ -2257,6 +2295,16 @@ function tokenClick(id) {
     }
     ab.why = null;
     setTab('build'); render(); return;
+  }
+  if (f?.kind === 'placeTroops' && tc?.frame === f.id && f.allowed.includes(id)) {
+    // v32.41 (#40): a map click picks the province in the chooser. With nothing placed yet and a single
+    // province to choose from, the old one-click place still applies (it is the only legal action); once a
+    // split is under way a click only ever selects, never submits.
+    if (tc.placed.length || f.allowed.length > 1) {
+      const view = G.troopChooserView(s, data, f, tc);
+      const n = G.troopChooserFits(s, data, f, tc.placed, view.n, id) ? view.n : (G.troopChooserFits(s, data, f, tc.placed, 1, id) ? 1 : 0);
+      if (n) { tc.province = id; tc.n = n; SND.play('province_select'); renderAsk(mineNow()); return; }
+    }
   }
   if (pickTargets(legal).has(id)) {
     const here = legal.filter(d => G.mainProvince(d) === id);
@@ -2593,6 +2641,14 @@ function renderAsk(legal) {
     box.innerHTML = buildHtml(G.buildSteps(s, data, legal), true) + `<div class="foot"><button class="btn sm" id="askPeek">${askPeek ? 'Back to the choice' : 'Look at the map'}</button></div>`;
     ov.classList.add('on'); ov.classList.toggle('peek', askPeek);
     wireBuild(box, legal, () => renderAsk(mineNow()), () => { bs = null; askPeek = false; ov.classList.remove('on'); });
+    $('#askPeek').onclick = () => { askPeek = !askPeek; renderAsk(mineNow()); };
+    return;
+  }
+  else if (f.kind === 'placeTroops') {          // v32.41 (#40): the split placement chooser (approved mockup)
+    if (!tc || tc.frame !== f.id) tc = { frame: f.id, placed: [], n: f.count, province: null };
+    box.innerHTML = `<h2>${esc(G.frameTitle(s, data))}</h2><div><b style="color:var(--${col(w)})">${esc(pn(w))}</b>: ${esc(G.describePrompt(s, data).replace(/^.*?: /, ''))}</div><div id="tcBox"></div><div class="foot"><button class="btn sm" id="askPeek">${askPeek ? 'Back to the choice' : 'Look at the map'}</button><span class="small">You can also click a glowing province on the map.</span></div>`;
+    ov.classList.add('on'); ov.classList.toggle('peek', askPeek);
+    wireTroopChooser($('#tcBox'), legal, f, () => { askPeek = false; ov.classList.remove('on'); });
     $('#askPeek').onclick = () => { askPeek = !askPeek; renderAsk(mineNow()); };
     return;
   }

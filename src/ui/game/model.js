@@ -1283,10 +1283,15 @@ export const troopChooserFits = (state, data, f, placed, n, province) => {
 export const troopChooserProvinces = (state, data, f, placed, n) =>
   f.allowed.filter(id => troopChooserFits(state, data, f, placed, n, id));
 // Placements in the frame's canonical order (the order the legal actions enumerate them in), so the submitted
-// action matches a legal descriptor by descKey.
+// action matches a legal descriptor by descKey. Steps into the same province merge (v32.42 #44: picking 1 in
+// Iberia and then 1 in Iberia again is Both in Iberia — the player may have tapped 1 by mistake, and the
+// merged split is the legal all-in-one descriptor, so the chooser can never build an unsubmittable split).
 export const troopChooserCanonical = (f, placements) => {
   const order = new Map(f.allowed.map((id, i) => [id, i]));
-  return [...placements].sort((a, b) => (order.get(a.province) ?? 99) - (order.get(b.province) ?? 99));
+  const merged = new Map();
+  for (const x of placements) merged.set(x.province, (merged.get(x.province) ?? 0) + x.n);
+  return [...merged.entries()].map(([province, n]) => ({ province, n }))
+    .sort((a, b) => (order.get(a.province) ?? 99) - (order.get(b.province) ?? 99));
 };
 // Normalise a chooser state for rendering: the count defaults to all that is left, the province to the first
 // one that fits that count (the largest count that fits anywhere, when the full remainder fits nowhere).
@@ -1320,6 +1325,7 @@ export function troopChooserHtml(state, data, f, tc) {
       <span data-tc="label">${v.remaining === 1 ? 'Troop goes to' : 'Troops go to'}</span>
       <select data-tc="prov" aria-label="Province">${v.provinces.map(id => `<option value="${escHtml(id)}"${id === v.province ? ' selected' : ''}>${escHtml(provName(data, id))} (${state.provinces[id].troops})</option>`).join('')}</select>
       <button type="button" class="btn gold" data-tc="place"${v.canPlace ? '' : ' disabled'}>Place</button>
+      ${tc.placed.length ? `<button type="button" class="btn sm" data-tc="back">Start over</button>` : ''}
     </div>
   </div>`;
 }

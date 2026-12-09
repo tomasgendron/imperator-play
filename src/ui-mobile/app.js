@@ -1089,7 +1089,7 @@ function wireTroopChooser(root, legal, f, after) {
       SND.play('button_click');
       if (total === f.count) {
         const d = G.findDesc(legal, { type: 'PLACE_TROOPS', playerId: f.player, placements });   // the descriptor's action carries playerId (legal.js add), so the query must too
-        if (!d) { SND.play('error_denied'); return; }
+        if (!d) { SND.play('error_denied'); toast('That split cannot be placed — start over and try again.'); return; }
         if (after) after();
         tc = null;
         act(d);
@@ -1100,6 +1100,9 @@ function wireTroopChooser(root, legal, f, after) {
         sync();
       }
     };
+    // v32.42 (#44): a way out of the chooser — clears what is placed so far and starts the placement over
+    const back = root.querySelector('[data-tc="back"]');
+    if (back) back.onclick = () => { if (C.busy) return; tc.placed = []; tc.n = null; tc.province = null; SND.play('button_click'); sync(); };
   };
   sync();
 }

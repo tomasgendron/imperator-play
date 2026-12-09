@@ -1,5 +1,14 @@
 [
  {
+  "version": "32.42",
+  "date": "2026-12-08",
+  "title": "Troop chooser fix: same province twice",
+  "bullets": [
+   "Picking 1 troop in a province and then 1 again in the same province now places both there, instead of freezing the game.",
+   "The troop chooser has a Start over button once you have placed some troops."
+  ]
+ },
+ {
   "version": "32.41",
   "date": "2026-12-08",
   "title": "Split troop placement",

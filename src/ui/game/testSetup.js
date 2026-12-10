@@ -41,7 +41,7 @@ function tweakPanelHtml(session, data, humanId, notes, battleWarn) {
     const p = st.provinces[id];
     const n = p.owner === null && id !== 'roma' ? (p.native?.present ?? 0) : p.troops;
     const max = id === 'roma' ? data.rules.romaMaxTroops : TEST_LIMITS.troops.max;
-    const note = id === 'roma' ? 'Capital · min 10 · +3 Prestige'
+    const note = id === 'roma' ? 'Capital · min 10 · +4 Prestige'
       : id === 'carthage' ? 'Worth 2 Prestige'
       : p.owner === null ? `Neutral · ${p.native?.present ?? 0} natives`
       : `${esc(playerOf(st, p.owner)?.name ?? '')} · ${p.troops} troops · ${p.status}`;

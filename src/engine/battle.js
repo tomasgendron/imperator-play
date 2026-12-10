@@ -86,14 +86,22 @@ export function attackBlock(state, data, pid, from, target, opts = {}) {
   if (n !== undefined && !(isInt(n) && n >= 1)) return B('BAD_TROOPS', 'troops must be a whole number >= 1 (a general is not a troop, 17.m).', '17.m');
   const max = S.maxLeaving(state, data, from); const held = fp.status === 'held';
   if (max < 1 || (n !== undefined && n > max)) return B(held ? 'ROMA_FLOOR' : 'PROVINCE_FLOOR', max < 1 ? `${nm(data, from)} has no troop to send: it must keep ${held ? data.rules.romaFloorOnHold : 1} (17.g${held ? ', 12.l' : ''}).` : `${nm(data, from)} can send at most ${max} troop(s): it keeps ${held ? data.rules.romaFloorOnHold : 1} (17.g${held ? ', 12.l' : ''}).`, '17.g');
+  let romaFree = false;   // v32.43 (#46): a Battlefield Imperator gives an extra action — the Roma attack itself costs none
   if (target === 'roma') {                                          // 12.h, 18.w: hold a Battlefield Imperator since an earlier turn; it is the turn's one card
     const c = pl.hand.find(x => state.cards[x.uid].def === data.rules.romaAttackNeedsCard);
     if (!c) return B('NEED_BATTLEFIELD_IMPERATOR', 'Attacking Roma needs a Battlefield Imperator card (12.h, 18.w).', '18.w');
     if (c.drawnOnTurn + data.rules.holdCardTurns > state.turn.number) return B('HOLD_A_TURN', 'The Battlefield Imperator must be held until the turn after it was drawn (18.w).', '18.w');
     if (!S.cardSlotOpen(state, data.rules.romaAttackNeedsCard)) return B('CARD_SLOT_USED', `You already played your two non-battle cards this turn (18.h).`, '18.h');   // v32.7: the Imperator use IS a card play (18.w) — it takes one of the two slots; only a closed slot blocks it
+    romaFree = true;   // the card is usable: its extra action pays for this attack, so the NO_ACTIONS_LEFT check below is skipped
   }
-  if (state.turn.actionsUsed >= S.effectiveActionsPerTurn(state, data)) return B('NO_ACTIONS_LEFT', `You have already used your ${S.effectiveActionsPerTurn(state, data)} actions this turn (17.e).`, '17.e');
+  if (!romaFree && state.turn.actionsUsed >= S.effectiveActionsPerTurn(state, data)) return B('NO_ACTIONS_LEFT', `You have already used your ${S.effectiveActionsPerTurn(state, data)} actions this turn (17.e).`, '17.e');
   return null;
+}
+/** v32.43 (#46): a Roma attack with a usable Battlefield Imperator costs no action (the card gives the extra
+ * action), so it stays available even with no actions left — the builder's origin check must not hide it. */
+function romaAttackFree(state, data, pid, from) {
+  if (!attackRoute(state, data, pid, from, 'roma').ok) return false;
+  return attackBlock(state, data, pid, from, 'roma', {}) === null || attackBlock(state, data, pid, from, 'roma', { withGeneral: true }) === null;
 }
 /** Why `from` cannot be the origin of any attack (builder, M8 item 4): null when some target can be attacked from it, else {code, reason, rule}. */
 export function attackOriginBlock(state, data, pid, from) {
@@ -101,7 +109,7 @@ export function attackOriginBlock(state, data, pid, from) {
   if (!S.controls(state, pid, from)) return { code: 'NOT_YOURS', reason: `${nm(data, from)} is not one of your provinces: an attack starts from one of yours.`, rule: '17.e' };
   const fp = state.provinces[from]; const max = S.maxLeaving(state, data, from); const held = fp.status === 'held';
   if (max < 1) return { code: held ? 'ROMA_FLOOR' : 'PROVINCE_FLOOR', reason: `${nm(data, from)} has no troop to send: it must keep ${held ? data.rules.romaFloorOnHold : 1} (17.g${held ? ', 12.l' : ''}).`, rule: '17.g' };
-  if (state.turn.actionsUsed >= S.effectiveActionsPerTurn(state, data)) return { code: 'NO_ACTIONS_LEFT', reason: `You have already used your ${S.effectiveActionsPerTurn(state, data)} actions this turn (17.e).`, rule: '17.e' };
+  if (state.turn.actionsUsed >= S.effectiveActionsPerTurn(state, data) && !romaAttackFree(state, data, pid, from)) return { code: 'NO_ACTIONS_LEFT', reason: `You have already used your ${S.effectiveActionsPerTurn(state, data)} actions this turn (17.e).`, rule: '17.e' };
   let first = null;
   for (const t of data.provinceIds) {
     if (t === from || !attackRoute(state, data, pid, from, t).ok) continue;
@@ -200,7 +208,9 @@ export function declareAttack(ctx, pid, a, opts = {}) {
   if (a.battleCards !== undefined && a.battleCards !== null) cards = pickCards(data, held, a.battleCards);
   // 15.c (Vidi 2026-10-24): Scipio's only perk is the extra die, applied by itself; the old +1 perk is gone (supersedes Q112)
   if (a.perk !== undefined && a.perk !== null) check(withGeneral && perksOn(state, pid, 'scipio') && a.perk === 'extraDie', 'BAD_PERK', a.perk === 'plusOne' ? "Scipio's +1 perk was removed (15.c, Vidi 2026-10-24): he only rolls an extra die." : 'Only Scipio, attacking with the army, has a perk to choose: extraDie (15.c).', '15.c');
-  spendAction(ctx, 'attack');
+  // v32.43 (#46): a Battlefield Imperator gives an extra action — attacking Roma with it costs no action, so
+  // two moves and the attack fit in one turn without Forced March. The card itself is still spent, below.
+  if (!bfi) spendAction(ctx, 'attack');
   if (bfi) {
     const i = pl.hand.findIndex(x => x.uid === bfi); pl.hand.splice(i, 1); toDiscard(state, bfi);
     // 18.w: the Imperator use IS the turn's card play — one of the two slots (18.h, v32.17). Same bookkeeping as useCardSlot (cards.js); battle.js cannot import it (cards.js imports attackBlock from here).
@@ -341,7 +351,7 @@ provinceChoiceHandlers.fleeDestination = (ctx, f, a) => {
  * path a battle loss uses: the attacker's own troops occupy the province (borrowed troops were never removed from the
  * origin's natives, so surviving ones simply stay there — no borrowed deaths, no extra Revolt Roll, 19.d), the
  * stay/return survivors frame and the battle-won Game Card (18.j) follow, and Prestige is exactly as in a battle
- * loss (attacker +1, +2 Carthage, +3 Roma; defender −1, −2 Carthage, 0 for an allied province, 12.f). The attacker's
+ * loss (attacker +1, +2 Carthage, +4 Roma; defender −1, −2 Carthage, 0 for an allied province, 12.f). The attacker's
  * committed battle cards were never spent — cards leave the hand only at the start of round 1 (18.i), and no round
  * was ever rolled — so they stay in hand untouched, and settleBattleCards is never called.
  */
@@ -885,7 +895,7 @@ function conquer(ctx, b, after) {
     }
     if (wasStart) { const pp = mustPlayer(state, prev); if (pp.startIncome) { pp.startIncome = false; emit(ctx, 'startIncomeLost', { actor: prev, rule: '20.k', pub: { player: prev, province: t } }); } }
   }
-  if (t === 'roma') {                                             // 12.g, 12.l: held, fresh 10, Gold pile reset, +3
+  if (t === 'roma') {                                             // 12.g, 12.l: held, fresh 10, Gold pile reset, +4
     gain = data.rules.prestige.roma;
     pl.conqueredRoma = true;   // v32.6 (12.o): ever-conquered history — the flag survives losing Roma later, and a flee from Roma counts too (resolveFlee runs through conquer()). Since v32.10 it no longer opens the win gate: the gate reads live Roma ownership.
     p.troops = data.rules.romaStartTroops;

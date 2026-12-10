@@ -202,7 +202,10 @@ function elapsedStop() { const rec = elapsedRec(); if (rec?.since) { rec.accum +
 function elapsedMinutes() { const rec = elapsedRec(); if (!rec) return 0; return Math.floor(((rec.accum ?? 0) + (rec.since ? Date.now() - rec.since : 0)) / 60000); }
 let elapsedTimer = null;
 /** The header line, shared by render() and the 30-second elapsed tick (which must not re-render the whole screen and disturb open sheets). */
-const topInfoText = s => `${s.phase === 'setup' ? 'Setup' : s.phase === 'finished' ? 'Game over' : `Turn ${s.turn.number}`}${s.phase === 'turn' || s.phase === 'finished' ? ` · ${elapsedMinutes()} min` : ''} · ${isHost() ? '🌐 ' + C.NET.code : C.uiLabel.split(' · ')[0]}${C.S.test ? ` · 🧪 TEST · seed ${C.S.seed.split('#')[0]}` : ''}`;   // v31.33: a test game is never confused with a real one; v32.6: elapsed game time in minutes
+const topInfoText = s => {   // v32.43 (#45): while another player's bribe-reinforce frame sits on top of my bribe-survivors frame, say so here — the ask sheet is closed and the wait would otherwise be silent
+  const waiter = G.bribeWaitFor(s, meNow(s));
+  return `${s.phase === 'setup' ? 'Setup' : s.phase === 'finished' ? 'Game over' : `Turn ${s.turn.number}`}${s.phase === 'turn' || s.phase === 'finished' ? ` · ${elapsedMinutes()} min` : ''} · ${isHost() ? '🌐 ' + C.NET.code : C.uiLabel.split(' · ')[0]}${C.S.test ? ` · 🧪 TEST · seed ${C.S.seed.split('#')[0]}` : ''}${waiter ? ` · Waiting for ${pn(waiter)} to reinforce…` : ''}`;
+};   // v31.33: a test game is never confused with a real one; v32.6: elapsed game time in minutes
 function elapsedTick() { const t = $('#topInfo'); if (!t || !C.S) return; const s = st(); if (s) t.textContent = topInfoText(s); }
 /** Plays/draws on dataset `d`. Returns true when the dataset changed. */
 function setData(d) {
@@ -2070,8 +2073,9 @@ async function playEvents(events, before = null) {
         break;
       }
       case 'decreeBattle': bv = bvFromState(s); if (!bv) bv = { title: 'SENATE DECREE', sub: `${e.pub.legions} legion(s) attack Carthage`, att: 'Senate legions', attCls: 'p1', def: 'Carthage', defCls: 'nat', aCount: e.pub.legions, dCount: e.pub.carthage, perks: { a: new Map(), d: new Map() }, rounds: [], cards: { a: [], d: [] }, decree: true }; openBattle(); break;
-      case 'decreeResolved': if (bv?.decree) { const r = e.pub; await battleResult({ title: r.result === 'destroyed' ? 'CARTHAGE DESTROYED' : r.result === 'held' ? 'CARTHAGE HOLDS' : 'NO BATTLE', lines: [r.result === 'destroyed' ? `${r.survivors} legion(s) return to Roma.` : r.result === 'held' ? `Carthage has ${r.carthage} troop(s) left.` : 'No legion was sent.'] }, false); } break;
-      case 'battleStarted': if (!bv) bv = bvFromState(s) ?? bvFromState(before ?? s); openBattle();
+      case 'decreeResolved': if (bv?.decree) { const r = e.pub; await battleResult({ title: r.result === 'destroyed' ? 'CARTHAGE DESTROYED' : r.result === 'held' ? 'CARTHAGE HOLDS' : 'NO BATTLE', lines: [r.result === 'destroyed' ? `${r.survivors} legion(s) return to Roma.` : r.result === 'held' ? `Carthage has ${r.carthage} troop(s) left.` : 'No legion was sent.'] }, false); } else if (bv) bv = null; break;   // v32.43 (#43): drop a stale non-decree view when the decree resolves
+      case 'battleStarted': if (e.pub.mode === 'decree' || s.battle?.mode === 'decree') bv = bvFromState(s) ?? { title: 'SENATE DECREE', sub: `${e.pub.attacker} legion(s) attack Carthage`, att: 'Senate legions', attCls: 'p1', def: 'Carthage', defCls: 'nat', aCount: e.pub.attacker, dCount: e.pub.defender, perks: { a: new Map(), d: new Map() }, rounds: [], cards: { a: [], d: [] }, decree: true };   // v32.43 (#43): never trust a stale bv for a decree — rebuild from this battle's own counts (the decreeBattle event may have been skipped)
+        else if (!bv) bv = bvFromState(s) ?? bvFromState(before ?? s); openBattle();
         setCount('a', e.pub.attacker); setCount('d', e.pub.defender);
         if (e.pub.perk === 'extraDie') addPerk('a', 'Scipio: an extra die (15.c)', 'scipio');
         if (e.pub.wallRollsIgnored) addPerk('a', e.pub.wallRollsIgnored >= 99 ? 'Wall bonus ignored for the whole battle (15.h)' : `Wall bonus ignored for the first ${e.pub.wallRollsIgnored} roll(s)`, 'wallIgnored');

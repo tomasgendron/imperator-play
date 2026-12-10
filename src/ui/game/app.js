@@ -1026,8 +1026,9 @@ async function playEvents(events, before = null) {
         break;
       }
       case 'decreeBattle': clearBattle(); bv = decreeBattleView({ legions: e.pub.legions, carthage: e.pub.carthage }); renderBattleHead(); openBattlePop(); break;
-      case 'decreeResolved': if (bv?.decree && $('#ovBattle').classList.contains('on')) { const r = e.pub; $('#bSum').className = 'b-sum on'; $('#bSum').innerHTML = `<b>${r.result === 'destroyed' ? 'CARTHAGE DESTROYED' : r.result === 'held' ? 'CARTHAGE HOLDS' : 'NO BATTLE'}</b>${r.result === 'destroyed' ? ` · ${r.survivors} legion(s) return to Roma` : r.result === 'held' ? ` · Carthage has ${r.carthage} troop(s) left` : ''}`; await battleResult(null, false); } break;
-      case 'battleStarted': if (!bv) startBattleView({ pub: { player: s.battle?.att.player, from: s.battle?.att.from, target: e.pub.target, general: s.battle?.att.general } }, s, before);
+      case 'decreeResolved': if (bv?.decree && $('#ovBattle').classList.contains('on')) { const r = e.pub; $('#bSum').className = 'b-sum on'; $('#bSum').innerHTML = `<b>${r.result === 'destroyed' ? 'CARTHAGE DESTROYED' : r.result === 'held' ? 'CARTHAGE HOLDS' : 'NO BATTLE'}</b>${r.result === 'destroyed' ? ` · ${r.survivors} legion(s) return to Roma` : r.result === 'held' ? ` · Carthage has ${r.carthage} troop(s) left` : ''}`; await battleResult(null, false); } else if (bv && !bv.decree) clearBattle(); break;   // v32.43 (#43): a stale non-decree view never gets corrected otherwise — clear it when the decree resolves
+      case 'battleStarted': if (e.pub.mode === 'decree') { clearBattle(); bv = decreeBattleView({ legions: e.pub.attacker, carthage: e.pub.defender }); }   // v32.43 (#43): never trust a stale bv for a decree — rebuild the header from this battle's own counts (the decreeBattle event may have been skipped by the guest drain)
+        else if (!bv) startBattleView({ pub: { player: s.battle?.att.player, from: s.battle?.att.from, target: e.pub.target, general: s.battle?.att.general } }, s, before);
         Object.assign(bv, { aCount: e.pub.attacker, dCount: e.pub.defender, borrowed: e.pub.borrowed });
         if (e.pub.perk === 'extraDie') addPerk('a', 'Scipio: an extra die (15.c)', 'scipio');   // batch 5: his only perk (the +1 is gone)
         if (e.pub.wallRollsIgnored) addPerk('a', e.pub.wallRollsIgnored >= 99 ? 'Wall bonus ignored for the whole battle (15.h)' : `Wall bonus ignored for the first ${e.pub.wallRollsIgnored} roll(s)`, 'wallIgnored');
@@ -2633,6 +2634,17 @@ const OWN_UI = ['roll', 'draw', 'battleContinue', ...BUILDER_FRAMES];
 function renderAsk(legal) {
   const s = st(); const f = topFrame(s); const ov = $('#ovAsk'); const box = $('#askBox');
   const need = f && legal.length && !C.busy && !(OWN_UI.includes(f.kind) && !(f.kind === 'chooseBattleCards' && f.role === 'defender'));
+  // v32.43 (#45): while another player's bribe-reinforce frame sits on top of my bribe-survivors frame I have no
+  // legal actions, so the prompt is silent — show a waiting note instead of nothing. It peeks like any other
+  // prompt (the note stays in the foot, so it is still visible while looking at the map).
+  const waiter = !need && !C.busy ? G.bribeWaitFor(s, C.viewer) : null;
+  if (waiter) {
+    if (askFrame !== f.id) { askFrame = f.id; askPeek = false; }   // a new wait always opens in full
+    box.innerHTML = `<h2>Waiting for ${esc(pn(waiter))} to reinforce…</h2><div><b style="color:var(--${col(waiter)})">${esc(pn(waiter))}</b> is moving troops into the newly-allied province. Your fleeing troops are next — you will be asked where they run to.</div><div class="foot"><span class="small">Waiting for ${esc(pn(waiter))} to reinforce…</span><button class="btn sm" id="askPeek">${askPeek ? 'Back to the waiting note' : 'Look at the map'}</button></div>`;
+    ov.classList.add('on'); ov.classList.toggle('peek', askPeek);
+    $('#askPeek').onclick = () => { askPeek = !askPeek; renderAsk(mineNow()); };
+    return;
+  }
   if (!need) { ov.classList.remove('on', 'peek'); box.innerHTML = ''; return; }
   if (askFrame !== f.id) { askFrame = f.id; askPeek = false; }   // a new prompt always opens in full
   const w = whoActs(s);

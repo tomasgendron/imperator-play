@@ -2,7 +2,7 @@
 // helpers. Chat is in-game only and ephemeral: messages are never written to the game log, never saved, and never
 // survive a reload or a rejoin (a fresh game starts with an empty list). Transport lives on the existing PeerJS
 // net channel (src/net/protocol.js 'chat', host.js relays, guest.js sends); this module only shapes the messages.
-export const CHAT_EMOJIS = ['⚔️', '😂', '🎉', '🏛️', '🍇', '👑', '💀'];   // taunts and cheers: attack, laugh, celebrate, Rome, grapes, crown, skull
+export const CHAT_EMOJIS = ['⚔️', '😂', '🎉', '👍', '😢', '👑', '💀'];   // taunts and cheers: attack, laugh, celebrate, thumbs up, crying, crown, skull
 export const CHAT_MAX_LEN = 200;   // a chat line is short; longer text is cut, never refused
 export const CHAT_CAP = 50;        // the list keeps the last 50 messages; older ones drop off
 // v31.29: the DISPLAY cap is separate and lives in the pages, not here — the desktop panel shows about the last 4

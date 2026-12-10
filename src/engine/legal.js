@@ -7,7 +7,7 @@ import { applyAction } from './apply.js';
 import { sideLabel } from './setup.js';
 import { topFrame } from './core.js';
 import * as S from './selectors.js';
-import { attackTargets, attForce, summonGeneralTarget, fleeOptions } from './battle.js';
+import { attackBlock, attackTargets, attForce, summonGeneralTarget, fleeOptions } from './battle.js';
 import { generalMoveTargets, recallMoveTargets, sellableCards } from './turn.js';
 import { TURN_PLAYS, heldLongEnough, revoltTargets, bribeTargets, bribeOwnTargets, maxBribeReinforce, assassinTargets, assassinKills, strikeTroops, sneakAttacks, banditTargets, spyTargets, treasonTargets } from './cards.js';
 
@@ -324,6 +324,13 @@ export function legalActions(state, data) {
         add({ type: 'ATTACK', from, target: t.id, troops: max }, `ATTACK ${what} (${attackSendNote(state, data, from)})`, { field: 'troops', min: 1, max });
         if (gen?.at === from && !S.generalRecalled(state, who)) add({ type: 'ATTACK', from, target: t.id, troops: max, withGeneral: true }, `ATTACK ${what} with the general (${attackSendNote(state, data, from)})`, { field: 'troops', min: 1, max });
       }
+    }
+    if (!act) for (const from of mine) {   // v32.43 (#46): a Battlefield Imperator makes the Roma attack free — it is the only attack legal with no actions left, so it is offered even when the action-gated list above is empty. attackBlock is the authority: it returns null exactly when the Imperator pays for the attack (card held a turn, slot open, Road, route), so no other attack can leak in here.
+      const max = S.maxLeaving(state, data, from);
+      if (max < 1) continue;
+      if (attackBlock(state, data, who, from, 'roma', { troops: max }) !== null) continue;
+      add({ type: 'ATTACK', from, target: 'roma', troops: max }, `ATTACK Roma from ${nm(data, from)} (free: Battlefield Imperator, 18.w)`, { field: 'troops', min: 1, max });
+      if (gen?.at === from && !S.generalRecalled(state, who)) add({ type: 'ATTACK', from, target: 'roma', troops: max, withGeneral: true }, `ATTACK Roma from ${nm(data, from)} with the general (free: Battlefield Imperator, 18.w)`, { field: 'troops', min: 1, max });
     }
     for (const target of data.provinceIds) {
       const t = state.provinces[target];

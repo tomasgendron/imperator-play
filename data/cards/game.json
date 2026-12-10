@@ -281,7 +281,7 @@
     "delayTurns": 1,
     "usesTurnCardSlot": true
    },
-   "text": "Needed to attack Roma, by its normal land and sea links (a Sneak Attack can never target Roma). Hold at most 1 (a 2nd draw is shuffled back and redrawn). Must be held until the turn after it was drawn. Spent when used.",
+   "text": "Needed to attack Roma, by its normal land and sea links (a Sneak Attack can never target Roma). Hold at most 1 (a 2nd draw is shuffled back and redrawn). Must be held until the turn after it was drawn. Spent when used. Using it gives you an extra action: the attack on Roma itself costs no action.",
    "art": {
     "front": "cards/game/battlefield_imperator.png"
    },

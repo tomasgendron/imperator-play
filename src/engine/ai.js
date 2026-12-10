@@ -311,7 +311,7 @@ function attackValue(state, data, pid, action, base, cfg, level) {
   if (!s2 || !s2.battle) return -Infinity;
   const d = t.owner === null && action.target !== 'roma' ? (t.native.present ?? 0) : t.troops;
   let gain = gainP * W.prestige + W.province + W.bonusTroop;
-  if (action.target === 'roma' && state.config?.requiresRoma && state.provinces.roma.owner !== pid) gain += 2 * W.prestige;   // v32.6 (12.o): with the gate on, Roma is the key to winning, not just +3 Prestige
+  if (action.target === 'roma' && state.config?.requiresRoma && state.provinces.roma.owner !== pid) gain += 2 * W.prestige;   // v32.6 (12.o): with the gate on, Roma is the key to winning, not just +4 Prestige
   if (t.owner) gain += 0.7 * (W.prestige * data.rules.prestige.loss + W.province + d * W.troop) / Math.max(1, state.players.filter(p => !p.out && p.id !== pid).length);
   if (earning) gain += cfg.threat?.attackBias ?? 180;
   else if (threat) gain += (cfg.threat?.attackBias ?? 180) * 0.35;

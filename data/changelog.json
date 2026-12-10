@@ -1,5 +1,17 @@
 [
  {
+  "version": "32.43",
+  "date": "2026-12-09",
+  "title": "Roma worth 4, Imperator gives an extra action — plus badge, decree header and bribe fixes",
+  "bullets": [
+   "Roma is now worth 4 Prestige instead of 3 — and a Battlefield Imperator gives you an extra action, so the attack on Roma itself costs no action: gather from two provinces and attack in the same turn.",
+   "The version badge in the top bar now shows the real version as soon as the page loads, instead of 'v20' until you refresh.",
+   "A Senate Decree battle now always shows its own header, even right after another battle.",
+   "After a Bribe the Ally!, the player waiting on the briber now sees 'Waiting for … to reinforce…' instead of a silent screen.",
+   "The chat reactions are now ⚔️ 😂 🎉 👍 😢 👑 💀 — thumbs-up and crying face replace the building and grapes."
+  ]
+ },
+ {
   "version": "32.42",
   "date": "2026-12-08",
   "title": "Troop chooser fix: same province twice",

@@ -13,7 +13,7 @@ export const HOW_TO_WIN = {
     'But power brings danger. Grow too strong and Roma may punish you, costing you valuable assets. Leave your provinces poorly garrisoned and they may revolt, stripping away your gains and Prestige. Fortune can change your standing, for better or worse, so build carefully and protect what you’ve earned.',
     'Whether through force of arms, shrewd alliances, or clever trade, reach the Prestige target first to become Imperator!',
   ],
-  prestige: 'How to earn Prestige: 1 for your starting province at the start of the game; 1 per conquered province except Carthage/Roma; Carthage 2 TOTAL; Roma 3 TOTAL; 1 per Prestige Game Card; 1 per 20 Gold held counted at end of turn.',
+  prestige: 'How to earn Prestige: 1 for your starting province at the start of the game; 1 per conquered province except Carthage/Roma; Carthage 2 TOTAL; Roma 4 TOTAL; 1 per Prestige Game Card; 1 per 20 Gold held counted at end of turn.',
 };
 /** v32.37 (17.ab): the top-bar unused-action Gold pill and Game-deck counter, for classic and mobile. Public data only:
  *  the deck count and reshuffle count are public; the Coin Master line looks only at the VIEWER's own hand (a guest view
@@ -322,6 +322,19 @@ export function frameTitle(state, data) {
     discardCards: "The Emperor's tax (random)", responseWindow: { revoltResponse: 'A province revolts!', displeasedResponse: 'Rome is displeased with you', defenceAnnounced: 'You are attacked!', elephantPanic: 'Elephants! in the fight — panic one?' }[f.window] ?? 'Your answer',
   };
   return T[f.kind] ?? f.kind;
+}
+
+/** v32.43 (#45): the player I am waiting on while my own frame sits under someone else's. One bribe resolution
+ * pushes two frames: my bribeSurvivors frame first, then the briber's bribeReinforce frame on top, deliberately
+ * (18.v, v31.27) — so while the briber answers, I have no legal actions and the prompt is silent. Returns the
+ * briber's player id when that exact stack is on top, else null (never for the briber themself, never when my
+ * frame is already on top, never for any other frame pair). */
+export function bribeWaitFor(state, viewer) {
+  const p = state?.pending ?? [];
+  const top = p[p.length - 1];
+  if (!top || top.kind !== 'chooseProvince' || top.purpose !== 'bribeReinforce' || top.player === viewer) return null;
+  if (!p.some(f => f !== top && f.player === viewer && f.purpose === 'bribeSurvivors')) return null;
+  return top.player;
 }
 
 /** A save file (PLAN 8.6): the full state incl. RNG and hidden hands; a host file, not for sharing mid-game. */

@@ -67,6 +67,150 @@ export function trackRemaining(start, rounds) {
   for (const r of rounds) { const s = roundSpec(r); a = Math.max(0, a - Math.min(s.attackerLosses, a)); d = Math.max(0, d - Math.min(s.defenderLosses, d)); out.push({ a, d }); }
   return out;
 }
+/** v32.44: the victory cheer plays the very file the Moral Boost! card plays (scenes/moral_boost.js: sound 'cheer_imperator_c'), from the card-play sound folder. */
+export const CHEER_SOUND = 'card_play/sounds/cheer_imperator_c';
+/** The side that clearly won, from the component's remaining troops: exactly one side is wiped out. Both gone (mutual loss) or both alive (a retreat, a battle still on) = no clear winner. */
+export function clearWinner(remain) {
+  const a = Number(remain?.a), d = Number(remain?.d);
+  if (!Number.isFinite(a) || !Number.isFinite(d)) return null;
+  if (a <= 0 && d > 0) return 'defender';
+  if (d <= 0 && a > 0) return 'attacker';
+  return null;
+}
+/** v32.44: the name on the winner's banner. A general leads the winning side -> the general's name (e.g. "Scipio"); a neutral winner (native province,
+ *  or Carthage in a Senate decree battle) has no general -> the province's name; any other winner with no general (a player, the Senate legions) keeps its own side name.
+ *  `att` / `def` = { general, name, neutral }. Returns null when there is no clear winner (the banner then keeps its old text). */
+export function victorBannerName({ winner, att, def, province } = {}) {
+  if (winner !== 'attacker' && winner !== 'defender') return null;
+  const s = (winner === 'attacker' ? att : def) ?? {};
+  const clean = v => (typeof v === 'string' && v.trim() ? v.trim() : null);
+  return clean(s.general) ?? (s.neutral ? clean(province) : null) ?? clean(s.name) ?? clean(province);
+}
+/** The ribbon's text for a winner: "[NAME] PREVAILS" (v32.44 follow-up, Vidi 2026-12-11 5:28 PM MT), e.g. "SCIPIO PREVAILS". */
+export const bannerText = name => `${String(name ?? '').trim()} PREVAILS`.toUpperCase();
+/** The ribbon's geometry (SVG units of the 960-wide stage; battle.js draws the ribbon centred at x = 480): body half-width 250, the pointed ends 34 further
+ *  out (284), font 34 with letter-spacing 3. The stage is clipped at x = 10 and x = 950, so the ends may reach 440 from the centre at most. */
+export const RIBBON = { body: 250, point: 34, font: 34, spacing: 3, pad: 26, maxHalf: 440, minFont: 12 };
+/** Fit "[NAME] PREVAILS" on the ribbon: the font stays 34 and the ribbon WIDENS when the text is longer than the original ribbon holds; only when the ribbon
+ *  is as wide as the stage allows is the font shrunk (never below minFont, and then only for names far longer than the game can show). `measure(font)` returns
+ *  the text width in SVG units at that font size (letter-spacing included). Returns { font, body, half, textWidth, fits }. */
+export function ribbonFit(measure) {
+  const R = RIBBON;
+  const w34 = Math.max(0, Number(measure(R.font)) || 0);
+  const need = w34 / 2 + R.pad;
+  if (need <= R.body) return { font: R.font, body: R.body, half: R.body + R.point, textWidth: w34, fits: true };
+  const maxBody = R.maxHalf - R.point;
+  if (need <= maxBody) { const body = Math.ceil(need); return { font: R.font, body, half: body + R.point, textWidth: w34, fits: true }; }
+  const room = 2 * (maxBody - R.pad);
+  let font = R.font;
+  for (let f = R.font - 1; f >= R.minFont; f--) { font = f; if ((Number(measure(f)) || 0) <= room) break; }
+  const tw = Math.max(0, Number(measure(font)) || 0);
+  return { font, body: maxBody, half: R.maxHalf, textWidth: tw, fits: tw <= room };
+}
+/** The two ribbon paths for a body half-width: the banner and its lighter top strip (the original shapes when body = 250). */
+export function ribbonPaths(body) {
+  const b = Math.round(body), p = b + RIBBON.point;
+  return { main: `M${-b},-34 L${b},-34 L${p},0 L${b},34 L${-b},34 L${-p},0Z`, strip: `M${-b},-34 L${b},-34 L${b},-10 L${-b},-10Z` };
+}
+/** Rough width of Cinzel 800 text when the browser cannot measure it (tests, or a detached node): about 0.72 em per capital plus the letter-spacing. */
+export const estimateTextWidth = (text, font, spacing = RIBBON.spacing) => { const n = String(text ?? '').length; return n * font * 0.72 + Math.max(0, n - 1) * spacing * font / RIBBON.font; };
+/** The cheer, `c` seconds after the fighting ended, `len` = how long the victory phase lasts (battle.js: 1.3 s): hops (the body lifts, the legs tuck in the air),
+ *  the weapon raised and pumped; the hops die away over the last 0.3 s so the frozen last frame is standing with the weapon up. Null before the cheer starts.
+ *  `ph` = the figure's own phase, so a crowd does not hop in step. */
+export function cheerPose(c, ph = 0, len = 1.3) {
+  if (!(c > 0)) return null;
+  const ramp = Math.min(1, c / 0.15), settle = Math.min(1, Math.max(0, (len - c) / 0.3)), k = ramp * settle;
+  const hop = Math.abs(Math.sin(c * 7.5 + ph)) * 24 * k;
+  const air = hop > 8;
+  return { hop, lean: Math.sin(c * 7.5 + ph) * 7 * k, sword: -115 + Math.sin(c * 12 + ph * 2) * 30 * k + 7 * (1 - k), legF: air ? -26 : 8, legB: air ? 26 : -8 };
+}
+/** The figures that cheer: the clear winner's survivors (none when there is no clear winner or no round has been played). */
+export function victoryFigures(inst) {
+  const w = clearWinner(inst?.remain); if (!w || !(inst.rounds ?? []).length) return [];
+  const team = w === 'attacker' ? 'a' : 'd';
+  return (inst.figs ?? []).filter(f => f.team === team && !f.dead && !f.tossed);
+}
+/** Poses the winner's survivors for time `t` (ms of the component's clock): after the fighting ended (T.end) they cheer until the end of the victory phase (dur). */
+export function applyCheer(inst, t) {
+  const fs = victoryFigures(inst); if (!fs.length) return false;
+  const end = inst.T?.end, dur = inst.dur; if (!Number.isFinite(end) || !Number.isFinite(dur)) return false;
+  const tt = Math.min(Math.max(0, Number(t) || 0), dur); if (!(tt > end)) return false;
+  const c = (tt - end) / 1000, len = Math.max(0.1, (dur - end) / 1000);
+  for (const f of fs) {
+    const p = cheerPose(c, f.ph || 0, len); if (!p) continue;
+    f.bd?.setAttribute('transform', 'translate(0,' + (-p.hop).toFixed(1) + ') rotate(' + (-p.lean).toFixed(1) + ')');
+    f.sw?.setAttribute('transform', 'translate(5,-50) rotate(' + p.sword.toFixed(1) + ')');
+    f.lf?.setAttribute('transform', 'translate(3,-27) rotate(' + p.legF.toFixed(1) + ')');
+    f.lb?.setAttribute('transform', 'translate(-2,-27) rotate(' + p.legB.toFixed(1) + ')');
+  }
+  const team = clearWinner(inst.remain) === 'attacker' ? 'a' : 'd';
+  for (const e of inst.eles ?? []) if (e.team === team) e.tr?.setAttribute('transform', 'translate(60,-44) rotate(' + (-80 + Math.sin(c * 9 + (e.ph || 0)) * 8).toFixed(1) + ')');   // a winning elephant raises its trunk
+  return true;
+}
+/** Put `text` on the ribbon and size the ribbon and font so nothing is clipped (ribbonFit). Measures with the browser's own SVG text length when it can. */
+export function fitRibbon(inst, text) {
+  const t = inst?.ribText; if (!t) return null;
+  const measure = font => {
+    t.setAttribute('font-size', String(font));
+    t.setAttribute('letter-spacing', String(Math.round(RIBBON.spacing * font / RIBBON.font * 10) / 10));
+    try { const w = typeof t.getComputedTextLength === 'function' ? t.getComputedTextLength() : 0; if (w > 0) return w; } catch { /* not rendered */ }
+    return estimateTextWidth(text, font, RIBBON.spacing * font / RIBBON.font);
+  };
+  const fit = ribbonFit(measure);
+  measure(fit.font);
+  const paths = inst.ribbon?.querySelectorAll?.('path');
+  if (paths && paths.length) { const d = ribbonPaths(fit.body); paths[0].setAttribute('d', d.main); if (paths[1]) paths[1].setAttribute('d', d.strip); }
+  return fit;
+}
+/** The score boxes at the top left / top right of the stage (battle.js draws them at x = 40 and x = 730, 190 wide; the label starts 26 in). A label must stay
+ *  inside its own box, so it can never reach the BATTLE plaque (x = 300 to 660). Usable width = 190 - 26 - 8 of right padding. */
+export const SCORE_LABEL_MAX_W = 156;
+/** Shorten `label` with a trailing "…" until `measure(text)` says it fits in `maxW`. Returns the label unchanged when it already fits. */
+export function ellipsizeLabel(label, measure, maxW = SCORE_LABEL_MAX_W) {
+  const s = String(label ?? '');
+  const fits = t => { const w = Number(measure(t)); return !(w > 0) || w <= maxW; };
+  if (fits(s)) return s;
+  const chars = [...s];
+  for (let n = chars.length - 1; n >= 1; n--) { const t = chars.slice(0, n).join('').replace(/\s+$/, '') + '…'; if (fits(t)) return t; }
+  return '…';
+}
+/** Truncate the two score-box labels of a mounted battle (the SVG <text> right after each box's colour stripe). Leaves the ribbon alone. */
+export function fitScoreLabels(inst) {
+  const svg = inst?.svg ?? inst?.ribbon?.ownerSVGElement; if (!svg?.querySelectorAll) return [];
+  const out = [];
+  for (const t of svg.querySelectorAll('text')) {
+    const prev = t.previousElementSibling;
+    if (!prev || prev.tagName?.toLowerCase() !== 'rect' || prev.getAttribute('width') !== '8') continue;   // the colour stripe that precedes a score-box label
+    const full = t.textContent ?? '';
+    const measure = text => { const old = t.textContent; t.textContent = text; let w = 0; try { w = t.getComputedTextLength?.() ?? 0; } catch { /* */ } t.textContent = old; return w || estimateTextWidth(text, 13, 1.5) ; };
+    const cut = ellipsizeLabel(full, measure);
+    if (cut !== full) { t.textContent = cut; t.setAttribute('data-full', full); }
+    out.push({ full, shown: cut });
+  }
+  return out;
+}
+/** Layer the victor banner and the cheer on a mounted ImperatorBattle (battle.js itself is Cardista's kit and is not edited): the banner text is replaced
+ *  after the component writes the ribbon, the survivors' pose is replaced after every render, and `cheer()` is called once as the last round's fighting ends.
+ *  `ctx.snap()` = the page's battle snapshot ({ att, def, province }). A component without these members just plays as before. */
+export function decorateBattle(inst, ctx) {
+  if (!inst || inst.__bsDecorated) return false;
+  for (const k of ['render', '_cues', '_updateRibbon']) if (typeof inst[k] !== 'function') return false;
+  inst.__bsDecorated = true;
+  const render0 = inst.render.bind(inst), cues0 = inst._cues.bind(inst), rib0 = inst._updateRibbon.bind(inst);
+  const applyBanner = () => {
+    const sn = ctx.snap?.(); if (!sn || !inst.ribText) return;
+    const name = victorBannerName({ winner: clearWinner(inst.remain), att: sn.att, def: sn.def, province: sn.province });
+    if (name) { const text = bannerText(name); inst.ribText.textContent = text; fitRibbon(inst, text); ctx.onBanner?.(text); }
+  };
+  inst.__bsApplyBanner = applyBanner;
+  inst.render = function (t) { const r = render0(t); try { applyCheer(inst, t); } catch { /* */ } return r; };
+  inst._cues = function (a, b) {
+    cues0(a, b);
+    try { const e = inst.T?.end; if (clearWinner(inst.remain) && Number.isFinite(e) && a < e && b >= e) ctx.cheer?.(); } catch { /* */ }
+  };
+  inst._updateRibbon = function () { rib0(); try { applyBanner(); } catch { /* */ } };
+  return true;
+}
 /** 0, 1 or 2 war elephants for a side (the card allows 2 per side). */
 export const elephantCount = n => Math.max(0, Math.min(2, n | 0));
 
@@ -90,8 +234,9 @@ export function wantedForBattle(_view, wants) { return !!wants; }
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-export function createBattleScreen({ doc = document, root = 'assets/animations/', enabled = () => true, soundOn = () => true, speed = () => 1, hidden = () => false, minSpeed = 0.2 } = {}) {
+export function createBattleScreen({ doc = document, root = 'assets/animations/', enabled = () => true, soundOn = () => true, speed = () => 1, hidden = () => false, minSpeed = 0.2, makeAudio = null } = {}) {
   const win = doc.defaultView ?? window;
+  const newAudio = src => (makeAudio ? makeAudio(src) : new win.Audio(src));
   let loadP = null, ready = false;
   let ui = null;     // the DOM of the open screen
   let lastStats = null;   // the finished battle's numbers (a test hook reads them after the screen has closed)
@@ -145,7 +290,7 @@ export function createBattleScreen({ doc = document, root = 'assets/animations/'
     const home = ctl ? { parent: ctl.parentNode, next: ctl.nextSibling } : null;
     if (ctl && slot) slot.appendChild(ctl);
     ui = { el, ov, ctl, home, stage: el.querySelector('#bsStage') };
-    st = { inst: null, field: null, rounds: 0, ff: false, skip: false, pending: null, wake: null, mismatches: 0, last: null, log: [], dice: [], closed: false };
+    st = { inst: null, field: null, rounds: 0, ff: false, skip: false, pending: null, wake: null, mismatches: 0, last: null, log: [], dice: [], closed: false, snap: null, cheered: false, cheerAudio: null };
     { const la = el.querySelector('#bsADice'), ld = el.querySelector('#bsDDice'); if (la && ld) { syncScroll(la, ld); syncScroll(ld, la); } }
     onResize = () => { alignLogs(); for (const b of [el.querySelector('#bsADice'), el.querySelector('#bsDDice')]) if (b && b.dataset.pinned !== '0') b.scrollTop = b.scrollHeight; };   // a resize keeps the newest round in view unless the player scrolled up
     win.addEventListener?.('resize', onResize);
@@ -158,8 +303,9 @@ export function createBattleScreen({ doc = document, root = 'assets/animations/'
 
   function close() {
     if (!ui) return;
-    lastStats = { rounds: st.rounds, mismatches: st.mismatches, ff: st.ff, mounted: !!st.inst, scaled: !!st.scaled, log: st.log, dice: st.dice };
+    lastStats = { rounds: st.rounds, mismatches: st.mismatches, ff: st.ff, mounted: !!st.inst, scaled: !!st.scaled, log: st.log, dice: st.dice, cheered: st.cheered, banner: bannerText() };
     st.closed = true; wake();
+    try { st.cheerAudio?.pause(); } catch { /* */ }
     try { st.inst?.destroy(); } catch { /* */ }
     try { win.ImperatorBattle?.setMuted(true); } catch { /* */ }
     if (ui.ctl && ui.home?.parent) { try { ui.home.parent.insertBefore(ui.ctl, ui.home.next); } catch { ui.home.parent.appendChild(ui.ctl); } }
@@ -171,6 +317,7 @@ export function createBattleScreen({ doc = document, root = 'assets/animations/'
   /** The text around the stage, from the page's own battle view. snap = { title, brief, att:{name,color,count,note,gen,perks,cards}, def:{...} } */
   function info(snap) {
     if (!ui || !snap) return;
+    st.snap = snap;
     const q = id => ui.el.querySelector('#' + id);
     q('bsTitle').textContent = snap.title ?? 'Battle';
     q('bsBrief').innerHTML = snap.brief ?? '';
@@ -185,6 +332,7 @@ export function createBattleScreen({ doc = document, root = 'assets/animations/'
     }
     st.field = { ...(st.field ?? {}), aColor: snap.att?.color, dColor: snap.def?.color, aLabel: (snap.att?.name ?? 'ATTACKERS').toUpperCase(), dLabel: (snap.def?.name ?? 'DEFENDERS').toUpperCase(), aEle: elephantCount(snap.att?.elephants), dEle: elephantCount(snap.def?.elephants), a: st.rounds === 0 ? (snap.att?.count ?? st.field?.a) : st.field?.a, d: st.rounds === 0 ? (snap.def?.count ?? st.field?.d) : st.field?.d };
     ensureStage();
+    applyBanner();
     alignLogs();
   }
   function caption(text) { if (ui) ui.el.querySelector('#bsCap').textContent = text ?? ''; }
@@ -203,9 +351,26 @@ export function createBattleScreen({ doc = document, root = 'assets/animations/'
     mutedSync();
     st.inst = B.mount(ui.stage, { ...cfg, live: true, autoplay: false, cap: 20, soundBase: root + BATTLE_SOUNDS, sound: true });
     st.mountKey = key; st.mounted = { a: +a, d: +d };
+    decorate(st.inst);
+    try { fitScoreLabels(st.inst); } catch { /* labels stay as drawn */ }
     st.scaled = scaleClock(st.inst, () => timeScale(speed()), win);
     try { st.inst.seek(Math.round((st.inst.T?.line ?? 980) * 1.15)); } catch { /* the armies drawn in their lines while waiting for the first roll */ }
   }
+
+  // ---- v32.44: the victor banner and the victory cheer (animated screen only; the classic popup is untouched) ----
+  // Both are layered on the mounted ImperatorBattle instance from here (battle.js itself is Cardista's kit and is not edited): the ribbon text is
+  // replaced after the component writes it, the survivors' pose is replaced after each render, and the cheer sound is a cue at the end of the last round.
+  const bannerText = () => { try { return st?.inst?.ribText?.textContent ?? null; } catch { return null; } };
+  const applyBanner = () => { try { st?.inst?.__bsApplyBanner?.(); } catch { /* */ } };
+  const audioExt = () => { try { return doc.createElement('audio').canPlayType('audio/ogg; codecs="vorbis"') ? 'ogg' : 'mp3'; } catch { return 'mp3'; } };
+  /** The cheer sound: once per battle, only for a clear winner, only when the game's sound switch is on. Same file as Moral Boost!. */
+  function cheerSound() {
+    if (!st || st.cheered || st.closed) return;
+    st.cheered = true;
+    if (!soundOn()) return;
+    try { const a = newAudio(`${root}${CHEER_SOUND}.${audioExt()}`); st.cheerAudio = a; const pr = a.play?.(); pr?.catch?.(() => {}); } catch { /* no audio: the cheer is silent */ }
+  }
+  const decorate = inst => decorateBattle(inst, { snap: () => st?.snap, cheer: cheerSound, onBanner: name => { if (st) st.banner = name; } });
 
   const tick = () => new Promise(r => setTimeout(r, 0));
   function setFf(on) {
@@ -297,6 +462,7 @@ export function createBattleScreen({ doc = document, root = 'assets/animations/'
       if (!st) return false;
       st.skip = false; st.rounds++;
       const rem = remainOf(cur);
+      if (clearWinner(rem)) cheerSound();       // v32.44: a live final round already cheered at its end cue; a skipped / fast-forwarded one cheers here, once
       const chk = trackRemaining(st.last ?? start, [p])[0];
       if (rem && (rem.a !== p.attackerTroopsAfter || rem.d !== p.defenderTroopsAfter)) st.mismatches++;
       st.last = { a: p.attackerTroopsAfter, d: p.defenderTroopsAfter };
@@ -308,6 +474,8 @@ export function createBattleScreen({ doc = document, root = 'assets/animations/'
   return {
     preload, wants, isOpen, open, close, info, caption, round, ensureStage,
     setFf, skip: skipRound,
-    stats: () => (st ? { rounds: st.rounds, mismatches: st.mismatches, ff: st.ff, mounted: !!st.inst, scaled: !!st.scaled, scale: timeScale(speed()), log: st.log, dice: st.dice } : lastStats),
+    stats: () => (st ? { rounds: st.rounds, mismatches: st.mismatches, ff: st.ff, mounted: !!st.inst, scaled: !!st.scaled, scale: timeScale(speed()), log: st.log, dice: st.dice, cheered: st.cheered, banner: bannerText() } : lastStats),
+    /** test hook: the tag name of the current cheer (the figures that are cheering right now) */
+    cheering: () => victoryFigures(st?.inst).length,
   };
 }

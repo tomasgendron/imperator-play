@@ -58,8 +58,9 @@ function bsSnapshot() {
   const css = id => (getComputedStyle(document.documentElement).getPropertyValue('--' + id) || '').trim() || undefined;
   const brief = (() => { try { return incomingHtml(bv.defId).replace(/ id="[^"]*"/g, ''); } catch { return ''; } })();
   return { title: bv.title, brief,
-    att: { name: bv.att, color: css(bv.attCls), count: bv.aCount, note: bv.borrowed ? `${bv.aCount - bv.borrowed} own + ${bv.borrowed} borrowed (die first)` : '', gen: bv.aGen, perks: [...(bv.perks?.a?.values() ?? [])], cards: bv.cardsA ?? [], elephants: bv.eleA ?? 0 },
-    def: { name: bv.def, color: css(bv.defCls === 'nat' ? 'native' : bv.defCls), count: bv.dCount, note: '', gen: bv.dGen, perks: [...(bv.perks?.d?.values() ?? [])], cards: bv.cardsD ?? [], elephants: bv.eleD ?? 0 } };
+    province: bv.provName ?? null,   // v32.44: the victor banner's name for a neutral winner
+    att: { name: bv.att, general: bv.aGenName ?? null, neutral: false, color: css(bv.attCls), count: bv.aCount, note: bv.borrowed ? `${bv.aCount - bv.borrowed} own + ${bv.borrowed} borrowed (die first)` : '', gen: bv.aGen, perks: [...(bv.perks?.a?.values() ?? [])], cards: bv.cardsA ?? [], elephants: bv.eleA ?? 0 },
+    def: { name: bv.def, general: bv.dGenName ?? null, neutral: !bv.defId, color: css(bv.defCls === 'nat' ? 'native' : bv.defCls), count: bv.dCount, note: '', gen: bv.dGen, perks: [...(bv.perks?.d?.values() ?? [])], cards: bv.cardsD ?? [], elephants: bv.eleD ?? 0 } };
 }
 const bsInfo = () => { if (BS.isOpen()) BS.info(bsSnapshot()); };
 /** The battle view for a Senate-decree attack on Carthage (16.n): Senate legions, no general, no borrower, native Carthage. */
@@ -68,7 +69,7 @@ function decreeBattleView({ legions, carthage }) {
     title: `SENATE DECREE · ${legions} legion(s) attack Carthage`,
     att: 'Senate legions', attCls: 'p1', def: 'Carthage', defCls: 'nat',
     rounds: [], aCount: legions, dCount: carthage, borrowed: 0, attId: null, defId: null,
-    aGen: 'no general (Senate legions, 16.n)', dGen: 'natives: no general',
+    aGen: 'no general (Senate legions, 16.n)', dGen: 'natives: no general', aGenName: null, dGenName: null, provName: 'Carthage',
     perks: { a: new Map(), d: new Map() }, decree: true,
   };
 }
@@ -1017,7 +1018,7 @@ async function playEvents(events, before = null) {
         if (bv) {
           const name = data.generalsById[e.pub.general]?.name ?? 'General';
           const line = `General ${name} summoned to the battle`;
-          if (e.pub.side === 'defender') bv.dGen = line; else bv.aGen = line;
+          if (e.pub.side === 'defender') { bv.dGen = line; bv.dGenName = name; } else { bv.aGen = line; bv.aGenName = name; }   // v32.44: the victor banner names the general who led the winning side
           renderPerks();
           refreshFightToDeath();   // v32.17 (#30): a summoned Germanicus brings his perks — list them at once, not at the next resolved round
           const b = st().battle;   // v32.17 (#30): same for the Wall line — a summoned Germanicus ignores it from the summon (15.h), and addPerk is a no-op when it is already listed
@@ -1224,7 +1225,8 @@ function startBattleView(e, s, before = null) {
   const dGenHere = defP && G.playerById(pre, defP)?.general?.at === t ? genName(defP) : null;
   bv = { title: `BATTLE · ${pn(e.pub.player)} attacks ${prov(t)} from ${prov(e.pub.from)}${e.pub.sea ? ' (by sea)' : ''}`, att: pn(e.pub.player), attCls: col(e.pub.player), def: defP ? pn(defP) : t === 'roma' ? 'Roma' : `${prov(t)} natives`, defCls: defP ? col(defP) : 'nat', rounds: [], aCount: e.pub.troops, dCount: null, borrowed: 0,
     attId: e.pub.player, defId: defP, aGen: e.pub.general ? `General ${genName(e.pub.player) ?? ''} leads the army` : `no general (${genName(e.pub.player) ? genName(e.pub.player) + ' stays behind' : 'none'})`,
-    dGen: dGenHere ? `General ${dGenHere} defends` : defP ? 'no general here' : 'natives: no general', perks: { a: new Map(), d: new Map() } };
+    dGen: dGenHere ? `General ${dGenHere} defends` : defP ? 'no general here' : 'natives: no general', perks: { a: new Map(), d: new Map() },
+    aGenName: e.pub.general ? genName(e.pub.player) : null, dGenName: dGenHere, provName: prov(t) };   // v32.44: for the victor banner
   renderBattleHead();
 }
 /** Batch 4 item 2: one line per perk. The engine tells a perk in several events and in different words (battleStarted's choice,
@@ -2613,7 +2615,7 @@ function renderBattleCtl(legal) {
     if (auto) h += `<span class="autobattle"><label>Auto-battle until <input type="number" id="autoLimit" min="0" max="${auto.range.max}" value="0" aria-label="Troops remaining to stop auto-battle"> troops remain</label> <button class="btn sm gold" id="autoGo">Auto-battle ▶</button></span>`;
     if (legal.length && st().battle && !G.skipBattleUi(st(), st().battle.att.player, st().battle.def.player)) openBattlePop();
   }
-  if (st().battle && !bv && !G.skipBattleUi(st(), st().battle.att.player, st().battle.def.player)) { const b = st().battle; const gn = pid => { const g = G.playerById(st(), pid)?.general; return g ? data.generalsById[g.id]?.name : null; }; bv = b.mode === 'decree' ? decreeBattleView({ legions: b.att.own, carthage: b.def.startForce ?? st().provinces.carthage?.native?.present }) : { title: `BATTLE for ${prov(b.target)}`, att: pn(b.att.player), attCls: col(b.att.player), def: b.def.player ? pn(b.def.player) : 'natives', defCls: b.def.player ? col(b.def.player) : 'nat', rounds: [], aCount: b.att.own + b.att.borrowed, dCount: null, borrowed: b.att.borrowed, attId: b.att.player, defId: b.def.player, aGen: b.att.general ? `General ${gn(b.att.player) ?? ''} leads the army` : 'no general', dGen: b.def.general ? `General ${gn(b.def.player) ?? ''} defends` : b.def.player ? 'no general here' : 'natives: no general', perks: { a: new Map(), d: new Map() } }; renderBattleHead(true); }
+  if (st().battle && !bv && !G.skipBattleUi(st(), st().battle.att.player, st().battle.def.player)) { const b = st().battle; const gn = pid => { const g = G.playerById(st(), pid)?.general; return g ? data.generalsById[g.id]?.name : null; }; bv = b.mode === 'decree' ? decreeBattleView({ legions: b.att.own, carthage: b.def.startForce ?? st().provinces.carthage?.native?.present }) : { title: `BATTLE for ${prov(b.target)}`, att: pn(b.att.player), attCls: col(b.att.player), def: b.def.player ? pn(b.def.player) : 'natives', defCls: b.def.player ? col(b.def.player) : 'nat', rounds: [], aCount: b.att.own + b.att.borrowed, dCount: null, borrowed: b.att.borrowed, attId: b.att.player, defId: b.def.player, aGen: b.att.general ? `General ${gn(b.att.player) ?? ''} leads the army` : 'no general', dGen: b.def.general ? `General ${gn(b.def.player) ?? ''} defends` : b.def.player ? 'no general here' : 'natives: no general', aGenName: b.att.general ? gn(b.att.player) : null, dGenName: b.def.general ? gn(b.def.player) : null, provName: prov(b.target), perks: { a: new Map(), d: new Map() } }; renderBattleHead(true); }
   $('#bCtl').innerHTML = h;
   $$('#bCtl [data-key]').forEach(b => b.onclick = () => {
     const d = legal.find(x => G.descKey(x) === b.dataset.key); if (!d) return;

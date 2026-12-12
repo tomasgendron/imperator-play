@@ -1,5 +1,15 @@
 [
  {
+  "version": "32.44",
+  "date": "2026-12-11",
+  "title": "Victory banner names the general, and the winners cheer",
+  "bullets": [
+   "At the end of an animated battle, the winner's banner now shows the winning general's name (for example Scipio). If a neutral province wins, or Carthage with no general, the banner shows the province's name instead.",
+   "The winning side's surviving troops cheer: they hop with their weapons raised, and the Moral Boost! cheer plays (it follows the sound switch). If nobody clearly won, there is no cheer.",
+   "Animated battles only. With animations off, or at Instant speed, the battle looks exactly as before."
+  ]
+ },
+ {
   "version": "32.43",
   "date": "2026-12-09",
   "title": "Roma worth 4, Imperator gives an extra action — plus badge, decree header and bribe fixes",
